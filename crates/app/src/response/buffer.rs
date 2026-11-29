@@ -60,6 +60,14 @@ impl ResponseBuffer {
         self.text[span.start..end].chars().count()
     }
 
+    pub fn is_whole_line(&self, index: usize) -> bool {
+        let starts_line = |row: usize| {
+            let start = self.row_starts[row];
+            start == 0 || self.text.as_bytes()[start - 1] == LINE_BREAK
+        };
+        starts_line(index) && (index + 1 == self.row_count() || starts_line(index + 1))
+    }
+
     pub fn rows_containing(&self, needle: &str) -> Vec<usize> {
         let needle = needle.to_lowercase();
         if needle.is_empty() {
