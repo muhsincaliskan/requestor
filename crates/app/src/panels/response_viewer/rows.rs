@@ -7,6 +7,7 @@ use eframe::egui::{
 use requestor_core::response::ResponseFormat;
 
 use super::body::digits;
+use super::row_menu;
 use super::row_selection::{follow_pointer, handle_keys, paint_selection, scroll_while_dragging};
 use crate::response::{BodyDisplay, BodyFolds, BodySearch, BodySelection, ResponseBuffer};
 use crate::widgets::{append_row, SyntaxPalette};
@@ -155,7 +156,9 @@ fn show_row(ui: &mut Ui, style: &RowStyle, rows: &mut BodyRows<'_>, index: usize
         .galley(rect.min, Arc::clone(&row.gutter), style.text_color);
     ui.painter()
         .galley(origin, Arc::clone(&row.text), style.text_color);
-    let foldable = rows.folds.closing_of(index).is_some();
+    let closing = rows.folds.closing_of(index);
+    row_menu::attach(&response, rows.buffer, index, closing);
+    let foldable = closing.is_some();
     let on_gutter = response
         .interact_pointer_pos()
         .or(response.hover_pos())
