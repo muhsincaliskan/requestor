@@ -252,6 +252,17 @@ Memory use is measured on macOS as the physical footprint, which is what Activit
 
 The CI memory job runs both scenarios on macOS. The budget is 120 MB for the first and 180 MB for the second, and 200 MB is the hard limit.
 
+### A real working session
+
+Unlike the CI scenarios, these numbers come from a long-running session used for daily work, with real collections open. They were taken on macOS with `footprint` for the Requestor process, and no requests were sent during the test.
+
+| Open tabs | Footprint |
+| --- | --- |
+| 15 | 124 MB |
+| 23 (8 more, including saved requests and response examples) | 131 MB |
+
+Eight more tabs added about 7 MB. The session's lifetime peak footprint was 185 MB. These are point-in-time measurements, so not all of the 7 MB can be attributed to the new tabs.
+
 ### Measuring it yourself
 
 ```
