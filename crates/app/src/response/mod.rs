@@ -1,5 +1,6 @@
 mod buffer;
 mod comparison;
+mod folding;
 mod inspection;
 mod presentation;
 mod search;
@@ -9,6 +10,7 @@ pub use buffer::{ResponseBuffer, BYTES_PER_MEGABYTE};
 pub use comparison::{ChangesUnavailable, ComparisonBase};
 pub use inspection::{BodyLayout, JsonInspection, JsonTreeView};
 
+pub use folding::BodyFolds;
 pub use presentation::BodyPresentation;
 pub use search::BodySearch;
 pub use selection::BodySelection;
@@ -28,6 +30,7 @@ pub struct BodyDisplay<'a> {
     pub buffer: &'a ResponseBuffer,
     pub search: &'a mut BodySearch,
     pub selection: &'a mut BodySelection,
+    pub folds: &'a mut BodyFolds,
 }
 
 pub struct ResponseView {
@@ -46,6 +49,7 @@ pub struct ResponseView {
     display: Option<ResponseBuffer>,
     search: BodySearch,
     selection: BodySelection,
+    folds: BodyFolds,
     previous: Option<ComparisonBase>,
     changes: Option<Result<LineDiff, ChangesUnavailable>>,
     events: Option<EventLog>,
@@ -77,6 +81,7 @@ impl ResponseView {
             display: None,
             search: BodySearch::default(),
             selection: BodySelection::default(),
+            folds: BodyFolds::default(),
             previous: None,
             changes: None,
             events,
@@ -171,8 +176,12 @@ impl ResponseView {
 
     pub fn display(&mut self) -> &ResponseBuffer {
         if self.display.is_none() {
-            let text = self.display_text();
-            self.display = Some(ResponseBuffer::from_text(text));
+            let buffer = ResponseBuffer::from_text(self.display_text());
+            self.folds = match self.format {
+                ResponseFormat::Json => BodyFolds::of_json(&buffer),
+                _ => BodyFolds::flat(&buffer),
+            };
+            self.display = Some(buffer);
         }
         self.display
             .get_or_insert_with(|| ResponseBuffer::from_text(String::new()))
@@ -191,6 +200,7 @@ impl ResponseView {
             buffer,
             search: &mut self.search,
             selection: &mut self.selection,
+            folds: &mut self.folds,
         }
     }
 

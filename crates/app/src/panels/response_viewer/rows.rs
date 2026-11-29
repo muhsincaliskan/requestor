@@ -1,21 +1,23 @@
-use std::ops::Range;
 use std::sync::Arc;
 
-use eframe::egui::text::{CCursor, LayoutJob};
+use eframe::egui::text::LayoutJob;
 use eframe::egui::{
-    vec2, Color32, CursorIcon, Event, FontId, Galley, Key, KeyboardShortcut, Modifiers, Pos2, Rect,
-    Response, ScrollArea, Sense, TextStyle, Ui,
+    vec2, Color32, CursorIcon, FontId, Galley, Rect, ScrollArea, Sense, TextFormat, TextStyle, Ui,
 };
 use requestor_core::response::ResponseFormat;
 
 use super::body::digits;
-use crate::response::{BodyDisplay, BodySelection, ResponseBuffer};
+use super::row_selection::{follow_pointer, handle_keys, paint_selection, scroll_while_dragging};
+use crate::response::{BodyDisplay, BodyFolds, BodySearch, BodySelection, ResponseBuffer};
 use crate::widgets::{append_row, SyntaxPalette};
 
 const SCROLL_ID: &str = "response-body";
-const GUTTER_GAP: &str = "  ";
+const GUTTER_GAP: &str = " ";
+const FOLDED_MARK: &str = "▸";
+const UNFOLDED_MARK: &str = "▾";
+const NO_MARK: &str = " ";
+const FOLDED_GAP: &str = " … ";
 const ROWS_ABOVE_MATCH: f32 = 3.0;
-const SELECT_ALL: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
 
 struct RowStyle {
     format: ResponseFormat,
@@ -32,6 +34,13 @@ struct LaidRow {
     text: Arc<Galley>,
 }
 
+struct BodyRows<'a> {
+    buffer: &'a ResponseBuffer,
+    search: &'a BodySearch,
+    selection: &'a mut BodySelection,
+    folds: &'a mut BodyFolds,
+}
+
 impl RowStyle {
     fn new(ui: &Ui, buffer: &ResponseBuffer, format: ResponseFormat) -> Self {
         let visuals = ui.visuals();
@@ -46,14 +55,20 @@ impl RowStyle {
         }
     }
 
-    fn lay_out(&self, ui: &Ui, buffer: &ResponseBuffer, index: usize) -> LaidRow {
+    fn lay_out(&self, ui: &Ui, rows: &BodyRows<'_>, index: usize) -> LaidRow {
         let width = self.gutter_digits;
+        let mark = match (rows.folds.closing_of(index), rows.folds.is_folded(index)) {
+            (None, _) => NO_MARK,
+            (Some(_), true) => FOLDED_MARK,
+            (Some(_), false) => UNFOLDED_MARK,
+        };
         let gutter = LayoutJob::simple_singleline(
-            format!("{:>width$}{GUTTER_GAP}", index + 1),
+            format!("{:>width$}{GUTTER_GAP}{mark}{GUTTER_GAP}", index + 1),
             self.font.clone(),
             self.gutter_color,
         );
         let mut text = LayoutJob::default();
+        let buffer = rows.buffer;
         append_row(
             &mut text,
             buffer.row(index),
@@ -61,6 +76,21 @@ impl RowStyle {
             &self.palette,
             &self.font,
         );
+        if let Some(close) = rows
+            .folds
+            .closing_of(index)
+            .filter(|_| rows.folds.is_folded(index))
+        {
+            let hidden = TextFormat::simple(self.font.clone(), self.gutter_color);
+            text.append(FOLDED_GAP, 0.0, hidden);
+            append_row(
+                &mut text,
+                buffer.row(close).trim_start(),
+                self.format,
+                &self.palette,
+                &self.font,
+            );
+        }
         LaidRow {
             gutter: ui.painter().layout_job(gutter),
             text: ui.painter().layout_job(text),
@@ -73,121 +103,73 @@ pub(super) fn show(ui: &mut Ui, display: BodyDisplay<'_>, format: ResponseFormat
         buffer,
         search,
         selection,
+        folds,
     } = display;
     let style = RowStyle::new(ui, buffer, format);
     let mut area = ScrollArea::both().id_salt(SCROLL_ID).auto_shrink(false);
     if let Some(target) = search.take_scroll_target() {
+        folds.reveal(target);
         let spaced = style.height + ui.spacing().item_spacing.y;
-        area = area.vertical_scroll_offset((target as f32 - ROWS_ABOVE_MATCH).max(0.0) * spaced);
+        let position = folds.position_of(target) as f32;
+        area = area.vertical_scroll_offset((position - ROWS_ABOVE_MATCH).max(0.0) * spaced);
     }
-    let output = area.show_rows(ui, style.height, buffer.row_count(), |ui, visible| {
-        for index in visible.clone() {
-            if search.is_match(index) {
-                mark_row(ui, style.height, search.current_row() == Some(index));
-            }
-            show_row(ui, &style, buffer, selection, index);
+    let mut rows = BodyRows {
+        buffer,
+        search,
+        selection,
+        folds,
+    };
+    let count = rows.folds.visible_count();
+    let output = area.show_rows(ui, style.height, count, |ui, positions| {
+        let Some(last) = positions.clone().last() else {
+            return;
+        };
+        let shown = buffer.row_span(rows.folds.row_at(positions.start)).start
+            ..buffer.row_span(rows.folds.row_at(last)).end;
+        let indices: Vec<usize> = positions
+            .map(|position| rows.folds.row_at(position))
+            .collect();
+        for index in indices {
+            show_row(ui, &style, &mut rows, index);
         }
-        scroll_while_dragging(ui, style.height, buffer, selection, visible);
+        scroll_while_dragging(ui, style.height, rows.selection, shown);
     });
     let hovered = ui.rect_contains_pointer(output.inner_rect);
-    handle_keys(ui, buffer, selection, hovered);
+    handle_keys(ui, buffer, rows.selection, hovered);
 }
 
-fn show_row(
-    ui: &mut Ui,
-    style: &RowStyle,
-    buffer: &ResponseBuffer,
-    selection: &mut BodySelection,
-    index: usize,
-) {
-    let row = style.lay_out(ui, buffer, index);
-    let content = row.gutter.size().x + row.text.size().x;
+fn show_row(ui: &mut Ui, style: &RowStyle, rows: &mut BodyRows<'_>, index: usize) {
+    if rows.search.is_match(index) {
+        mark_row(ui, style.height, rows.search.current_row() == Some(index));
+    }
+    let row = style.lay_out(ui, rows, index);
+    let gutter_width = row.gutter.size().x;
+    let content = gutter_width + row.text.size().x;
     let size = vec2(content.max(ui.available_width()), style.height);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
-    let origin = rect.min + vec2(row.gutter.size().x, 0.0);
-    if let Some(columns) = selection.columns_in_row(buffer, index) {
+    let origin = rect.min + vec2(gutter_width, 0.0);
+    if let Some(columns) = rows.selection.columns_in_row(rows.buffer, index) {
         paint_selection(ui, &row.text, origin, columns, style.height);
     }
     ui.painter()
         .galley(rect.min, Arc::clone(&row.gutter), style.text_color);
     ui.painter()
         .galley(origin, Arc::clone(&row.text), style.text_color);
-    let offset_at =
-        |pos: Pos2| buffer.offset_at(index, row.text.cursor_from_pos(pos - origin).index.0);
-    follow_pointer(ui, &response, selection, offset_at);
-}
-
-fn follow_pointer(
-    ui: &Ui,
-    response: &Response,
-    selection: &mut BodySelection,
-    offset_at: impl Fn(Pos2) -> usize,
-) {
-    if response.drag_started() || response.clicked() {
-        ui.memory_mut(|memory| memory.stop_text_input());
-    }
-    if response.drag_started() {
-        if let Some(press) = ui.input(|input| input.pointer.press_origin()) {
-            selection.begin(offset_at(press));
+    let foldable = rows.folds.closing_of(index).is_some();
+    let on_gutter = response
+        .interact_pointer_pos()
+        .or(response.hover_pos())
+        .is_some_and(|pos| pos.x < origin.x);
+    if foldable && on_gutter {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+        if response.clicked() {
+            rows.folds.toggle(index);
         }
-    } else if response.clicked() {
-        selection.clear();
-    }
-    let pointer = ui.input(|input| input.pointer.latest_pos());
-    if let Some(pos) = pointer.filter(|pos| response.rect.y_range().contains(pos.y)) {
-        selection.extend(offset_at(pos));
-    }
-    if response.hovered() {
-        ui.ctx().set_cursor_icon(CursorIcon::Text);
-    }
-}
-
-fn paint_selection(ui: &Ui, text: &Galley, origin: Pos2, columns: Range<usize>, height: f32) {
-    let start = text.pos_from_cursor(CCursor::new(columns.start)).min.x;
-    let end = text.pos_from_cursor(CCursor::new(columns.end)).min.x;
-    let rect = Rect::from_min_max(origin + vec2(start, 0.0), origin + vec2(end, height));
-    ui.painter()
-        .rect_filled(rect, 0.0, ui.visuals().selection.bg_fill);
-}
-
-fn scroll_while_dragging(
-    ui: &Ui,
-    row_height: f32,
-    buffer: &ResponseBuffer,
-    selection: &mut BodySelection,
-    visible: Range<usize>,
-) {
-    let pointer = ui.input(|input| input.pointer.latest_pos());
-    let (Some(pos), true, false) = (pointer, selection.is_dragging(), visible.is_empty()) else {
-        return;
-    };
-    let clip = ui.clip_rect();
-    if pos.y < clip.top() {
-        ui.scroll_with_delta(vec2(0.0, row_height));
-        selection.extend(buffer.row_span(visible.start).start);
-    } else if pos.y > clip.bottom() {
-        ui.scroll_with_delta(vec2(0.0, -row_height));
-        selection.extend(buffer.row_span(visible.end - 1).end);
-    } else {
         return;
     }
-    ui.ctx().request_repaint();
-}
-
-fn handle_keys(ui: &Ui, buffer: &ResponseBuffer, selection: &mut BodySelection, hovered: bool) {
-    if !ui.input(|input| input.pointer.primary_down()) {
-        selection.finish();
-    }
-    if ui.memory(|memory| memory.focused().is_some()) {
-        return;
-    }
-    if hovered && ui.input_mut(|input| input.consume_shortcut(&SELECT_ALL)) {
-        selection.select_all(buffer);
-    }
-    let copy = ui.input(|input| input.events.contains(&Event::Copy));
-    if let Some(text) = selection.text(buffer).filter(|_| copy) {
-        ui.ctx().copy_text(text.to_string());
-    }
+    let buffer = rows.buffer;
+    let offset_at = |pos| buffer.offset_at(index, row.text.cursor_from_pos(pos - origin).index.0);
+    follow_pointer(ui, &response, rows.selection, offset_at);
 }
 
 fn mark_row(ui: &Ui, row_height: f32, current: bool) {
