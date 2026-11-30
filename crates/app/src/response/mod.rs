@@ -2,6 +2,7 @@ mod buffer;
 mod comparison;
 mod folding;
 mod inspection;
+mod json_value;
 mod presentation;
 mod search;
 mod selection;

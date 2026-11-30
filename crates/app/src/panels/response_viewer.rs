@@ -6,6 +6,7 @@ mod events;
 mod json_filter;
 mod lists;
 mod readout;
+mod row_menu;
 mod row_selection;
 mod rows;
 mod socket;

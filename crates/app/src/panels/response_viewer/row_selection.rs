@@ -2,7 +2,8 @@ use std::ops::Range;
 
 use eframe::egui::text::CCursor;
 use eframe::egui::{
-    vec2, CursorIcon, Event, Galley, Key, KeyboardShortcut, Modifiers, Pos2, Rect, Response, Ui,
+    vec2, CursorIcon, Event, Galley, Key, KeyboardShortcut, Modifiers, Pos2, Rangef, Rect,
+    Response, Ui, Vec2,
 };
 
 use crate::response::{BodySelection, ResponseBuffer};
@@ -50,7 +51,7 @@ pub(super) fn paint_selection(
 
 pub(super) fn scroll_while_dragging(
     ui: &Ui,
-    row_height: f32,
+    step: f32,
     selection: &mut BodySelection,
     shown: Range<usize>,
 ) {
@@ -59,16 +60,30 @@ pub(super) fn scroll_while_dragging(
         return;
     };
     let clip = ui.clip_rect();
-    if pos.y < clip.top() {
-        ui.scroll_with_delta(vec2(0.0, row_height));
-        selection.extend(shown.start);
-    } else if pos.y > clip.bottom() {
-        ui.scroll_with_delta(vec2(0.0, -row_height));
-        selection.extend(shown.end);
-    } else {
+    let delta = vec2(
+        edge_push(pos.x, clip.x_range(), step),
+        edge_push(pos.y, clip.y_range(), step),
+    );
+    if delta == Vec2::ZERO {
         return;
     }
+    if delta.y > 0.0 {
+        selection.extend(shown.start);
+    } else if delta.y < 0.0 {
+        selection.extend(shown.end);
+    }
+    ui.scroll_with_delta(delta);
     ui.ctx().request_repaint();
+}
+
+fn edge_push(position: f32, visible: Rangef, step: f32) -> f32 {
+    if position < visible.min {
+        step
+    } else if position > visible.max {
+        -step
+    } else {
+        0.0
+    }
 }
 
 pub(super) fn handle_keys(

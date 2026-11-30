@@ -61,11 +61,23 @@ impl ResponseBuffer {
     }
 
     pub fn is_whole_line(&self, index: usize) -> bool {
-        let starts_line = |row: usize| {
-            let start = self.row_starts[row];
-            start == 0 || self.text.as_bytes()[start - 1] == LINE_BREAK
-        };
-        starts_line(index) && (index + 1 == self.row_count() || starts_line(index + 1))
+        self.starts_line(index) && (index + 1 == self.row_count() || self.starts_line(index + 1))
+    }
+
+    pub fn line_span(&self, index: usize) -> Range<usize> {
+        let first = (0..=index)
+            .rev()
+            .find(|row| self.starts_line(*row))
+            .unwrap_or(0);
+        let last = (index + 1..self.row_count())
+            .find(|row| self.starts_line(*row))
+            .map_or(self.row_count() - 1, |next| next - 1);
+        self.row_starts[first]..self.row_span(last).end
+    }
+
+    fn starts_line(&self, index: usize) -> bool {
+        let start = self.row_starts[index];
+        start == 0 || self.text.as_bytes()[start - 1] == LINE_BREAK
     }
 
     pub fn rows_containing(&self, needle: &str) -> Vec<usize> {
