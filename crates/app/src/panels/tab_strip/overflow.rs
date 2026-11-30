@@ -1,5 +1,5 @@
 use eframe::egui::scroll_area::ScrollAreaOutput;
-use eframe::egui::{pos2, vec2, Color32, Mesh, Popup, Rect, Response, Shape, Ui};
+use eframe::egui::{pos2, vec2, Color32, Id, Mesh, Popup, Rect, Response, Shape, Ui};
 
 use crate::state::{Action, AppState, TabId};
 use crate::widgets::{chevron_button, request_title};
@@ -42,11 +42,19 @@ pub fn scroll_wheel_sideways(ui: &mut Ui) {
 }
 
 pub fn reveal_when_activated(ui: &Ui, button: &Response, tab: TabId) {
-    let key = ui.make_persistent_id(LAST_ACTIVE_KEY);
+    let key = Id::new(LAST_ACTIVE_KEY);
     let previous = ui.data_mut(|data| data.get_temp::<TabId>(key));
-    if previous != Some(tab) {
-        ui.data_mut(|data| data.insert_temp(key, tab));
+    if previous == Some(tab) {
+        return;
+    }
+    let clip = ui.clip_rect();
+    let shown = clip.contains_rect(button.rect);
+    if !shown {
         button.scroll_to_me(None);
+        ui.ctx().request_repaint();
+    }
+    if shown || button.rect.width() >= clip.width() {
+        ui.data_mut(|data| data.insert_temp(key, tab));
     }
 }
 
