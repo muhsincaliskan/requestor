@@ -30,6 +30,12 @@ impl BodySelection {
         self.dragging
     }
 
+    pub fn select(&mut self, range: Range<usize>) {
+        self.anchor = Some(range.start);
+        self.head = range.end;
+        self.dragging = false;
+    }
+
     pub fn select_all(&mut self, buffer: &ResponseBuffer) {
         self.anchor = Some(0);
         self.head = buffer.text().len();
