@@ -6,10 +6,11 @@ use eframe::egui::{
 mod overflow;
 
 use crate::state::{Action, AppState, RequestTab};
-use crate::widgets::{close_button, request_title, ICON_BUTTON_SIZE, UNSAVED_DOT};
+use crate::widgets::{
+    ghost_button, icon_button, request_title, Icon, ICON_BUTTON_SIZE, UNSAVED_DOT,
+};
 
 const STRIP_SCROLL_ID: &str = "tab-strip-scroll";
-const NEW_TAB_LABEL: &str = "+";
 const NEW_TAB_HINT: &str = "New tab";
 const CLOSE_SLOT_ID: &str = "tab-close-slot";
 const CLOSE_HINT: &str = "Close tab";
@@ -31,11 +32,7 @@ pub fn show(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) {
         if overflow::overflows(&output) {
             overflow::all_tabs_menu(ui, state, actions);
         }
-        if ui
-            .button(NEW_TAB_LABEL)
-            .on_hover_text(NEW_TAB_HINT)
-            .clicked()
-        {
+        if icon_button(ui, Icon::Add, NEW_TAB_HINT).clicked() {
             actions.push(Action::NewTab);
         }
     });
@@ -110,7 +107,7 @@ fn close_slot(ui: &mut Ui, button: &Response, slot: Rect, unsaved: bool, active:
             .layout(Layout::centered_and_justified(Direction::LeftToRight)),
     );
     if shows_close {
-        return close_button(&mut slot_ui, CLOSE_HINT).clicked();
+        return ghost_button(&mut slot_ui, Icon::Close, CLOSE_HINT).clicked();
     }
     if unsaved {
         slot_ui.weak(UNSAVED_DOT).on_hover_text(UNSAVED_HINT);

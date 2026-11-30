@@ -4,6 +4,7 @@ mod app;
 mod app_menu;
 mod browser;
 mod file_picker;
+mod gallery;
 mod keychain;
 mod palette;
 mod panels;
@@ -34,6 +35,9 @@ const WINDOW_ICON_RGBA: &[u8] = include_bytes!("../../../assets/icon/window-64.r
 const WINDOW_ICON_SIZE: u32 = 64;
 
 fn main() -> eframe::Result {
+    if std::env::args().any(|argument| argument == gallery::GALLERY_FLAG) {
+        return gallery::run();
+    }
     let data_folder = WorkspaceStore::default_data_folder();
     let settled = data_folder
         .as_ref()

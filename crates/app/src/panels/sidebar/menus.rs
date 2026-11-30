@@ -7,7 +7,7 @@ use requestor_core::environment::Environment;
 use crate::state::{
     Action, DeleteConfirmation, ExportForm, FolderPurpose, LibraryTarget, Overlay, RenameForm,
 };
-use crate::widgets::{tool_button, ToolIcon};
+use crate::widgets::{icon_button, Icon};
 
 const OPEN_LABEL: &str = "Open";
 const ADD_REQUEST_LABEL: &str = "Add request";
@@ -26,7 +26,7 @@ const IMPORT_FILES_LABEL: &str = "Import file or text…";
 const MIGRATION_LABEL: &str = "Import from Postman…";
 
 pub(super) fn import(ui: &mut Ui, actions: &mut Vec<Action>) {
-    let button = tool_button(ui, ToolIcon::Import, IMPORT_HINT);
+    let button = icon_button(ui, Icon::Import, IMPORT_HINT);
     Popup::menu(&button).show(|ui| {
         entry(ui, MIGRATION_LABEL, actions, || {
             Action::OpenPostmanMigration

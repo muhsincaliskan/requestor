@@ -1,13 +1,13 @@
 use eframe::egui::{
-    Align, ComboBox, Event, Frame, Key, Layout, Response, RichText, Stroke, StrokeKind, TextEdit,
-    TextStyle, Ui,
+    Align, ComboBox, Event, Frame, Key, Layout, Popup, Response, RichText, Stroke, StrokeKind,
+    TextEdit, TextStyle, Ui,
 };
 use requestor_core::method::HttpMethod;
 
 use super::EditorContext;
 use crate::state::{Action, RequestTab};
 use crate::widgets::variable_text_edit::{VariableHints, VariableTextEdit};
-use crate::widgets::{action_button, method_color, PROTECTED_SEND_HINT};
+use crate::widgets::{action_button, icon_button, method_color, Icon, PROTECTED_SEND_HINT};
 
 const NAME_HINT: &str = "Request name";
 const URL_HINT: &str = "Enter a URL or paste a cURL command";
@@ -16,7 +16,7 @@ const CANCEL_LABEL: &str = "Cancel";
 const CONNECT_LABEL: &str = "Connect";
 const DISCONNECT_LABEL: &str = "Disconnect";
 const SAVE_LABEL: &str = "Save";
-const MORE_LABEL: &str = "…";
+const MORE_HINT: &str = "More";
 const COPY_CURL_SECRETS_LABEL: &str = "Copy as cURL with secrets";
 const GENERATE_CODE_LABEL: &str = "Generate code…";
 const SHOW_CODE_PANEL_LABEL: &str = "Show code panel";
@@ -125,9 +125,8 @@ fn pasted(ui: &Ui) -> Option<String> {
 }
 
 fn buttons(ui: &mut Ui, open: &RequestTab, context: &EditorContext, actions: &mut Vec<Action>) {
-    ui.menu_button(MORE_LABEL, |ui| {
-        copy_menu(ui, open, context.code_panel_open, actions)
-    });
+    let more = icon_button(ui, Icon::More, MORE_HINT);
+    Popup::menu(&more).show(|ui| copy_menu(ui, open, context.code_panel_open, actions));
     if ui
         .button(QUICK_CURL_LABEL)
         .on_hover_text(QUICK_CURL_HINT)

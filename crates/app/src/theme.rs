@@ -44,6 +44,14 @@ impl Look {
         }
     }
 
+    pub fn visuals(self, dark_mode: bool) -> Visuals {
+        if dark_mode {
+            self.dark_visuals()
+        } else {
+            self.light_visuals()
+        }
+    }
+
     fn dark_visuals(self) -> Visuals {
         Palette::of(self.theme, self.accent, true).tint(Visuals::dark())
     }

@@ -1,8 +1,8 @@
 use eframe::egui::{Align, Layout, RichText, Ui};
 
 use crate::state::{Action, CodePanel};
-use crate::widgets::close_button;
 use crate::widgets::code_view::{code_view, CodeChoice};
+use crate::widgets::{ghost_button, Icon};
 
 const TITLE: &str = "Code";
 const COPY_LABEL: &str = "Copy";
@@ -12,7 +12,7 @@ pub fn show(ui: &mut Ui, panel: &CodePanel, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         ui.label(RichText::new(TITLE).strong());
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if close_button(ui, CLOSE_HINT).clicked() {
+            if ghost_button(ui, Icon::Close, CLOSE_HINT).clicked() {
                 actions.push(Action::ToggleCodePanel);
             }
             let code = panel.code.as_ref().ok();

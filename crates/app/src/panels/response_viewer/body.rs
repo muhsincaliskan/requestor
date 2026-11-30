@@ -8,13 +8,11 @@ use super::{json_filter, rows, tree};
 use crate::response::{BodyDisplay, BodyLayout, BodySearch, ResponseView};
 use crate::state::Action;
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
-use crate::widgets::{icon_button, layout_row, SyntaxPalette};
+use crate::widgets::{icon_button, layout_row, Icon, SyntaxPalette};
 
 const COPY_LABEL: &str = "Copy";
 const FIND_HINT: &str = "Find";
 const FIND_WIDTH: f32 = 180.0;
-const PREVIOUS_LABEL: &str = "‹";
-const NEXT_LABEL: &str = "›";
 const PREVIOUS_HINT: &str = "Previous match";
 const NEXT_HINT: &str = "Next match";
 const NO_MATCHES: &str = "No matches";
@@ -95,10 +93,10 @@ fn toolbar(ui: &mut Ui, view: &mut ResponseView, tree: bool, actions: &mut Vec<A
 }
 
 fn find_box(ui: &mut Ui, search: &mut BodySearch) {
-    if icon_button(ui, NEXT_LABEL, NEXT_HINT).clicked() {
+    if icon_button(ui, Icon::Next, NEXT_HINT).clicked() {
         search.step(true);
     }
-    if icon_button(ui, PREVIOUS_LABEL, PREVIOUS_HINT).clicked() {
+    if icon_button(ui, Icon::Previous, PREVIOUS_HINT).clicked() {
         search.step(false);
     }
     match search.position() {

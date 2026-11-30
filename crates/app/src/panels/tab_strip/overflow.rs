@@ -2,7 +2,7 @@ use eframe::egui::scroll_area::ScrollAreaOutput;
 use eframe::egui::{pos2, vec2, Color32, Id, Mesh, Popup, Rect, Response, Shape, Ui};
 
 use crate::state::{Action, AppState, TabId};
-use crate::widgets::{chevron_button, request_title};
+use crate::widgets::{icon_button, request_title, Icon};
 
 const FADE_WIDTH: f32 = 28.0;
 const OVERFLOW_TOLERANCE: f32 = 0.5;
@@ -59,7 +59,7 @@ pub fn reveal_when_activated(ui: &Ui, button: &Response, tab: TabId) {
 }
 
 pub fn all_tabs_menu(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) {
-    let button = chevron_button(ui, ALL_TABS_HINT);
+    let button = icon_button(ui, Icon::Expand, ALL_TABS_HINT);
     let with_method = state.interface().show_icons_with_tab_names;
     Popup::menu(&button).show(|ui| {
         for tab in &state.tabs {
