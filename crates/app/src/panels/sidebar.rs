@@ -17,7 +17,6 @@ use crate::widgets::variable_text_edit::FIELD_MARGIN;
 use crate::widgets::{icon_button, tool_button, ToolIcon};
 
 const TITLE: &str = "Collections";
-const NEW_LABEL: &str = "+";
 const NEW_COLLECTION_LABEL: &str = "New collection";
 const CLEAR_LABEL: &str = "×";
 const CLEAR_HINT: &str = "Clear filter";

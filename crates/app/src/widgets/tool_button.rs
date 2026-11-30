@@ -1,6 +1,9 @@
-use eframe::egui::{pos2, vec2, Painter, Pos2, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
+use eframe::egui::{
+    pos2, vec2, Painter, Popup, Pos2, Response, Sense, Stroke, StrokeKind, Ui, Vec2,
+};
 
 const TOOL_BUTTON_SIZE: f32 = 24.0;
+const ROW_TOOL_BUTTON_SIZE: f32 = 20.0;
 const TOOL_STROKE_WIDTH: f32 = 1.5;
 const PLUS_HALF: f32 = 5.0;
 const ARROW_HALF_LENGTH: f32 = 5.0;
@@ -78,9 +81,31 @@ fn arrow(painter: &Painter, from: Pos2, to: Pos2, stroke: Stroke) {
 }
 
 pub fn tool_button(ui: &mut Ui, icon: ToolIcon, hint: &str) -> Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(TOOL_BUTTON_SIZE), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let visuals = ui.style().interact(&response);
+    let response = allocate(ui, TOOL_BUTTON_SIZE);
+    paint(ui, &response, icon, true);
+    response.on_hover_text(hint)
+}
+
+pub fn row_tool_button(ui: &mut Ui, icon: ToolIcon, hint: &str, row_hovered: bool) -> Response {
+    let response = allocate(ui, ROW_TOOL_BUTTON_SIZE);
+    let menu_open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&response));
+    if row_hovered || menu_open {
+        paint(ui, &response, icon, response.hovered() || menu_open);
+    }
+    response.on_hover_text(hint)
+}
+
+fn allocate(ui: &mut Ui, size: f32) -> Response {
+    ui.allocate_exact_size(Vec2::splat(size), Sense::click()).1
+}
+
+fn paint(ui: &Ui, response: &Response, icon: ToolIcon, framed: bool) {
+    let rect = response.rect;
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let visuals = ui.style().interact(response);
+    if framed {
         let fill = if response.hovered() {
             visuals.bg_fill
         } else {
@@ -93,8 +118,7 @@ pub fn tool_button(ui: &mut Ui, icon: ToolIcon, hint: &str) -> Response {
             visuals.bg_stroke,
             StrokeKind::Inside,
         );
-        let stroke = Stroke::new(TOOL_STROKE_WIDTH, visuals.fg_stroke.color);
-        icon.paint(ui.painter(), rect.center(), stroke);
     }
-    response.on_hover_text(hint)
+    let stroke = Stroke::new(TOOL_STROKE_WIDTH, visuals.fg_stroke.color);
+    icon.paint(ui.painter(), rect.center(), stroke);
 }

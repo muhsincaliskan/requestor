@@ -69,8 +69,9 @@ fn tab_button(
     let method = with_method.then_some(tab.draft.method.as_str());
     let slot_id = Id::new(CLOSE_SLOT_ID);
     let slot = Atom::custom(slot_id, vec2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE));
-    let laid_out =
-        Button::selectable(active, (request_title(ui, method, &tab.draft.name), slot)).atom_ui(ui);
+    let laid_out = Button::selectable(active, (request_title(ui, method, &tab.draft.name), slot))
+        .frame_when_inactive(true)
+        .atom_ui(ui);
     let button = laid_out.response.clone();
     if button.clicked() {
         actions.push(Action::ActivateTab(tab.id));

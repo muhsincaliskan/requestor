@@ -14,7 +14,7 @@ pub use icon_button::{chevron_button, close_button, eye_button, icon_button, ICO
 pub use list_row::{list_row, row_label};
 pub use method_badge::{aligned_request_title, method_color, request_title};
 pub use status_color::{status_color, success_color};
-pub use tool_button::{tool_button, ToolIcon};
+pub use tool_button::{row_tool_button, tool_button, ToolIcon};
 
 pub const UNSAVED_MARK: &str = " •";
 pub const UNSAVED_DOT: &str = "•";
