@@ -14,11 +14,10 @@ use eframe::egui::{vec2, Align, Id, Layout, ScrollArea, TextEdit, Ui};
 
 use crate::state::{Action, AppState};
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
-use crate::widgets::{icon_button, tool_button, ToolIcon};
+use crate::widgets::{ghost_button, icon_button, Icon};
 
 const TITLE: &str = "Collections";
 const NEW_COLLECTION_LABEL: &str = "New collection";
-const CLEAR_LABEL: &str = "×";
 const CLEAR_HINT: &str = "Clear filter";
 const FILTER_HINT: &str = "Filter requests";
 const FILTER_ID: &str = "sidebar-filter";
@@ -65,7 +64,7 @@ fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         ui.strong(TITLE);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if tool_button(ui, ToolIcon::Add, NEW_COLLECTION_LABEL).clicked() {
+            if icon_button(ui, Icon::Add, NEW_COLLECTION_LABEL).clicked() {
                 actions.push(Action::NewCollection);
             }
             menus::import(ui, actions);
@@ -75,7 +74,7 @@ fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
 
 fn trailing_add_button(ui: &mut Ui, hint: &str) -> bool {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        tool_button(ui, ToolIcon::Add, hint).clicked()
+        icon_button(ui, Icon::Add, hint).clicked()
     })
     .inner
 }
@@ -96,7 +95,7 @@ fn filter_row(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) -> S
             if sort_menu::show(ui, &mut state.workspace.settings.interface.sidebar_order) {
                 actions.push(Action::SettingsEdited);
             }
-            if !text.is_empty() && icon_button(ui, CLEAR_LABEL, CLEAR_HINT).clicked() {
+            if !text.is_empty() && ghost_button(ui, Icon::Close, CLEAR_HINT).clicked() {
                 text.clear();
                 changed = true;
             }

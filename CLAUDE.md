@@ -22,6 +22,7 @@ A lightweight desktop and command-line HTTP client in Rust. The primary goal is 
 - Cognitive complexity of any function stays at or below 10, enforced by `clippy.toml`. Modules stay near 200 lines; split when a module approaches 250.
 - Unknown fields in imported documents are preserved so that export never silently drops data.
 - Never log secrets, tokens or full payloads. Secret values are masked in the UI.
+- UI buttons come in three kinds only: `action_button::primary` (at most one per screen), a normal text button, and an icon button (`icon_button` framed for toolbars, `ghost_button` or `row_button` inline). Icons are drawn from `widgets::Icon`; never use a font glyph such as `+` or `×` as a button label (a test enforces this).
 
 ## Commands
 
@@ -30,6 +31,7 @@ A lightweight desktop and command-line HTTP client in Rust. The primary goal is 
 - Test: `cargo test --workspace`
 - Single crate: `cargo test -p requestor-core`
 - Memory measurement on macOS: `scripts/measure-ram.sh`
+- Component gallery (all buttons and icons, dark and light): `cargo run -p requestor-app -- --component-gallery`
 
 ## Working with the team of agents
 

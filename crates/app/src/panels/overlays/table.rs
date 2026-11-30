@@ -2,14 +2,13 @@ use crate::widgets::check_box;
 use eframe::egui::{vec2, Align, Button, Context, Grid, Id, Layout, ScrollArea, TextEdit, Ui};
 
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
-use crate::widgets::{action_button, eye_button, icon_button};
+use crate::widgets::{action_button, eye_button, ghost_button, Icon};
 
 const ADD_VARIABLE_LABEL: &str = "+ Add variable";
 pub(super) const KEY_HINT: &str = "Variable";
 pub(super) const VALUE_HINT: &str = "Value";
 const DONE_LABEL: &str = "Done";
 const NAME_LABEL: &str = "Name";
-const DELETE_LABEL: &str = "×";
 const DELETE_HINT: &str = "Delete variable";
 const TABLE_HEIGHT: f32 = 320.0;
 const CELL_WIDTH: f32 = 220.0;
@@ -95,7 +94,7 @@ pub(super) fn enabled_cell(ui: &mut Ui, enabled: bool) -> Option<bool> {
 }
 
 pub(super) fn delete_cell(ui: &mut Ui) -> bool {
-    icon_button(ui, DELETE_LABEL, DELETE_HINT).clicked()
+    ghost_button(ui, Icon::Close, DELETE_HINT).clicked()
 }
 
 pub(super) fn footer(ui: &mut Ui) -> (bool, bool) {

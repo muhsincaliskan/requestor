@@ -3,9 +3,8 @@ use std::time::Duration;
 use eframe::egui::{Align, Color32, Layout, Ui};
 
 use crate::state::{Action, AppState, NoticeLevel, SaveStatus, UpdateStage};
-use crate::widgets::icon_button;
+use crate::widgets::{ghost_button, Icon};
 
-const DISMISS_LABEL: &str = "×";
 const DISMISS_HINT: &str = "Dismiss";
 const UPDATE_HINT: &str = "Open the download page";
 const INSTALL_HINT: &str = "Download, check and install the new version";
@@ -17,7 +16,7 @@ pub fn show(ui: &mut Ui, state: &AppState, now: f64, actions: &mut Vec<Action>) 
         match state.notice(now) {
             Some(notice) => {
                 ui.colored_label(level_color(ui, notice.level), &notice.text);
-                if icon_button(ui, DISMISS_LABEL, DISMISS_HINT).clicked() {
+                if ghost_button(ui, Icon::Close, DISMISS_HINT).clicked() {
                     actions.push(Action::DismissNotice);
                 }
             }

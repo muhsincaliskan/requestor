@@ -5,7 +5,7 @@ use eframe::egui::{Align, Context, Layout, RichText, ScrollArea, TextEdit, Ui};
 
 use super::{button_row, dialog, SECTION_GAP};
 use crate::state::{Action, AppState, RunnerForm};
-use crate::widgets::{action_button, icon_button, method_color};
+use crate::widgets::{action_button, ghost_button, method_color, Icon};
 
 const DIALOG_ID: &str = "collection-runner";
 const TITLE_PREFIX: &str = "Run";
@@ -18,8 +18,6 @@ const CONFIRM_PROTECTED: &str =
     "Click Run anyway to send these requests to the protected environment.";
 const STOP_LABEL: &str = "Stop";
 const CLOSE_LABEL: &str = "Close";
-const EARLIER_LABEL: &str = "↑";
-const LATER_LABEL: &str = "↓";
 const EARLIER_HINT: &str = "Run earlier";
 const LATER_HINT: &str = "Run later";
 const PROTECTED_WARNING: &str =
@@ -112,10 +110,10 @@ fn steps(ui: &mut Ui, form: &mut RunnerForm) {
 
 fn order_buttons(ui: &mut Ui, index: usize, last: usize) -> Option<(usize, bool)> {
     let later = ui
-        .add_enabled_ui(index < last, |ui| icon_button(ui, LATER_LABEL, LATER_HINT))
+        .add_enabled_ui(index < last, |ui| ghost_button(ui, Icon::Down, LATER_HINT))
         .inner;
     let earlier = ui
-        .add_enabled_ui(index > 0, |ui| icon_button(ui, EARLIER_LABEL, EARLIER_HINT))
+        .add_enabled_ui(index > 0, |ui| ghost_button(ui, Icon::Up, EARLIER_HINT))
         .inner;
     if later.clicked() {
         Some((index, false))

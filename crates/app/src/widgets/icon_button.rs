@@ -1,81 +1,84 @@
-use eframe::egui::{
-    vec2, Button, Color32, Painter, Rect, Response, Sense, Shape, Stroke, Ui, Vec2,
-};
+use eframe::egui::{Popup, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
-pub const ICON_BUTTON_SIZE: f32 = 22.0;
-const ICON_STROKE_WIDTH: f32 = 1.3;
-const HOVER_INSET: f32 = 3.0;
-const CLOSE_CROSS_SIZE: f32 = 7.0;
-const CHEVRON_HALF_WIDTH: f32 = 4.0;
-const CHEVRON_HALF_HEIGHT: f32 = 2.0;
-const EYE_HALF_WIDTH: f32 = 6.0;
-const EYE_HALF_HEIGHT: f32 = 3.5;
-const EYE_PUPIL_RADIUS: f32 = 1.6;
-const EYE_SEGMENTS: usize = 12;
+use super::icons::{Icon, ICON_STROKE_WIDTH};
+
+pub const ICON_BUTTON_SIZE: f32 = 24.0;
+const HOVER_INSET: f32 = 2.0;
 const SHOW_HINT: &str = "Show value";
 const HIDE_HINT: &str = "Hide value";
 
-pub fn icon_button(ui: &mut Ui, glyph: &str, hint: &str) -> Response {
-    ui.add(
-        Button::new(glyph)
-            .frame(false)
-            .min_size(vec2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE)),
-    )
-    .on_hover_text(hint)
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    Framed,
+    Ghost,
 }
 
-pub fn close_button(ui: &mut Ui, hint: &str) -> Response {
-    painted_button(ui, hint, |painter, rect, stroke| {
-        let cross = Rect::from_center_size(rect.center(), Vec2::splat(CLOSE_CROSS_SIZE));
-        painter.line_segment([cross.left_top(), cross.right_bottom()], stroke);
-        painter.line_segment([cross.right_top(), cross.left_bottom()], stroke);
-    })
+pub fn icon_button(ui: &mut Ui, icon: Icon, hint: &str) -> Response {
+    let size = ICON_BUTTON_SIZE.max(ui.spacing().interact_size.y);
+    let response = allocate(ui, size);
+    paint(ui, &response, icon, Look::Framed);
+    response.on_hover_text(hint)
 }
 
-pub fn chevron_button(ui: &mut Ui, hint: &str) -> Response {
-    painted_button(ui, hint, |painter, rect, stroke| {
-        let center = rect.center();
-        let points = vec![
-            center + vec2(-CHEVRON_HALF_WIDTH, -CHEVRON_HALF_HEIGHT),
-            center + vec2(0.0, CHEVRON_HALF_HEIGHT),
-            center + vec2(CHEVRON_HALF_WIDTH, -CHEVRON_HALF_HEIGHT),
-        ];
-        painter.add(Shape::line(points, stroke));
-    })
+pub fn ghost_button(ui: &mut Ui, icon: Icon, hint: &str) -> Response {
+    let response = allocate(ui, ICON_BUTTON_SIZE);
+    paint(ui, &response, icon, Look::Ghost);
+    response.on_hover_text(hint)
+}
+
+pub fn row_button(ui: &mut Ui, icon: Icon, hint: &str, row_hovered: bool) -> Response {
+    let response = allocate(ui, ICON_BUTTON_SIZE);
+    let menu_open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&response));
+    if row_hovered || menu_open {
+        paint(ui, &response, icon, Look::Ghost);
+    }
+    response.on_hover_text(hint)
 }
 
 pub fn eye_button(ui: &mut Ui, revealed: bool) -> Response {
-    let hint = if revealed { HIDE_HINT } else { SHOW_HINT };
-    painted_button(ui, hint, |painter, rect, stroke| {
-        let center = rect.center();
-        let outline: Vec<_> = (0..=EYE_SEGMENTS * 2)
-            .map(|step| {
-                let angle = std::f32::consts::PI * step as f32 / EYE_SEGMENTS as f32;
-                center + vec2(EYE_HALF_WIDTH * angle.cos(), EYE_HALF_HEIGHT * angle.sin())
-            })
-            .collect();
-        painter.add(Shape::closed_line(outline, stroke));
-        painter.circle_filled(center, EYE_PUPIL_RADIUS, stroke.color);
-        if revealed {
-            let corner = vec2(EYE_HALF_WIDTH, EYE_HALF_WIDTH);
-            painter.line_segment([center - corner, center + corner], stroke);
-        }
-    })
+    let (icon, hint) = if revealed {
+        (Icon::EyeOff, HIDE_HINT)
+    } else {
+        (Icon::Eye, SHOW_HINT)
+    };
+    ghost_button(ui, icon, hint)
 }
 
-fn painted_button(ui: &mut Ui, hint: &str, paint: impl FnOnce(&Painter, Rect, Stroke)) -> Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(ICON_BUTTON_SIZE), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let visuals = ui.style().interact(&response);
-        if response.hovered() {
+fn allocate(ui: &mut Ui, size: f32) -> Response {
+    ui.allocate_exact_size(Vec2::splat(size), Sense::click()).1
+}
+
+fn paint(ui: &Ui, response: &Response, icon: Icon, look: Look) {
+    let rect = response.rect;
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let visuals = ui.style().interact(response);
+    let active = response.hovered() || response.is_pointer_button_down_on();
+    match (look, active) {
+        (Look::Framed, _) => {
+            let fill = if active {
+                visuals.bg_fill
+            } else {
+                visuals.weak_bg_fill
+            };
+            ui.painter().rect(
+                rect,
+                visuals.corner_radius,
+                fill,
+                visuals.bg_stroke,
+                StrokeKind::Inside,
+            );
+        }
+        (Look::Ghost, true) => {
             ui.painter().rect_filled(
                 rect.shrink(HOVER_INSET),
                 visuals.corner_radius,
                 visuals.bg_fill,
             );
         }
-        let color: Color32 = visuals.fg_stroke.color;
-        paint(ui.painter(), rect, Stroke::new(ICON_STROKE_WIDTH, color));
+        (Look::Ghost, false) => {}
     }
-    response.on_hover_text(hint)
+    let stroke = Stroke::new(ICON_STROKE_WIDTH, visuals.fg_stroke.color);
+    icon.paint(ui.painter(), rect.center(), stroke);
 }
