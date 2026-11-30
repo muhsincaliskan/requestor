@@ -6,6 +6,7 @@ mod json_value;
 mod presentation;
 mod search;
 mod selection;
+mod word;
 
 pub use buffer::{ResponseBuffer, BYTES_PER_MEGABYTE};
 pub use comparison::{ChangesUnavailable, ComparisonBase};

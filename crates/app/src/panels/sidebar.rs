@@ -13,8 +13,8 @@ mod unsaved;
 use eframe::egui::{vec2, Align, Id, Layout, ScrollArea, TextEdit, Ui};
 
 use crate::state::{Action, AppState};
-use crate::widgets::icon_button;
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
+use crate::widgets::{icon_button, tool_button, ToolIcon};
 
 const TITLE: &str = "Collections";
 const NEW_LABEL: &str = "+";
@@ -66,7 +66,7 @@ fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
         ui.strong(TITLE);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if icon_button(ui, NEW_LABEL, NEW_COLLECTION_LABEL).clicked() {
+            if tool_button(ui, ToolIcon::Add, NEW_COLLECTION_LABEL).clicked() {
                 actions.push(Action::NewCollection);
             }
             menus::import(ui, actions);
@@ -76,7 +76,7 @@ fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
 
 fn trailing_add_button(ui: &mut Ui, hint: &str) -> bool {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        icon_button(ui, NEW_LABEL, hint).clicked()
+        tool_button(ui, ToolIcon::Add, hint).clicked()
     })
     .inner
 }

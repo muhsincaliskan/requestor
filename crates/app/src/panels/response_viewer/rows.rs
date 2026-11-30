@@ -172,7 +172,8 @@ fn show_row(ui: &mut Ui, style: &RowStyle, rows: &mut BodyRows<'_>, index: usize
     }
     let buffer = rows.buffer;
     let offset_at = |pos| buffer.offset_at(index, row.text.cursor_from_pos(pos - origin).index.0);
-    follow_pointer(ui, &response, rows.selection, offset_at);
+    let word_at = |offset| buffer.word_around(index, offset);
+    follow_pointer(ui, &response, rows.selection, offset_at, word_at);
 }
 
 fn mark_row(ui: &Ui, row_height: f32, current: bool) {

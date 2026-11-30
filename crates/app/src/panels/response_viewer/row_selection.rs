@@ -15,6 +15,7 @@ pub(super) fn follow_pointer(
     response: &Response,
     selection: &mut BodySelection,
     offset_at: impl Fn(Pos2) -> usize,
+    word_at: impl Fn(usize) -> Range<usize>,
 ) {
     if response.drag_started() || response.clicked() {
         ui.memory_mut(|memory| memory.stop_text_input());
@@ -22,6 +23,10 @@ pub(super) fn follow_pointer(
     if response.drag_started() {
         if let Some(press) = ui.input(|input| input.pointer.press_origin()) {
             selection.begin(offset_at(press));
+        }
+    } else if response.double_clicked() {
+        if let Some(pos) = response.interact_pointer_pos() {
+            selection.select(word_at(offset_at(pos)));
         }
     } else if response.clicked() {
         selection.clear();

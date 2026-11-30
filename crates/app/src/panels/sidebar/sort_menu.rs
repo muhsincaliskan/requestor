@@ -2,15 +2,14 @@ use crate::widgets::check_box;
 use eframe::egui::{Popup, Ui};
 use requestor_core::workspace::{SidebarOrder, SidebarSort};
 
-use crate::widgets::icon_button;
+use crate::widgets::{tool_button, ToolIcon};
 
-const SORT_GLYPH: &str = "↕";
 const SORT_HINT: &str = "Sort";
 const FOLDERS_FIRST_LABEL: &str = "Folders first";
 
 pub(super) fn show(ui: &mut Ui, order: &mut SidebarOrder) -> bool {
     let hint = format!("{SORT_HINT}: {}", order.sort.label());
-    let mut button = icon_button(ui, SORT_GLYPH, &hint);
+    let mut button = tool_button(ui, ToolIcon::Sort, &hint);
     if !order.is_manual() {
         button = button.highlight();
     }
