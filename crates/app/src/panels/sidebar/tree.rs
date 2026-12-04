@@ -95,13 +95,16 @@ fn collection_node(ui: &mut Ui, view: &mut TreeView, index: usize) {
         id,
         !view.filter.is_empty(),
         |ui| {
-            let name = RichText::new(&collection.info.name).strong();
-            let label = ui.add(
-                Label::new(name)
-                    .selectable(false)
-                    .sense(Sense::click_and_drag()),
-            );
-            added = add_menu::show(ui, collection.id(), None);
+            let (label, chosen) = add_menu::beside(ui, collection.id(), None, |ui| {
+                let name = RichText::new(&collection.info.name).strong();
+                ui.add(
+                    Label::new(name)
+                        .selectable(false)
+                        .truncate()
+                        .sense(Sense::click_and_drag()),
+                )
+            });
+            added = chosen;
             match folder {
                 Some(folder) => {
                     label.on_hover_text(format!("{SAVED_IN_TEXT} {}", folder.display()))
@@ -164,13 +167,16 @@ fn folder_node(ui: &mut Ui, view: &mut TreeView, item: &Item) {
         id,
         !view.filter.is_empty(),
         |ui| {
-            let name = WidgetText::from(item.display_name());
-            let button = ui.add(
-                Button::new(name)
-                    .frame(false)
-                    .sense(Sense::click_and_drag()),
-            );
-            added = add_menu::show(ui, collection.id(), Some(item_id));
+            let (button, chosen) = add_menu::beside(ui, collection.id(), Some(item_id), |ui| {
+                let name = WidgetText::from(item.display_name());
+                ui.add(
+                    Button::new(name)
+                        .frame(false)
+                        .truncate()
+                        .sense(Sense::click_and_drag()),
+                )
+            });
+            added = chosen;
             button
         },
         |ui| items(ui, view, item.children()),
