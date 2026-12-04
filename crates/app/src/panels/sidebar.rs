@@ -112,3 +112,6 @@ fn filter_row(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) -> S
     }
     text.trim().to_string()
 }
+
+#[cfg(test)]
+mod tests;
