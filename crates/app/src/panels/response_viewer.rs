@@ -41,7 +41,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, tab: TabId, actions: &mut Vec<Act
         Exchange::Idle => idle(ui),
         Exchange::Sending { job, live, .. } => sending(ui, tab, *job, live.as_deref(), actions),
         Exchange::Failed(reason) => failed(ui, reason),
-        Exchange::Completed(view) => completed(ui, view, example_source, &mut chosen, actions),
+        Exchange::Completed(view) => completed(ui, view, tab, example_source, &mut chosen, actions),
         Exchange::Socket(session) => {
             socket::show(ui, tab, session, &mut open.message_draft, actions);
         }
@@ -102,6 +102,7 @@ fn failed(ui: &mut Ui, reason: &str) {
 fn completed(
     ui: &mut Ui,
     view: &mut ResponseView,
+    tab: TabId,
     example_source: Option<TabId>,
     section: &mut ResponseSection,
     actions: &mut Vec<Action>,
@@ -119,7 +120,7 @@ fn completed(
     });
     ui.separator();
     match *section {
-        ResponseSection::Body => body::show(ui, view, actions),
+        ResponseSection::Body => body::show(ui, view, tab, actions),
         ResponseSection::Headers => lists::headers(ui, view, actions),
         ResponseSection::Cookies => lists::cookies(ui, view, actions),
         ResponseSection::Tests => checks::show(ui, view),

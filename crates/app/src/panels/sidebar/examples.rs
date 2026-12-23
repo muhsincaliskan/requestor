@@ -8,6 +8,7 @@ use crate::widgets::{list_row, row_label, status_color};
 
 const EXAMPLE_INDENT: f32 = 18.0;
 const OPEN_HINT: &str = "Open this saved example in a new tab";
+const SAVE_LABEL: &str = "Save response to file…";
 const DELETE_LABEL: &str = "Delete example";
 
 pub(super) fn rows(
@@ -40,6 +41,10 @@ pub(super) fn rows(
 
 fn menu(response: &Response, reference: ExampleRef, actions: &mut Vec<Action>) {
     response.context_menu(|ui| {
+        if ui.button(SAVE_LABEL).clicked() {
+            actions.push(Action::ChooseExampleResponseLocation(reference.clone()));
+            ui.close();
+        }
         if ui.button(DELETE_LABEL).clicked() {
             actions.push(Action::DeleteExample(reference));
             ui.close();

@@ -19,6 +19,7 @@ use super::overlay::{LibraryTarget, Overlay, SaveTabForm};
 use super::stream::StreamUpdate;
 use super::tab::TabId;
 use super::updates::{UpdateCheckOrigin, UpdateCheckResult};
+use crate::response::ResponseFile;
 
 #[derive(Debug)]
 pub enum Action {
@@ -96,6 +97,12 @@ pub enum Action {
     OpenExample(ExampleRef),
     SaveExample(TabId),
     DeleteExample(ExampleRef),
+    ChooseResponseLocation(TabId),
+    ChooseExampleResponseLocation(ExampleRef),
+    WriteResponse {
+        path: PathBuf,
+        file: ResponseFile,
+    },
     ClearHistory,
     NewCollection,
     NewCollectionForSave(SaveTabForm),

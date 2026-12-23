@@ -11,6 +11,7 @@ use super::collection_run::CollectionRunJob;
 use super::folders::FolderPurpose;
 use super::overlay::LibraryTarget;
 use super::tab::TabId;
+use crate::response::ResponseFile;
 
 #[derive(Debug)]
 pub enum Effect {
@@ -86,6 +87,11 @@ pub enum Effect {
         suggested: PathBuf,
         keep_credentials: bool,
     },
+    PickResponseLocation(ResponseFile),
+    WriteResponse {
+        path: PathBuf,
+        file: ResponseFile,
+    },
     PickFolder(FolderPurpose),
     PickCertificateFile(CertificateFile),
 }
@@ -101,6 +107,9 @@ impl Effect {
                 .commit()
                 .map_err(|error| error.to_string()),
             Effect::WriteFile { path, contents } => PendingWrite::new(path, contents)
+                .commit()
+                .map_err(|error| error.to_string()),
+            Effect::WriteResponse { path, file } => PendingWrite::new(path, file.contents)
                 .commit()
                 .map_err(|error| error.to_string()),
             Effect::Send { .. }
@@ -124,6 +133,7 @@ impl Effect {
             | Effect::ImportFiles { .. }
             | Effect::DownloadImport { .. }
             | Effect::PickExportLocation { .. }
+            | Effect::PickResponseLocation(_)
             | Effect::PickFolder(_)
             | Effect::PickCertificateFile(_) => Ok(()),
         }

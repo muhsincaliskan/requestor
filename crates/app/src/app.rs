@@ -60,10 +60,9 @@ impl RequestorApp {
     }
 
     fn apply(&mut self, actions: Vec<Action>, ctx: &Context) {
-        let now = self.now();
         let mut queue = std::collections::VecDeque::from(actions);
         while let Some(action) = queue.pop_front() {
-            let effects = self.state.apply(action, now);
+            let effects = self.state.apply(action, self.now());
             queue.extend(self.execute(effects, ctx));
         }
     }
@@ -160,6 +159,10 @@ impl RequestorApp {
                         keep_credentials,
                     }
                 })),
+                Effect::PickResponseLocation(file) => follow_ups.extend(
+                    file_picker::response_location(&file.name)
+                        .map(|path| Action::WriteResponse { path, file }),
+                ),
                 Effect::PickCertificateFile(file) => follow_ups.extend(
                     file_picker::certificate_file()
                         .map(|path| Action::CertificateFilePicked { file, path }),

@@ -6,6 +6,7 @@ use requestor_core::prepared::CodeLanguage;
 use super::action::Action;
 use super::collection_run::RunnerForm;
 use super::tab::TabId;
+use crate::file_name::safe_stem;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ImportForm {
@@ -128,7 +129,6 @@ const COLLECTION_FILE_SUFFIX: &str = ".postman_collection.json";
 const ENVIRONMENT_FILE_SUFFIX: &str = ".postman_environment.json";
 const HOME_VARIABLE: &str = "HOME";
 const EXPORT_DIRECTORY: &str = "Downloads";
-const UNSAFE_FILE_CHARACTERS: [char; 9] = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
 
 impl LibraryTarget {
     fn file_suffix(&self) -> &'static str {
@@ -141,7 +141,7 @@ impl LibraryTarget {
 
 impl ExportForm {
     pub fn suggested(target: LibraryTarget, name: &str) -> Self {
-        let stem = name.replace(UNSAFE_FILE_CHARACTERS, "_");
+        let stem = safe_stem(name);
         let file_name = format!("{stem}{}", target.file_suffix());
         let file_path = std::env::var_os(HOME_VARIABLE)
             .map(std::path::PathBuf::from)

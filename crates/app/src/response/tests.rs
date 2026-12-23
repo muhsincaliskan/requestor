@@ -122,3 +122,51 @@ fn typing_an_unfinished_filter_keeps_the_last_result() {
     view.set_filter(" $.total ".to_string());
     assert!(view.holds_display());
 }
+
+#[test]
+fn a_saved_json_body_follows_the_chosen_layout_and_filter() {
+    let body = br#"{"items":[1,2]}"#;
+    let mut view = ResponseView::from_response(response("application/json", body), true);
+    let file = view.file_named_after("api/users");
+    assert_eq!(file.name, "api_users.json");
+    assert_eq!(file.contents, b"{\n  \"items\": [\n    1,\n    2\n  ]\n}");
+
+    view.set_layout(BodyLayout::Raw);
+    assert_eq!(view.file_named_after("api/users").contents, body);
+    view.set_filter("$.items[1]".to_string());
+    assert_eq!(view.file_named_after("api/users").contents, b"[2]");
+}
+
+#[test]
+fn bodies_without_a_layout_are_saved_byte_for_byte() {
+    let latin_text = b"caf\xe9";
+    let mut text = ResponseView::from_response(response("text/plain", latin_text), true);
+    assert_eq!(text.file_named_after(" ").name, "response.txt");
+    assert_eq!(text.file_named_after(" ").contents, latin_text);
+
+    let latin_json = b"{\"a\":\"\xe9\"}";
+    let mut json = ResponseView::from_response(response("application/json", latin_json), true);
+    assert_eq!(json.file_named_after("list").contents, latin_json);
+
+    let pixels = [0x89, 0x50, 0xff, 0x00];
+    let mut image = ResponseView::from_response(response("image/png", &pixels), true);
+    assert_eq!(image.file_named_after("logo").name, "logo.png");
+    assert_eq!(image.file_named_after("logo").contents, pixels);
+}
+
+#[test]
+fn describing_a_response_file_never_prints_its_contents() {
+    let mut view = ResponseView::from_response(response("text/plain", b"token-value"), true);
+    let described = format!("{:?}", view.file_named_after("login"));
+    assert!(!described.contains("token-value"));
+    assert!(described.contains("bytes: 11"));
+}
+
+#[test]
+fn turning_format_detection_off_keeps_the_file_extension_and_the_received_bytes() {
+    let body = b"{\"a\":1}";
+    let mut view = ResponseView::from_response(response("application/json", body), false);
+    let file = view.file_named_after("list");
+    assert_eq!(file.name, "list.json");
+    assert_eq!(file.contents, body);
+}
