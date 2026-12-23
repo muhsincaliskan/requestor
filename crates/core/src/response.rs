@@ -1,3 +1,5 @@
+mod file_extension;
+
 use std::borrow::Cow;
 use std::time::Duration;
 

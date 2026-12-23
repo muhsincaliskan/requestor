@@ -3,6 +3,7 @@
 mod app;
 mod app_menu;
 mod browser;
+mod file_name;
 mod file_picker;
 mod gallery;
 mod keychain;

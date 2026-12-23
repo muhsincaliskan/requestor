@@ -21,6 +21,7 @@ mod overlay;
 mod persistence;
 mod postman_account;
 mod postman_migration;
+mod response_files;
 mod schema_view;
 mod schemas;
 mod script_pane;

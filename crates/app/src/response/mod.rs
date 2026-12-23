@@ -1,5 +1,6 @@
 mod buffer;
 mod comparison;
+mod file;
 mod folding;
 mod inspection;
 mod json_value;
@@ -10,6 +11,7 @@ mod word;
 
 pub use buffer::{ResponseBuffer, BYTES_PER_MEGABYTE};
 pub use comparison::{ChangesUnavailable, ComparisonBase};
+pub use file::ResponseFile;
 pub use inspection::{BodyLayout, JsonInspection, JsonTreeView};
 
 pub use folding::BodyFolds;

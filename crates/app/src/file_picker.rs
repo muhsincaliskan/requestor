@@ -17,6 +17,7 @@ const ARCHIVE_TITLE: &str = "Export the workspace as a zip";
 const ARCHIVE_FILTER_NAME: &str = "Zip archive";
 const ARCHIVE_EXTENSIONS: [&str; 1] = ["zip"];
 const ARCHIVE_FILE_NAME: &str = "Requestor workspace.zip";
+const RESPONSE_TITLE: &str = "Save the response";
 const CERTIFICATE_TITLE: &str = "Choose a PEM certificate or key";
 const PEM_FILTER_NAME: &str = "PEM";
 const PEM_EXTENSIONS: [&str; 4] = ["pem", "crt", "cer", "key"];
@@ -37,6 +38,13 @@ pub fn workspace_archive_location() -> Option<PathBuf> {
         .set_title(ARCHIVE_TITLE)
         .add_filter(ARCHIVE_FILTER_NAME, &ARCHIVE_EXTENSIONS)
         .set_file_name(ARCHIVE_FILE_NAME)
+        .save_file()
+}
+
+pub fn response_location(suggested_name: &str) -> Option<PathBuf> {
+    FileDialog::new()
+        .set_title(RESPONSE_TITLE)
+        .set_file_name(suggested_name)
         .save_file()
 }
 

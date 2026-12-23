@@ -6,21 +6,24 @@ use requestor_core::response::ResponseFormat;
 use super::readout::ByteSize;
 use super::{json_filter, rows, tree};
 use crate::response::{BodyDisplay, BodyLayout, BodySearch, ResponseView};
-use crate::state::Action;
+use crate::state::{Action, TabId};
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
 use crate::widgets::{icon_button, layout_row, Icon, SyntaxPalette};
 
 const COPY_LABEL: &str = "Copy";
+const SAVE_LABEL: &str = "Save to file…";
+const SAVE_HINT: &str = "Save the body as shown here to a file";
 const FIND_HINT: &str = "Find";
 const FIND_WIDTH: f32 = 180.0;
+const READOUT_AND_FIND_WIDTH: f32 = 420.0;
 const PREVIOUS_HINT: &str = "Previous match";
 const NEXT_HINT: &str = "Next match";
 const NO_MATCHES: &str = "No matches";
 const FIND_SHORTCUT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
 
-pub fn show(ui: &mut Ui, view: &mut ResponseView, actions: &mut Vec<Action>) {
+pub fn show(ui: &mut Ui, view: &mut ResponseView, tab: TabId, actions: &mut Vec<Action>) {
     let tree = shows_tree(view) && view.json_tree().is_some();
-    toolbar(ui, view, tree, actions);
+    toolbar(ui, view, tab, tree, actions);
     if view.is_inspectable() {
         json_filter::show(ui, view);
     }
@@ -67,29 +70,50 @@ fn layout_choice(ui: &mut Ui, view: &mut ResponseView) {
     }
 }
 
-fn toolbar(ui: &mut Ui, view: &mut ResponseView, tree: bool, actions: &mut Vec<Action>) {
+fn save_button(ui: &mut Ui, tab: TabId, actions: &mut Vec<Action>) {
+    if ui.button(SAVE_LABEL).on_hover_text(SAVE_HINT).clicked() {
+        actions.push(Action::ChooseResponseLocation(tab));
+    }
+}
+
+fn toolbar(
+    ui: &mut Ui,
+    view: &mut ResponseView,
+    tab: TabId,
+    tree: bool,
+    actions: &mut Vec<Action>,
+) {
+    let size = ByteSize(view.size_bytes());
+    let mut fits_one_row = true;
     ui.horizontal(|ui| {
         layout_choice(ui, view);
-        let size = ByteSize(view.size_bytes());
+        if ui.button(COPY_LABEL).clicked() {
+            actions.push(Action::CopyText(view.display().text().to_string()));
+        }
+        save_button(ui, tab, actions);
         if tree {
-            if ui.button(COPY_LABEL).clicked() {
-                actions.push(Action::CopyText(view.display().text().to_string()));
-            }
             ui.weak(size.to_string());
             return;
         }
-        let searchable = view.format != ResponseFormat::Binary;
-        let BodyDisplay { buffer, search, .. } = view.searched_display();
-        if ui.button(COPY_LABEL).clicked() {
-            actions.push(Action::CopyText(buffer.text().to_string()));
-        }
-        ui.weak(format!("{} lines · {size}", buffer.row_count()));
-        if searchable {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                find_box(ui, search)
-            });
+        fits_one_row = ui.available_width() >= READOUT_AND_FIND_WIDTH;
+        if fits_one_row {
+            readout_and_find(ui, view, size);
         }
     });
+    if !fits_one_row {
+        ui.horizontal(|ui| readout_and_find(ui, view, size));
+    }
+}
+
+fn readout_and_find(ui: &mut Ui, view: &mut ResponseView, size: ByteSize) {
+    let searchable = view.format != ResponseFormat::Binary;
+    let BodyDisplay { buffer, search, .. } = view.searched_display();
+    ui.weak(format!("{} lines · {size}", buffer.row_count()));
+    if searchable {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            find_box(ui, search)
+        });
+    }
 }
 
 fn find_box(ui: &mut Ui, search: &mut BodySearch) {

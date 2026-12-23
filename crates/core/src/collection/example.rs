@@ -58,6 +58,10 @@ impl Example {
             .unwrap_or(UNNAMED_EXAMPLE)
     }
 
+    pub fn title_under(&self, request_name: &str) -> String {
+        format!("{request_name} › {}", self.display_name())
+    }
+
     pub fn request(&self) -> Option<Request> {
         self.original_request.as_ref().map(RequestSpec::to_request)
     }

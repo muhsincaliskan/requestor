@@ -1,4 +1,4 @@
-use requestor_core::collection::Example;
+use requestor_core::collection::{Example, Item};
 
 use super::exchange::Exchange;
 use super::tab::{ItemBinding, RequestTab, TabId};
@@ -22,25 +22,26 @@ impl AppState {
             Action::OpenExample(example) => self.open_example(&example),
             Action::SaveExample(tab) => self.save_example(tab),
             Action::DeleteExample(example) => self.delete_example(&example),
-            other => self.dispatch_library_action(other, effects),
+            other => self.dispatch_response_file_action(other, effects),
         }
     }
 
-    fn open_example(&mut self, reference: &ExampleRef) {
-        let Some(item) = self
+    pub(super) fn stored_example(&self, reference: &ExampleRef) -> Option<(&Item, Example)> {
+        let item = self
             .workspace
-            .collection(&reference.collection_id)
-            .and_then(|collection| collection.find_item(&reference.item_id))
-        else {
-            return;
-        };
-        let Some(example) = item.example(reference.index) else {
+            .collection(&reference.collection_id)?
+            .find_item(&reference.item_id)?;
+        Some((item, item.example(reference.index)?))
+    }
+
+    fn open_example(&mut self, reference: &ExampleRef) {
+        let Some((item, example)) = self.stored_example(reference) else {
             return;
         };
         let Some(request) = example.request().or_else(|| item.full_request()) else {
             return;
         };
-        let name = format!("{} › {}", item.display_name(), example.display_name());
+        let name = example.title_under(item.display_name());
         let detect_format = self.interface().response_format_detection;
         let id = self.allocate_tab_id();
         let mut tab = RequestTab::for_request(id, &name, &request);
