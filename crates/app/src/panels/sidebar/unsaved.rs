@@ -1,6 +1,6 @@
-use eframe::egui::{Id, Label, RichText, Sense, Ui};
+use eframe::egui::{Id, Ui};
 
-use super::tree::branch;
+use super::branch::{self, BranchRow};
 use super::{compact_rows, SECTION_GAP};
 use crate::state::{Action, AppState, RequestTab};
 use crate::widgets::{aligned_request_title, list_row, row_label};
@@ -22,14 +22,11 @@ pub(super) fn show(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) {
 }
 
 fn group(ui: &mut Ui, state: &AppState, tabs: &[&RequestTab], actions: &mut Vec<Action>) {
-    branch(
+    branch::show(
         ui,
         Id::new(NODE_ID),
         false,
-        |ui| {
-            let title = RichText::new(format!("{TITLE} ({})", tabs.len())).strong();
-            ui.add(Label::new(title).sense(Sense::click()))
-        },
+        BranchRow::section(TITLE).count(tabs.len()),
         |ui| {
             for tab in tabs {
                 let active = state.active_tab == Some(tab.id);

@@ -1,5 +1,7 @@
 use eframe::egui::text::LayoutJob;
-use eframe::egui::{Align, Color32, TextFormat, TextStyle, Ui};
+use eframe::egui::{Align, Color32, FontId, TextFormat, TextStyle, Ui};
+
+use crate::theme::Weight;
 
 const METHOD_GAP: &str = " ";
 const METHOD_COLUMN_WIDTH: f32 = 42.0;
@@ -108,7 +110,10 @@ pub fn aligned_request_title(ui: &Ui, method: Option<&str>, name: &str) -> Layou
 
 fn badge_format(ui: &Ui, method: &str) -> TextFormat {
     TextFormat {
-        font_id: TextStyle::Small.resolve(ui.style()),
+        font_id: FontId::new(
+            TextStyle::Small.resolve(ui.style()).size,
+            Weight::SemiBold.family(),
+        ),
         color: method_color(ui, method),
         valign: Align::Center,
         ..TextFormat::default()
