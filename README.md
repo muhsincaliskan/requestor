@@ -107,6 +107,7 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 - On start, Requestor asks GitHub once whether a newer release exists, and if so shows a link to its download page in the status bar. Turn it off with **Check for updates** in Settings.
 - On macOS the status bar also offers **Update to x.y.z**: Requestor downloads the zipped app, checks it against the release's `SHA256SUMS`, replaces itself in place and asks you to restart. On other platforms the link to the release page stays.
 - A URL typed without `http://` or `https://` is sent over HTTP, as in a browser.
+- The sidebar follows the open request: switching tabs opens its collection and scrolls to it, and closes the collection it had opened for the previous request. Collections you open yourself stay open. The buttons next to the filter show the open request again or collapse everything.
 - With autosave off, requests with unsaved edits are marked in the tree and listed in an Unsaved group at the top of the sidebar.
 - A standalone `requestor` command-line binary runs collections, sends single cURL or raw HTTP requests, and converts imports to Postman format.
 

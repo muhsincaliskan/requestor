@@ -8,7 +8,7 @@ mod style;
 mod typeface;
 
 pub use contrast::label_on;
-pub use typeface::install as install_fonts;
+pub use typeface::{install as install_fonts, Weight};
 
 pub use palette::Palette;
 

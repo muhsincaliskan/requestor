@@ -1,9 +1,9 @@
-use eframe::egui::{Id, Label, RichText, Sense, Ui};
+use eframe::egui::{Id, RichText, Ui};
 use requestor_core::history::HistoryEntry;
 use requestor_core::response::StatusClass;
 
+use super::branch::{self, BranchRow};
 use super::menus;
-use super::tree::branch;
 use crate::state::{Action, AppState};
 use crate::widgets::{aligned_request_title, list_row, row_label, status_color};
 
@@ -24,14 +24,11 @@ pub(super) fn show(ui: &mut Ui, state: &AppState, filter: &str, actions: &mut Ve
     if count == 0 {
         return;
     }
-    let response = branch(
+    let response = branch::show(
         ui,
         Id::new(SECTION_ID),
-        !filter.is_empty(),
-        |ui| {
-            let title = RichText::new(format!("{TITLE} ({count})")).strong();
-            ui.add(Label::new(title).sense(Sense::click()))
-        },
+        false,
+        BranchRow::section(TITLE).count(count),
         |ui| {
             for entry in history.entries().iter().filter(shown) {
                 row(ui, entry, actions);

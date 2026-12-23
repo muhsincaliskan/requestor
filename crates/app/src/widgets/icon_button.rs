@@ -28,11 +28,16 @@ pub fn ghost_button(ui: &mut Ui, icon: Icon, hint: &str) -> Response {
 
 pub fn row_button(ui: &mut Ui, icon: Icon, hint: &str, row_hovered: bool) -> Response {
     let response = allocate(ui, ICON_BUTTON_SIZE);
-    let menu_open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&response));
-    if row_hovered || menu_open {
+    if shows_row_button(ui, &response, row_hovered) {
         paint(ui, &response, icon, Look::Ghost);
     }
     response.on_hover_text(hint)
+}
+
+pub fn shows_row_button(ui: &Ui, button: &Response, row_hovered: bool) -> bool {
+    row_hovered
+        || button.has_focus()
+        || Popup::is_id_open(ui.ctx(), Popup::default_response_id(button))
 }
 
 pub fn eye_button(ui: &mut Ui, revealed: bool) -> Response {
