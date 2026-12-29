@@ -1,5 +1,6 @@
 use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::{Area, Context, Frame, Id, Order, Response, ScrollArea, TextEdit, Ui};
+use eframe::egui::text_edit::TextEditOutput;
+use eframe::egui::{Area, Context, Frame, Id, Order, Rect, ScrollArea, TextEdit, Ui};
 
 use super::completion::{PartialVariable, MAX_SUGGESTIONS};
 
@@ -56,21 +57,32 @@ pub(super) fn place_cursor(ctx: &Context, id: Id, char_index: usize) {
     TextEdit::store_state(ctx, id, edit_state);
 }
 
+pub(super) fn anchor(output: &TextEditOutput, multiline: bool) -> Rect {
+    let cursor = output.cursor_range.filter(|_| multiline);
+    match cursor {
+        Some(range) => output
+            .galley
+            .pos_from_cursor(range.primary)
+            .translate(output.galley_pos.to_vec2()),
+        None => output.response.response.rect,
+    }
+}
+
 pub(super) fn draw_popup(
     ctx: &Context,
     id: Id,
-    field: &Response,
+    anchor: Rect,
     suggestion: &Suggestion<'_>,
     state: &PopupState,
 ) -> (Option<usize>, bool) {
     let area = Area::new(id.with(POPUP_SALT))
         .order(Order::Foreground)
-        .fixed_pos(field.rect.left_bottom())
+        .fixed_pos(anchor.left_bottom())
         .constrain(true)
         .show(ctx, |ui| {
             Frame::popup(ui.style())
                 .show(ui, |ui| {
-                    ui.set_min_width(field.rect.width().clamp(POPUP_MIN_WIDTH, POPUP_MAX_WIDTH));
+                    ui.set_min_width(anchor.width().clamp(POPUP_MIN_WIDTH, POPUP_MAX_WIDTH));
                     list_candidates(ui, id, suggestion, state)
                 })
                 .inner

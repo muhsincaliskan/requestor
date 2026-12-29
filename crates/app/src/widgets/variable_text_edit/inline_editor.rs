@@ -1,5 +1,5 @@
 use eframe::egui::{
-    pos2, Area, Context, Frame, Id, Key, Modifiers, Order, Pos2, Response, TextEdit, Ui,
+    pos2, Area, Context, Frame, Id, Key, Modifiers, Order, Pos2, Rect, Response, TextEdit, Ui,
 };
 use requestor_core::variables::VariablePreview;
 use requestor_core::workspace::{VariableAssignment, VariableHome};
@@ -42,6 +42,7 @@ pub fn open_on_double_click(
     ctx: &Context,
     field: Id,
     response: &Response,
+    place: Rect,
     name: Option<&str>,
     hints: &VariableHints,
 ) {
@@ -57,7 +58,7 @@ pub fn open_on_double_click(
     let preview = hints.preview(name);
     let edit = InlineEdit {
         field,
-        anchor: pos2(pointer.x, response.rect.bottom() + ANCHOR_GAP),
+        anchor: pos2(pointer.x, place.bottom() + ANCHOR_GAP),
         name: name.to_string(),
         value: hints.stored_value(name).unwrap_or_default().to_string(),
         secret: preview == VariablePreview::Secret,

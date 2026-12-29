@@ -1,7 +1,9 @@
 mod body;
+mod code_editor;
 mod explorer_row;
 mod graphql;
 mod inherited;
+mod json_problem;
 mod scripts;
 mod settings;
 mod tables;
@@ -13,6 +15,7 @@ use requestor_core::settings::RequestSettings;
 use crate::state::{Action, AppState, EditorSection, Inheritance, RequestTab, TabId};
 use crate::widgets::auth_editor;
 use crate::widgets::variable_text_edit::VariableHints;
+use code_editor::Room;
 
 const SECTION_SCROLL_SALT: &str = "request-editor-section";
 const AUTH_SALT: &str = "request-auth";
@@ -74,11 +77,13 @@ fn show_tab(
     ui.add_space(ui.spacing().item_spacing.y);
     section_selector(ui, open);
     ui.separator();
+    let height = ui.available_height();
     ScrollArea::vertical()
         .id_salt(SECTION_SCROLL_SALT)
         .auto_shrink([false, false])
         .show(ui, |ui| {
-            changed |= show_section(ui, open, context, actions);
+            let room = Room::within(ui, height);
+            changed |= show_section(ui, open, context, &room, actions);
         });
     changed
 }
@@ -120,6 +125,7 @@ fn show_section(
     ui: &mut Ui,
     open: &mut RequestTab,
     context: &EditorContext,
+    room: &Room,
     actions: &mut Vec<Action>,
 ) -> bool {
     let hints = context.hints;
@@ -132,7 +138,7 @@ fn show_section(
             hints,
             &context.inheritance.headers,
         ),
-        EditorSection::Body => body::show(ui, open, hints, actions),
+        EditorSection::Body => body::show(ui, open, hints, room, actions),
         EditorSection::Auth => {
             let changed = auth_editor::show(ui, &mut open.draft.auth, hints, AUTH_SALT);
             inherited::auth(ui, &open.draft.auth, context.inheritance.auth.as_ref());

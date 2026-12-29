@@ -1,5 +1,6 @@
 use super::{OPTIONS_LANGUAGE_KEY, OPTIONS_RAW_KEY};
 use crate::collection::{Body, BodyMode};
+use crate::response::ResponseFormat;
 use crate::soap::SoapVersion;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -92,6 +93,15 @@ impl RawLanguage {
             RawLanguage::Xml => "XML",
             RawLanguage::Html => "HTML",
             RawLanguage::JavaScript => "JavaScript",
+        }
+    }
+
+    pub fn format(self) -> ResponseFormat {
+        match self {
+            RawLanguage::Json => ResponseFormat::Json,
+            RawLanguage::Xml => ResponseFormat::Xml,
+            RawLanguage::Html => ResponseFormat::Html,
+            RawLanguage::Text | RawLanguage::JavaScript => ResponseFormat::Text,
         }
     }
 
