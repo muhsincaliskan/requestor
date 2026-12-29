@@ -99,9 +99,6 @@ impl AppState {
         if self.tab(id).is_some_and(RequestTab::is_connected) {
             return self.send_socket_message(id, effects);
         }
-        if let Some(tab) = self.tab_mut(id) {
-            tab.remember_body_presentation();
-        }
         let before = self.run_before_script(id);
         if let Some(failure) = &before.failure {
             return self.fail_send(id, format!("{BEFORE_REQUEST_STOPPED}{failure}"));
@@ -115,6 +112,7 @@ impl AppState {
         };
         self.warn_about_unresolved(&request);
         if request.is_websocket() {
+            self.remember_body_presentation(id);
             return self.connect(id, request, effects);
         }
         self.next_job += 1;
@@ -135,7 +133,14 @@ impl AppState {
         });
     }
 
+    fn remember_body_presentation(&mut self, id: TabId) {
+        if let Some(tab) = self.tab_mut(id) {
+            tab.remember_body_presentation();
+        }
+    }
+
     fn fail_send(&mut self, id: TabId, reason: String) {
+        self.remember_body_presentation(id);
         let replaced = self.tab_mut(id).and_then(|tab| {
             tab.before_report = None;
             tab.exchange.fail(reason)
@@ -158,9 +163,11 @@ impl AppState {
             .binding
             .as_ref()
             .map(|bound| bound.collection_id.clone());
+        self.remember_body_presentation(id);
         let previous = self
             .tab_mut(id)
-            .and_then(|tab| tab.exchange.take_previous());
+            .and_then(|tab| tab.exchange.take_previous())
+            .and_then(|view| view.into_comparison_base());
         let record = self.tab_mut(id).and_then(|tab| tab.exchange.take_record());
         let before = self.tab_mut(id).and_then(|tab| tab.before_report.take());
         let status = result.as_ref().ok().map(|response| response.status);

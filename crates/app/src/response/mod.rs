@@ -4,6 +4,7 @@ mod file;
 mod folding;
 mod inspection;
 mod json_value;
+mod lookup;
 mod presentation;
 mod search;
 mod selection;
@@ -50,6 +51,7 @@ pub struct ResponseView {
     layout: BodyLayout,
     inspection: JsonInspection,
     body: Vec<u8>,
+    body_dropped: bool,
     display: Option<ResponseBuffer>,
     search: BodySearch,
     selection: BodySelection,
@@ -82,6 +84,7 @@ impl ResponseView {
             layout: BodyLayout::Pretty,
             inspection: JsonInspection::default(),
             body: response.body,
+            body_dropped: false,
             display: None,
             search: BodySearch::default(),
             selection: BodySelection::default(),

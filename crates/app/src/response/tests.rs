@@ -63,6 +63,44 @@ fn cookies_are_read_from_every_set_cookie_header() {
 const ITEMS: &[u8] = br#"{"items":[{"id":1,"name":"a"},{"id":2,"name":"b"}],"total":2}"#;
 
 #[test]
+fn one_field_finds_text_and_filters_with_a_path() {
+    let mut view = ResponseView::from_response(response("application/json", br#"{"a":1}"#), true);
+    view.look_up("$.a".to_string());
+    assert!(view.is_filtering_by_path());
+    assert_eq!(view.filter_result_count(), Some(1));
+    view.look_up("a".to_string());
+    assert!(!view.is_filtering_by_path());
+    assert_eq!(view.lookup_text(), "a");
+    assert_eq!(view.searched_display().search.position(), Some((1, 1)));
+}
+
+#[test]
+fn a_remembered_filter_waits_while_the_response_is_not_json() {
+    let mut json = ResponseView::from_response(response("application/json", ITEMS), true);
+    json.look_up("$.items".to_string());
+    let mut page = ResponseView::from_response(response("text/html", b"<p>$.items</p>"), true)
+        .with_presentation(Some(json.take_presentation()));
+    assert_eq!(page.lookup_text(), "");
+    page.look_up("items".to_string());
+    assert_eq!(page.lookup_text(), "items");
+    let json = ResponseView::from_response(response("application/json", ITEMS), true)
+        .with_presentation(Some(page.take_presentation()));
+    assert_eq!(json.lookup_text(), "$.items");
+}
+
+#[test]
+fn a_response_too_large_to_compare_gives_up_its_body() {
+    let large = vec![b'a'; 3 * super::BYTES_PER_MEGABYTE];
+    let mut view = ResponseView::from_response(response("text/plain", &large), true);
+    view.keep_only_for_comparison();
+    assert_eq!(view.size_bytes(), 0);
+    assert!(view.into_comparison_base().is_none());
+    let mut small = ResponseView::from_response(response("text/plain", b"a"), true);
+    small.keep_only_for_comparison();
+    assert!(small.into_comparison_base().is_some());
+}
+
+#[test]
 fn a_json_filter_replaces_the_shown_body_until_it_is_cleared() {
     let mut view = ResponseView::from_response(response("application/json", ITEMS), true);
     assert!(view.is_inspectable());

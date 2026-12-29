@@ -60,7 +60,7 @@ impl AppState {
         let Some(tab) = self.tab(id) else {
             return;
         };
-        let (Some(binding), Exchange::Completed(view)) = (tab.binding.clone(), &tab.exchange)
+        let (Some(binding), Some(view)) = (tab.binding.clone(), tab.exchange.shown_response())
         else {
             self.warn(NEEDS_SAVED_REQUEST);
             return;

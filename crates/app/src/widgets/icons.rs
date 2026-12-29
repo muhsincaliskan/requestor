@@ -1,11 +1,9 @@
-mod save;
+mod page;
 mod tree;
 
 use std::f32::consts::PI;
 
 use eframe::egui::{pos2, vec2, Painter, Pos2, Rect, Shape, Stroke, Vec2};
-
-use save::save;
 
 pub const ICON_STROKE_WIDTH: f32 = 1.5;
 const HALF: f32 = 5.0;
@@ -44,10 +42,12 @@ pub enum Icon {
     Locate,
     CollapseAll,
     Search,
+    Copy,
+    Bookmark,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 18] = [
+    pub const ALL: [Icon; 20] = [
         Icon::Add,
         Icon::Close,
         Icon::Previous,
@@ -66,6 +66,8 @@ impl Icon {
         Icon::Locate,
         Icon::CollapseAll,
         Icon::Search,
+        Icon::Copy,
+        Icon::Bookmark,
     ];
 
     pub fn paint(self, painter: &Painter, center: Pos2, stroke: Stroke) {
@@ -87,7 +89,7 @@ impl Icon {
                 stroke,
             ),
             Icon::Import => import(painter, center, stroke),
-            Icon::Save => save(painter, center, stroke),
+            Icon::Save => page::save(painter, center, stroke),
             Icon::Sort => sort(painter, center, stroke),
             Icon::More => dots(painter, center, stroke),
             Icon::Expand => chevron(painter, center, stroke),
@@ -98,6 +100,8 @@ impl Icon {
             Icon::Locate => tree::locate(painter, center, stroke),
             Icon::CollapseAll => tree::collapse_all(painter, center, stroke),
             Icon::Search => tree::search(painter, center, stroke),
+            Icon::Copy => page::copy(painter, center, stroke),
+            Icon::Bookmark => page::bookmark(painter, center, stroke),
         }
     }
 

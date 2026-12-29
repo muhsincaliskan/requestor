@@ -138,23 +138,17 @@ impl RequestTab {
     }
 
     pub fn abandon_send(&mut self) -> Option<u64> {
-        let job = match &self.exchange {
-            Exchange::Sending { job, .. } => *job,
-            Exchange::Socket(session) => session.live_job()?,
-            _ => return None,
-        };
-        self.exchange = Exchange::Idle;
-        Some(job)
+        self.exchange.abandon()
     }
 
     pub(super) fn remember_body_presentation(&mut self) {
-        if let Exchange::Completed(view) = &mut self.exchange {
+        if let Some(view) = self.exchange.shown_response_mut() {
             self.body_presentation = Some(view.take_presentation());
         }
     }
 
     pub fn release_display(&mut self) {
-        if let Exchange::Completed(view) = &mut self.exchange {
+        if let Some(view) = self.exchange.shown_response_mut() {
             view.release_display();
         }
     }
