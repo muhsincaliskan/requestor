@@ -63,7 +63,7 @@ pub use schema_view::{SchemaLookup, SchemaView};
 pub use script_pane::{ConversionFailure, ScriptPane, ScriptView};
 pub use sections::{EditorSection, ResponseSection};
 pub use socket::{SocketPhase, SocketSession};
-pub use stream::{LiveStream, StreamUpdate};
+pub use stream::StreamUpdate;
 pub use tab::{ItemBinding, RequestTab, TabId};
 pub use updates::{UpdateCheckOrigin, UpdateStage, UpdateStatus};
 

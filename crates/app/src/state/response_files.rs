@@ -1,7 +1,6 @@
 use std::path::PathBuf;
 
 use super::examples::ExampleRef;
-use super::exchange::Exchange;
 use super::tab::TabId;
 use super::{Action, AppState, Effect};
 use crate::response::{ResponseFile, ResponseView};
@@ -31,10 +30,8 @@ impl AppState {
 
     fn response_file(&mut self, tab: TabId) -> Option<ResponseFile> {
         let tab = self.tab_mut(tab)?;
-        match &mut tab.exchange {
-            Exchange::Completed(view) => Some(view.file_named_after(&tab.draft.name)),
-            _ => None,
-        }
+        let view = tab.exchange.shown_response_mut()?;
+        Some(view.file_named_after(&tab.draft.name))
     }
 
     fn example_response_file(&self, reference: &ExampleRef) -> Option<ResponseFile> {

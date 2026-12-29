@@ -1,10 +1,9 @@
-use eframe::egui::{
-    Button, Color32, Grid, Label, RichText, ScrollArea, TextStyle, TextWrapMode, Ui,
-};
+use eframe::egui::{Button, Grid, Label, RichText, ScrollArea, TextWrapMode, Ui};
 
 use super::cookie::CookieEntry;
 use crate::response::ResponseView;
 use crate::state::Action;
+use crate::widgets::text_width;
 
 const COPY_LABEL: &str = "Copy";
 const HEADERS_GRID_ID: &str = "response-headers";
@@ -39,7 +38,10 @@ impl ListWidths {
     ) -> Self {
         let taken = COPY_COLUMN_WIDTH + gaps * GRID_SPACING[0];
         let flexible = (ui.available_width() - taken).max(0.0);
-        let name = longest(ui, names).min(flexible * NAME_SHARE);
+        let name = names
+            .map(|name| text_width(ui, name))
+            .fold(0.0, f32::max)
+            .min(flexible * NAME_SHARE);
         let attributes = flexible * attributes_share;
         ListWidths {
             name,
@@ -47,18 +49,6 @@ impl ListWidths {
             attributes,
         }
     }
-}
-
-fn longest<'a>(ui: &Ui, texts: impl Iterator<Item = &'a str>) -> f32 {
-    let font = TextStyle::Body.resolve(ui.style());
-    texts
-        .map(|text| {
-            let galley =
-                ui.painter()
-                    .layout_no_wrap(text.to_owned(), font.clone(), Color32::PLACEHOLDER);
-            galley.size().x.ceil()
-        })
-        .fold(0.0, f32::max)
 }
 
 fn cell(ui: &mut Ui, width: f32, text: RichText) {

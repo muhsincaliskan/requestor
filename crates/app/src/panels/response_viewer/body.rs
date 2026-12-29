@@ -1,32 +1,26 @@
-use eframe::egui::{
-    Align, Key, KeyboardShortcut, Label, Layout, Modifiers, TextEdit, TextStyle, Ui,
-};
+use eframe::egui::{vec2, Align, Label, Layout, TextStyle, Ui};
 use requestor_core::response::ResponseFormat;
 
-use super::readout::ByteSize;
-use super::{json_filter, rows, tree};
-use crate::response::{BodyDisplay, BodyLayout, BodySearch, ResponseView};
+use super::{lookup, rows, tree};
+use crate::response::{BodyLayout, ResponseView};
 use crate::state::{Action, TabId};
-use crate::widgets::variable_text_edit::FIELD_MARGIN;
 use crate::widgets::{icon_button, layout_row, Icon, SyntaxPalette};
 
-const COPY_LABEL: &str = "Copy";
-const SAVE_LABEL: &str = "Save to file…";
+const COPY_HINT: &str = "Copy the body";
 const SAVE_HINT: &str = "Save the body as shown here to a file";
-const FIND_HINT: &str = "Find";
-const FIND_WIDTH: f32 = 180.0;
-const READOUT_AND_FIND_WIDTH: f32 = 420.0;
-const PREVIOUS_HINT: &str = "Previous match";
-const NEXT_HINT: &str = "Next match";
-const NO_MATCHES: &str = "No matches";
-const FIND_SHORTCUT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
+const SAVE_EXAMPLE_HINT: &str =
+    "Save as example: keep this request and response under the saved request";
+const LOOKUP_ROW_WIDTH: f32 = 420.0;
 
-pub fn show(ui: &mut Ui, view: &mut ResponseView, tab: TabId, actions: &mut Vec<Action>) {
+#[derive(Clone, Copy)]
+pub struct BodySource {
+    pub tab: TabId,
+    pub saved: bool,
+}
+
+pub fn show(ui: &mut Ui, view: &mut ResponseView, source: BodySource, actions: &mut Vec<Action>) {
     let tree = shows_tree(view) && view.json_tree().is_some();
-    toolbar(ui, view, tab, tree, actions);
-    if view.is_inspectable() {
-        json_filter::show(ui, view);
-    }
+    toolbar(ui, view, source, tree, actions);
     ui.separator();
     let format = view.format;
     if format == ResponseFormat::Binary {
@@ -70,81 +64,47 @@ fn layout_choice(ui: &mut Ui, view: &mut ResponseView) {
     }
 }
 
-fn save_button(ui: &mut Ui, tab: TabId, actions: &mut Vec<Action>) {
-    if ui.button(SAVE_LABEL).on_hover_text(SAVE_HINT).clicked() {
-        actions.push(Action::ChooseResponseLocation(tab));
-    }
-}
-
 fn toolbar(
     ui: &mut Ui,
     view: &mut ResponseView,
-    tab: TabId,
+    source: BodySource,
     tree: bool,
     actions: &mut Vec<Action>,
 ) {
-    let size = ByteSize(view.size_bytes());
     let mut fits_one_row = true;
     ui.horizontal(|ui| {
         layout_choice(ui, view);
-        if ui.button(COPY_LABEL).clicked() {
-            actions.push(Action::CopyText(view.display().text().to_string()));
-        }
-        save_button(ui, tab, actions);
-        if tree {
-            ui.weak(size.to_string());
-            return;
-        }
-        fits_one_row = ui.available_width() >= READOUT_AND_FIND_WIDTH;
-        if fits_one_row {
-            readout_and_find(ui, view, size);
-        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            export_buttons(ui, view, source, actions);
+            fits_one_row = ui.available_width() >= LOOKUP_ROW_WIDTH;
+            if fits_one_row {
+                lookup::show(ui, view, tree);
+            }
+        });
     });
     if !fits_one_row {
-        ui.horizontal(|ui| readout_and_find(ui, view, size));
-    }
-}
-
-fn readout_and_find(ui: &mut Ui, view: &mut ResponseView, size: ByteSize) {
-    let searchable = view.format != ResponseFormat::Binary;
-    let BodyDisplay { buffer, search, .. } = view.searched_display();
-    ui.weak(format!("{} lines · {size}", buffer.row_count()));
-    if searchable {
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            find_box(ui, search)
+        let size = vec2(ui.available_width(), ui.spacing().interact_size.y);
+        ui.allocate_ui_with_layout(size, Layout::right_to_left(Align::Center), |ui| {
+            lookup::show(ui, view, tree);
         });
     }
 }
 
-fn find_box(ui: &mut Ui, search: &mut BodySearch) {
-    if icon_button(ui, Icon::Next, NEXT_HINT).clicked() {
-        search.step(true);
+fn export_buttons(
+    ui: &mut Ui,
+    view: &mut ResponseView,
+    source: BodySource,
+    actions: &mut Vec<Action>,
+) {
+    let BodySource { tab, saved } = source;
+    if saved && icon_button(ui, Icon::Bookmark, SAVE_EXAMPLE_HINT).clicked() {
+        actions.push(Action::SaveExample(tab));
     }
-    if icon_button(ui, Icon::Previous, PREVIOUS_HINT).clicked() {
-        search.step(false);
+    if icon_button(ui, Icon::Import, SAVE_HINT).clicked() {
+        actions.push(Action::ChooseResponseLocation(tab));
     }
-    match search.position() {
-        Some((_, 0)) => {
-            ui.weak(NO_MATCHES);
-        }
-        Some((current, count)) => {
-            ui.weak(format!("{current}/{count}"));
-        }
-        None => {}
-    }
-    let field = ui.add(
-        TextEdit::singleline(&mut search.query)
-            .hint_text(FIND_HINT)
-            .margin(FIELD_MARGIN)
-            .desired_width(FIND_WIDTH),
-    );
-    if ui.input_mut(|input| input.consume_shortcut(&FIND_SHORTCUT)) {
-        field.request_focus();
-    }
-    let field = field.on_hover_text(ui.ctx().format_shortcut(&FIND_SHORTCUT));
-    if field.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter)) {
-        search.step(!ui.input(|input| input.modifiers.shift));
-        field.request_focus();
+    if icon_button(ui, Icon::Copy, COPY_HINT).clicked() {
+        actions.push(Action::CopyText(view.display().text().to_string()));
     }
 }
 

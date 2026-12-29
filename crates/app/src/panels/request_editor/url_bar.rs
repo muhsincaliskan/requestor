@@ -13,6 +13,7 @@ const NAME_HINT: &str = "Request name";
 const URL_HINT: &str = "Enter a URL or paste a cURL command";
 const SEND_LABEL: &str = "Send";
 const CANCEL_LABEL: &str = "Cancel";
+const STOP_LABEL: &str = "Stop";
 const CONNECT_LABEL: &str = "Connect";
 const DISCONNECT_LABEL: &str = "Disconnect";
 const SAVE_LABEL: &str = "Save";
@@ -202,6 +203,8 @@ fn start_label(open: &RequestTab) -> &'static str {
 fn stop_label(open: &RequestTab) -> &'static str {
     if open.is_connected() {
         DISCONNECT_LABEL
+    } else if open.exchange.is_streaming() {
+        STOP_LABEL
     } else {
         CANCEL_LABEL
     }
