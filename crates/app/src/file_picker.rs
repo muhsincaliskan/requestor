@@ -18,6 +18,7 @@ const ARCHIVE_FILTER_NAME: &str = "Zip archive";
 const ARCHIVE_EXTENSIONS: [&str; 1] = ["zip"];
 const ARCHIVE_FILE_NAME: &str = "Requestor workspace.zip";
 const RESPONSE_TITLE: &str = "Save the response";
+const REQUEST_FILE_TITLE: &str = "Choose a file to send";
 const CERTIFICATE_TITLE: &str = "Choose a PEM certificate or key";
 const PEM_FILTER_NAME: &str = "PEM";
 const PEM_EXTENSIONS: [&str; 4] = ["pem", "crt", "cer", "key"];
@@ -46,6 +47,10 @@ pub fn response_location(suggested_name: &str) -> Option<PathBuf> {
         .set_title(RESPONSE_TITLE)
         .set_file_name(suggested_name)
         .save_file()
+}
+
+pub fn request_file() -> Option<PathBuf> {
+    FileDialog::new().set_title(REQUEST_FILE_TITLE).pick_file()
 }
 
 pub fn certificate_file() -> Option<PathBuf> {

@@ -16,6 +16,7 @@ use super::certificates::CertificateFile;
 use super::examples::ExampleRef;
 use super::folders::FolderPurpose;
 use super::overlay::{LibraryTarget, Overlay, SaveTabForm};
+use super::request_files::RequestFile;
 use super::stream::StreamUpdate;
 use super::tab::TabId;
 use super::updates::{UpdateCheckOrigin, UpdateCheckResult};
@@ -167,6 +168,11 @@ pub enum Action {
         report: Box<MigrationReport>,
     },
     ChooseCertificateFile(CertificateFile),
+    ChooseRequestFile(RequestFile),
+    RequestFilePicked {
+        file: RequestFile,
+        path: PathBuf,
+    },
     CertificateFilePicked {
         file: CertificateFile,
         path: PathBuf,
@@ -189,6 +195,7 @@ pub enum Action {
     },
     StopSavingToFolder(String),
     SettingsEdited,
+    LayoutChanged,
     CheckForUpdates(UpdateCheckOrigin),
     UpdateChecked(UpdateCheckResult),
     OpenReleasePage,
@@ -219,6 +226,7 @@ impl Action {
                 | Action::SocketEvent { .. }
                 | Action::MigrationProgressed { .. }
                 | Action::DismissNotice
+                | Action::LayoutChanged
         )
     }
 }

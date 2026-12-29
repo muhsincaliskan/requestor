@@ -24,6 +24,12 @@ pub struct BodyDraft {
     source: Option<Body>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileSlot {
+    WholeBody,
+    FormRow(usize),
+}
+
 impl BodyDraft {
     pub fn from_body(body: Option<&Body>) -> Self {
         let Some(body) = body else {
@@ -86,6 +92,22 @@ impl BodyDraft {
             && self.file_path.is_empty()
             && self.graphql_query.is_empty()
             && self.graphql_variables.is_empty()
+    }
+
+    pub fn attach_file(&mut self, slot: FileSlot, path: String) -> bool {
+        match slot {
+            FileSlot::WholeBody => self.file_path = path,
+            FileSlot::FormRow(index) if index == self.formdata.len() => {
+                let mut row = KeyValueRow::default();
+                row.attach_file(path);
+                self.formdata.push(row);
+            }
+            FileSlot::FormRow(index) => match self.formdata.get_mut(index) {
+                Some(row) => row.attach_file(path),
+                None => return false,
+            },
+        }
+        true
     }
 
     pub fn raw_language(&self) -> RawLanguage {
