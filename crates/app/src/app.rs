@@ -1,11 +1,10 @@
 use std::time::Instant;
 
 use eframe::egui::{Context, Ui, ViewportCommand};
-use requestor_core::workspace::{DataFolder, WorkspaceStore};
+use requestor_core::workspace::{DataFolder, LoadedWorkspace, WorkspaceStore};
 
 use crate::app_menu::AppMenu;
 use crate::browser;
-use crate::file_picker;
 use crate::keychain::PostmanKeychain;
 use crate::panels;
 use crate::runner::Runner;
@@ -27,12 +26,15 @@ pub struct RequestorApp {
     menu: Option<AppMenu>,
 }
 
+mod pickers;
+mod window;
+
 impl RequestorApp {
     pub fn new(
-        mut store: WorkspaceStore,
+        loaded: LoadedWorkspace,
+        store: WorkspaceStore,
         data_folder: Option<(DataFolder, std::io::Result<()>)>,
     ) -> Self {
-        let loaded = store.load();
         let mut state = AppState::new(loaded, store);
         state.can_install_updates = updater::can_install();
         if let Some((folder, settled)) = data_folder {
@@ -139,46 +141,19 @@ impl RequestorApp {
                 } => self
                     .runner
                     .migrate_postman_workspace(job, key, workspace_id, &settings, ctx),
-                Effect::PickWorkspaceArchiveLocation => follow_ups.extend(
-                    file_picker::workspace_archive_location().map(Action::ExportWorkspaceArchive),
-                ),
-                Effect::PickImportFiles => {
-                    follow_ups.extend(file_picker::postman_export_files().map(Action::ImportFiles));
-                }
-                Effect::PickImportFile => {
-                    follow_ups.extend(file_picker::import_file().map(Action::ImportFile));
-                }
-                Effect::PickExportLocation {
-                    target,
-                    suggested,
-                    keep_credentials,
-                } => follow_ups.extend(file_picker::export_location(&suggested).map(|file_path| {
-                    Action::Export {
-                        target,
-                        file_path,
-                        keep_credentials,
-                    }
-                })),
-                Effect::PickResponseLocation(file) => follow_ups.extend(
-                    file_picker::response_location(&file.name)
-                        .map(|path| Action::WriteResponse { path, file }),
-                ),
-                Effect::PickCertificateFile(file) => follow_ups.extend(
-                    file_picker::certificate_file()
-                        .map(|path| Action::CertificateFilePicked { file, path }),
-                ),
-                Effect::PickFolder(purpose) => follow_ups.extend(
-                    file_picker::folder(&purpose)
-                        .map(|path| Action::FolderPicked { purpose, path }),
-                ),
-                storage => {
-                    if let Err(reason) = self.saver.submit(storage) {
-                        self.state.report_error(format!("Could not save: {reason}"));
-                    }
-                }
+                other => match pickers::follow_up(other) {
+                    Ok(picked) => follow_ups.extend(picked),
+                    Err(storage) => self.store(*storage),
+                },
             }
         }
         follow_ups
+    }
+
+    fn store(&mut self, storage: Effect) {
+        if let Err(reason) = self.saver.submit(storage) {
+            self.state.report_error(format!("Could not save: {reason}"));
+        }
     }
 
     fn refresh_look(&mut self, ctx: &Context) {
@@ -205,6 +180,9 @@ impl eframe::App for RequestorApp {
         let failures: Vec<String> = self.saver.failures().collect();
         for failure in failures {
             self.state.report_error(format!("Could not save {failure}"));
+        }
+        if window::remember(ctx, &mut self.state.workspace.session.layout) {
+            self.apply(vec![Action::LayoutChanged], ctx);
         }
         let now = self.now();
         let writes = self.state.tick(now);

@@ -1,8 +1,11 @@
+mod save;
 mod tree;
 
 use std::f32::consts::PI;
 
 use eframe::egui::{pos2, vec2, Painter, Pos2, Rect, Shape, Stroke, Vec2};
+
+use save::save;
 
 pub const ICON_STROKE_WIDTH: f32 = 1.5;
 const HALF: f32 = 5.0;
@@ -30,6 +33,7 @@ pub enum Icon {
     Up,
     Down,
     Import,
+    Save,
     Sort,
     More,
     Expand,
@@ -43,7 +47,7 @@ pub enum Icon {
 }
 
 impl Icon {
-    pub const ALL: [Icon; 17] = [
+    pub const ALL: [Icon; 18] = [
         Icon::Add,
         Icon::Close,
         Icon::Previous,
@@ -51,6 +55,7 @@ impl Icon {
         Icon::Up,
         Icon::Down,
         Icon::Import,
+        Icon::Save,
         Icon::Sort,
         Icon::More,
         Icon::Expand,
@@ -82,6 +87,7 @@ impl Icon {
                 stroke,
             ),
             Icon::Import => import(painter, center, stroke),
+            Icon::Save => save(painter, center, stroke),
             Icon::Sort => sort(painter, center, stroke),
             Icon::More => dots(painter, center, stroke),
             Icon::Expand => chevron(painter, center, stroke),

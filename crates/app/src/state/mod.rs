@@ -21,6 +21,7 @@ mod overlay;
 mod persistence;
 mod postman_account;
 mod postman_migration;
+mod request_files;
 mod response_files;
 mod schema_view;
 mod schemas;
@@ -57,6 +58,7 @@ pub use overlay::{
 };
 pub use persistence::SaveStatus;
 pub use postman_account::PostmanAccountForm;
+pub use request_files::RequestFile;
 pub use schema_view::{SchemaLookup, SchemaView};
 pub use script_pane::{ConversionFailure, ScriptPane, ScriptView};
 pub use sections::{EditorSection, ResponseSection};
@@ -207,6 +209,7 @@ impl AppState {
             Action::DismissNotice => self.notices.dismiss(),
             Action::CopyText(text) => effects.push(Effect::CopyText(text)),
             Action::SettingsEdited => self.unsaved.touch_settings(self.now),
+            Action::LayoutChanged => self.unsaved.touch_session(self.now),
             other => self.dispatch_update_action(other, effects),
         }
     }

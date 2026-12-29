@@ -17,6 +17,7 @@ mod variable_home;
 #[cfg(test)]
 mod variable_home_tests;
 mod vault_write;
+mod window_layout;
 
 pub use accent::AccentName;
 pub use data_folder::DataFolder;
@@ -32,6 +33,7 @@ pub use store::{LoadedWorkspace, WorkspaceStore};
 pub use store_write::StoreWrite;
 pub use variable_home::{VariableAssignment, VariableHome, VariableHomes};
 pub use vault_write::VaultWrite;
+pub use window_layout::{PaneArrangement, WindowLayout};
 
 use crate::collection::{Collection, Request, Variable};
 use crate::environment::Environment;

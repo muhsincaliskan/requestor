@@ -1,4 +1,4 @@
-use super::{BodyDraft, BodyKind, RawLanguage};
+use super::{BodyDraft, BodyKind, FileSlot, RawLanguage};
 use crate::collection::{Body, BodyMode, Param};
 use crate::draft::KeyValueRow;
 
@@ -58,4 +58,29 @@ fn active_count_follows_the_selected_kind() {
     assert_eq!(draft.active_count(), 1);
     draft.kind = BodyKind::Urlencoded;
     assert_eq!(draft.active_count(), 1);
+}
+
+#[test]
+fn a_chosen_file_fills_its_form_row_or_starts_one() {
+    let mut draft = BodyDraft::default();
+    draft.formdata.push(KeyValueRow::new("invoice", ""));
+    assert!(draft.attach_file(FileSlot::FormRow(0), "/tmp/a.pdf".to_string()));
+    assert!(draft.attach_file(FileSlot::FormRow(1), "/tmp/b.pdf".to_string()));
+    assert!(!draft.attach_file(FileSlot::FormRow(9), "/tmp/c.pdf".to_string()));
+    let files: Vec<_> = draft
+        .formdata
+        .iter()
+        .map(|row| (row.key.as_str(), row.value.as_str(), row.is_file))
+        .collect();
+    assert_eq!(
+        files,
+        [("invoice", "/tmp/a.pdf", true), ("", "/tmp/b.pdf", true)]
+    );
+}
+
+#[test]
+fn a_chosen_file_becomes_the_whole_body() {
+    let mut draft = BodyDraft::default();
+    assert!(draft.attach_file(FileSlot::WholeBody, "/tmp/a.bin".to_string()));
+    assert_eq!(draft.file_path, "/tmp/a.bin");
 }

@@ -136,6 +136,11 @@ impl KeyValueRow {
         }
     }
 
+    pub fn attach_file(&mut self, path: String) {
+        self.is_file = true;
+        self.value = path;
+    }
+
     pub fn is_blank(&self) -> bool {
         self.key.is_empty() && self.value.is_empty() && self.description.is_empty()
     }

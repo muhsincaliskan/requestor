@@ -36,7 +36,7 @@ impl AppState {
             Action::CertificateFilePicked { file, path } => {
                 self.certificate_file_picked(file, path)
             }
-            _ => {}
+            other => self.dispatch_request_file_action(other, effects),
         }
     }
 

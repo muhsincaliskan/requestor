@@ -10,6 +10,7 @@ use super::certificates::CertificateFile;
 use super::collection_run::CollectionRunJob;
 use super::folders::FolderPurpose;
 use super::overlay::LibraryTarget;
+use super::request_files::RequestFile;
 use super::tab::TabId;
 use crate::response::ResponseFile;
 
@@ -94,6 +95,7 @@ pub enum Effect {
     },
     PickFolder(FolderPurpose),
     PickCertificateFile(CertificateFile),
+    PickRequestFile(RequestFile),
 }
 
 impl Effect {
@@ -135,7 +137,8 @@ impl Effect {
             | Effect::PickExportLocation { .. }
             | Effect::PickResponseLocation(_)
             | Effect::PickFolder(_)
-            | Effect::PickCertificateFile(_) => Ok(()),
+            | Effect::PickCertificateFile(_)
+            | Effect::PickRequestFile(_) => Ok(()),
         }
     }
 }

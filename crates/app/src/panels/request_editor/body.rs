@@ -1,9 +1,9 @@
-use eframe::egui::{ComboBox, ScrollArea, Ui};
-use requestor_core::draft::{BodyDraft, BodyKind, RawLanguage, RequestDraft};
+use eframe::egui::{Align, ComboBox, Layout, ScrollArea, Ui};
+use requestor_core::draft::{BodyDraft, BodyKind, FileSlot, RawLanguage, RequestDraft};
 use requestor_core::soap::{SoapVersion, SOAP_ACTION_HEADER};
 
 use super::graphql;
-use crate::state::{Action, RequestTab};
+use crate::state::{Action, RequestFile, RequestTab, TabId};
 use crate::widgets::key_value_table::KeyValueTable;
 use crate::widgets::variable_text_edit::{VariableHints, VariableTextEdit};
 
@@ -15,6 +15,7 @@ const FILE_SALT: &str = "body-file";
 const RAW_SALT: &str = "body-raw";
 const SOAP_ACTION_SALT: &str = "body-soap-action";
 const FILE_HINT: &str = "Path of the file to send";
+const CHOOSE_FILE_LABEL: &str = "Choose file…";
 const SOAP_ACTION_HINT: &str = "Optional, for example urn:GetUser";
 const SOAP_ACTION_WIDTH: f32 = 320.0;
 const BEAUTIFY_LABEL: &str = "Beautify";
@@ -38,12 +39,8 @@ pub fn show(
             BodyKind::Urlencoded => {
                 KeyValueTable::new(&mut draft.body.urlencoded, hints, URLENCODED_SALT).show(ui)
             }
-            BodyKind::FormData => {
-                KeyValueTable::new(&mut draft.body.formdata, hints, FORMDATA_SALT)
-                    .with_files()
-                    .show(ui)
-            }
-            BodyKind::File => file_editor(ui, &mut draft.body, hints),
+            BodyKind::FormData => form_editor(ui, &mut draft.body, open.id, hints, actions),
+            BodyKind::File => file_editor(ui, &mut draft.body, open.id, hints, actions),
             BodyKind::GraphQl => graphql::show(
                 ui,
                 &mut draft.body,
@@ -134,13 +131,49 @@ fn soap_action_field(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHint
     changed
 }
 
-fn file_editor(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints) -> bool {
-    VariableTextEdit::new(&mut body.file_path, hints)
-        .hint_text(FILE_HINT)
-        .desired_width(f32::INFINITY)
-        .id(ui.id().with(FILE_SALT))
-        .show(ui)
-        .changed()
+fn form_editor(
+    ui: &mut Ui,
+    body: &mut BodyDraft,
+    tab: TabId,
+    hints: &VariableHints,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let mut chosen = None;
+    let changed = KeyValueTable::new(&mut body.formdata, hints, FORMDATA_SALT)
+        .with_files(&mut chosen)
+        .show(ui);
+    actions.extend(chosen.map(|index| {
+        Action::ChooseRequestFile(RequestFile {
+            tab,
+            slot: FileSlot::FormRow(index),
+        })
+    }));
+    changed
+}
+
+fn file_editor(
+    ui: &mut Ui,
+    body: &mut BodyDraft,
+    tab: TabId,
+    hints: &VariableHints,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let id = ui.id().with(FILE_SALT);
+    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+        if ui.button(CHOOSE_FILE_LABEL).clicked() {
+            actions.push(Action::ChooseRequestFile(RequestFile {
+                tab,
+                slot: FileSlot::WholeBody,
+            }));
+        }
+        VariableTextEdit::new(&mut body.file_path, hints)
+            .hint_text(FILE_HINT)
+            .desired_width(ui.available_width())
+            .id(id)
+            .show(ui)
+            .changed()
+    })
+    .inner
 }
 
 pub(super) fn scrolling_editor(

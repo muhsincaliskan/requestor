@@ -8,7 +8,7 @@ mod soap_action;
 mod url_sync;
 
 pub use auth::{AuthDraft, AuthKind};
-pub use body::{BodyDraft, BodyKind, RawLanguage};
+pub use body::{BodyDraft, BodyKind, FileSlot, RawLanguage};
 pub use row::KeyValueRow;
 pub use scripts::{ScriptDraft, ScriptsDraft};
 
