@@ -8,7 +8,7 @@ use crate::{json_layout, media_type, xml_layout};
 
 const ERROR_STATUS_FLOOR: u16 = 400;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ResponseFormat {
     Json,
     Xml,

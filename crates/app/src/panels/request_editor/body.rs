@@ -1,8 +1,9 @@
-use eframe::egui::{Align, ComboBox, Layout, ScrollArea, Ui};
+use eframe::egui::{Align, ComboBox, Layout, Ui};
 use requestor_core::draft::{BodyDraft, BodyKind, FileSlot, RawLanguage, RequestDraft};
 use requestor_core::soap::{SoapVersion, SOAP_ACTION_HEADER};
 
-use super::graphql;
+use super::code_editor::{CodeEditor, Room};
+use super::{graphql, json_problem};
 use crate::state::{Action, RequestFile, RequestTab, TabId};
 use crate::widgets::key_value_table::KeyValueTable;
 use crate::widgets::variable_text_edit::{VariableHints, VariableTextEdit};
@@ -10,7 +11,6 @@ use crate::widgets::variable_text_edit::{VariableHints, VariableTextEdit};
 const LANGUAGE_SALT: &str = "body-language";
 const URLENCODED_SALT: &str = "body-urlencoded";
 const FORMDATA_SALT: &str = "body-formdata";
-const SCROLL_SALT: &str = "scroll";
 const FILE_SALT: &str = "body-file";
 const RAW_SALT: &str = "body-raw";
 const SOAP_ACTION_SALT: &str = "body-soap-action";
@@ -20,13 +20,12 @@ const SOAP_ACTION_HINT: &str = "Optional, for example urn:GetUser";
 const SOAP_ACTION_WIDTH: f32 = 320.0;
 const BEAUTIFY_LABEL: &str = "Beautify";
 const NONE_TEXT: &str = "This request has no body.";
-const EDITOR_MAX_HEIGHT: f32 = 320.0;
-const RAW_ROWS: usize = 14;
 
 pub fn show(
     ui: &mut Ui,
     open: &mut RequestTab,
     hints: &VariableHints,
+    room: &Room,
     actions: &mut Vec<Action>,
 ) -> bool {
     let draft = &mut open.draft;
@@ -35,7 +34,7 @@ pub fn show(
     changed
         | match draft.body.kind {
             BodyKind::None => none_text(ui),
-            BodyKind::Raw => raw_editor(ui, &mut draft.body, hints),
+            BodyKind::Raw => raw_editor(ui, &mut draft.body, hints, room),
             BodyKind::Urlencoded => {
                 KeyValueTable::new(&mut draft.body.urlencoded, hints, URLENCODED_SALT).show(ui)
             }
@@ -47,9 +46,10 @@ pub fn show(
                 &mut open.schema,
                 open.id,
                 hints,
+                room,
                 actions,
             ),
-            BodyKind::Soap => soap_editor(ui, draft, hints),
+            BodyKind::Soap => soap_editor(ui, draft, hints, room),
         }
 }
 
@@ -72,7 +72,7 @@ fn none_text(ui: &mut Ui) -> bool {
     false
 }
 
-fn raw_editor(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints) -> bool {
+fn raw_editor(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints, room: &Room) -> bool {
     let before = body.language;
     let beautified = ui
         .horizontal(|ui| {
@@ -83,14 +83,24 @@ fn raw_editor(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints) -> bool 
                         ui.selectable_value(&mut body.language, language, language.label());
                     }
                 });
-            body.can_beautify() && ui.button(BEAUTIFY_LABEL).clicked() && body.beautify()
+            let beautified =
+                body.can_beautify() && ui.button(BEAUTIFY_LABEL).clicked() && body.beautify();
+            if body.expects_json() {
+                json_problem::show(ui, &body.raw);
+            }
+            beautified
         })
         .inner;
     let language_changed = body.language != before;
-    language_changed | beautified | scrolling_editor(ui, &mut body.raw, hints, RAW_SALT, RAW_ROWS)
+    let height = room.left(ui);
+    let format = body.raw_language().format();
+    let edited = CodeEditor::new(&mut body.raw, hints, RAW_SALT, height)
+        .format(format)
+        .show(ui);
+    language_changed | beautified | edited
 }
 
-fn soap_editor(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHints) -> bool {
+fn soap_editor(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHints, room: &Room) -> bool {
     let body = &mut draft.body;
     let mut changed = ui
         .horizontal(|ui| {
@@ -109,7 +119,12 @@ fn soap_editor(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHints) -> 
         })
         .inner;
     changed |= soap_action_field(ui, draft, hints);
-    changed | scrolling_editor(ui, &mut draft.body.raw, hints, RAW_SALT, RAW_ROWS)
+    let format = draft.body.raw_language().format();
+    let height = room.left(ui);
+    changed
+        | CodeEditor::new(&mut draft.body.raw, hints, RAW_SALT, height)
+            .format(format)
+            .show(ui)
 }
 
 fn soap_action_field(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHints) -> bool {
@@ -174,26 +189,4 @@ fn file_editor(
             .changed()
     })
     .inner
-}
-
-pub(super) fn scrolling_editor(
-    ui: &mut Ui,
-    text: &mut String,
-    hints: &VariableHints,
-    salt: &str,
-    rows: usize,
-) -> bool {
-    let id = ui.id().with(salt);
-    ScrollArea::vertical()
-        .id_salt(id.with(SCROLL_SALT))
-        .max_height(EDITOR_MAX_HEIGHT)
-        .show(ui, |ui| {
-            VariableTextEdit::new(text, hints)
-                .multiline(rows)
-                .desired_width(f32::INFINITY)
-                .id(id)
-                .show(ui)
-                .changed()
-        })
-        .inner
 }

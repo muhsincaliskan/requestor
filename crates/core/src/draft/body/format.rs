@@ -7,6 +7,10 @@ impl BodyDraft {
             && matches!(self.raw_language(), RawLanguage::Json | RawLanguage::Xml)
     }
 
+    pub fn expects_json(&self) -> bool {
+        self.kind == BodyKind::Raw && self.language == RawLanguage::Json
+    }
+
     pub fn beautify(&mut self) -> bool {
         if !self.can_beautify() {
             return false;
@@ -38,6 +42,16 @@ mod tests {
         assert!(draft.beautify());
         assert_eq!(draft.raw, "{\n  \"z\": 1,\n  \"a\": {{id}}\n}");
         assert!(!draft.beautify());
+    }
+
+    #[test]
+    fn only_raw_json_bodies_expect_json() {
+        let mut draft = json_draft("{\"a\":");
+        assert!(draft.expects_json());
+        draft.kind = BodyKind::Urlencoded;
+        assert!(!draft.expects_json());
+        let text = BodyDraft::from_body(Some(&Body::raw("{\"a\":", Some("text"))));
+        assert!(!text.expects_json());
     }
 
     #[test]
