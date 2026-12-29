@@ -12,11 +12,12 @@ use std::thread;
 use eframe::egui::Context;
 use requestor_core::prepared::PreparedRequest;
 use requestor_core::settings::RequestSettings;
-use requestor_core::transport::{Cancellation, ReqwestTransport};
+use requestor_core::transport::{Cancellation, ReqwestTransport, TransportError};
 use requestor_core::update::{
     download_package, newer_release, GithubReleaseClient, Release, Version, LATEST_RELEASE_URL,
 };
 
+use crate::failure::SendFailure;
 use crate::state::{Action, StreamUpdate, TabId};
 use crate::updater;
 use sockets::SocketWorkers;
@@ -62,7 +63,7 @@ impl Runner {
         let timeout = settings.request_timeout();
         let transport = match self.transport_for(&settings.without_request_timeout()) {
             Ok(transport) => transport,
-            Err(reason) => return self.report_failure(tab, job, reason),
+            Err(error) => return self.report_failure(tab, job, SendFailure::from(error)),
         };
         let report = self.report.clone();
         let wake = wake.clone();
@@ -82,14 +83,14 @@ impl Runner {
                             progress_wake.request_repaint();
                         }
                     })
-                    .map_err(|error| error.to_string());
+                    .map_err(SendFailure::from);
                 let delivered = report.send(Action::SendFinished { tab, job, result });
                 if delivered.is_ok() {
                     wake.request_repaint();
                 }
             });
         if let Err(error) = spawned {
-            self.report_failure(tab, job, error.to_string());
+            self.report_failure(tab, job, SendFailure::from(error));
         }
     }
 
@@ -165,7 +166,7 @@ impl Runner {
     fn transport_for(
         &mut self,
         settings: &RequestSettings,
-    ) -> Result<Arc<ReqwestTransport>, String> {
+    ) -> Result<Arc<ReqwestTransport>, TransportError> {
         let cached = self
             .shared
             .iter()
@@ -174,9 +175,7 @@ impl Runner {
             Some(position) => self.shared.remove(position),
             None => SharedTransport {
                 settings: settings.clone(),
-                transport: Arc::new(
-                    ReqwestTransport::new(settings).map_err(|error| error.to_string())?,
-                ),
+                transport: Arc::new(ReqwestTransport::new(settings)?),
             },
         };
         let transport = Arc::clone(&entry.transport);
@@ -185,8 +184,8 @@ impl Runner {
         Ok(transport)
     }
 
-    fn report_failure(&self, tab: TabId, job: u64, reason: String) {
-        let result = Err(reason);
+    fn report_failure(&self, tab: TabId, job: u64, failure: SendFailure) {
+        let result = Err(failure);
         if self
             .report
             .send(Action::SendFinished { tab, job, result })

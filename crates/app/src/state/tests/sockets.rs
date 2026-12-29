@@ -4,6 +4,7 @@ use requestor_core::transport::SocketEvent;
 use requestor_core::websocket::SocketMessage;
 
 use super::{edit_url, open, response, state_with_request};
+use crate::failure::SendFailure;
 use crate::state::{Action, AppState, Effect, Exchange, SocketPhase, TabId};
 
 const SOCKET_URL: &str = "ws://example.test/chat";
@@ -117,11 +118,11 @@ fn disconnecting_while_connecting_ignores_a_late_handshake() {
 fn a_failed_connection_shows_its_reason() {
     let (mut state, _, _) = state_with_request();
     let (tab, job) = connect(&mut state);
-    let result = Err("connection refused".to_string());
+    let result = Err(SendFailure::new("connection refused", ""));
     state.apply(Action::SocketEnded { tab, job, result }, 0.0);
     assert_eq!(
         phase(&state, tab),
-        SocketPhase::Failed("connection refused".to_string())
+        SocketPhase::Failed(SendFailure::new("connection refused", ""))
     );
     assert_eq!(state.workspace.history.entries()[0].status, None);
 }

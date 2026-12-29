@@ -17,11 +17,12 @@ impl AppState {
             Action::SelectEnvironment(id) => self.select_environment(id),
             Action::EnvironmentEdited(id) => self.unsaved.touch_environment(&id, self.now),
             Action::AssignVariable(assignment) => self.assign_variable(&assignment),
+            Action::DefineVariables(tab) => self.define_variables(tab),
             other => self.dispatch_transfer_action(other, effects),
         }
     }
 
-    fn new_environment(&mut self) {
+    pub(super) fn new_environment(&mut self) {
         let id = self
             .workspace
             .add_environment(Environment::new(NEW_ENVIRONMENT_NAME));
@@ -30,7 +31,7 @@ impl AppState {
         self.overlay = Some(Overlay::EnvironmentEditor { environment_id: id });
     }
 
-    fn assign_variable(&mut self, assignment: &VariableAssignment) {
+    pub(super) fn assign_variable(&mut self, assignment: &VariableAssignment) {
         if !self.workspace.assign_variable(assignment) {
             return;
         }

@@ -2,6 +2,7 @@ use requestor_core::header::Header;
 use requestor_core::response::HttpResponse;
 
 use super::{open, response, state_with_request};
+use crate::failure::SendFailure;
 use crate::state::{Action, AppState, Effect, Exchange, ResponseSection, StreamUpdate, TabId};
 
 fn event_stream_head() -> HttpResponse {
@@ -79,7 +80,7 @@ fn a_dropped_connection_keeps_the_events_and_warns() {
     let (mut state, _, _) = state_with_request();
     let (tab, job) = start_stream(&mut state);
     receive(&mut state, tab, job, b"data: one\n\n");
-    let result = Err("connection reset".to_string());
+    let result = Err(SendFailure::new("connection reset", ""));
     state.apply(Action::SendFinished { tab, job, result }, 0.0);
     assert_eq!(completed_event_count(&state, tab), Some(1));
     assert!(state.notice(0.0).is_some());
@@ -103,7 +104,7 @@ fn progress_from_an_older_send_is_ignored() {
 fn a_failure_from_an_older_send_leaves_the_live_stream_alone() {
     let (mut state, _, _) = state_with_request();
     let (tab, job) = start_stream(&mut state);
-    let result = Err("timed out".to_string());
+    let result = Err(SendFailure::new("timed out", ""));
     state.apply(
         Action::SendFinished {
             tab,

@@ -2,6 +2,7 @@ use requestor_core::history::HistoryEntry;
 
 use super::socket::SocketSession;
 use super::stream::{LiveStream, StreamUpdate};
+use crate::failure::SendFailure;
 use crate::response::ResponseView;
 
 pub enum Exchange {
@@ -13,7 +14,7 @@ pub enum Exchange {
         live: Option<Box<LiveStream>>,
     },
     Completed(Box<ResponseView>),
-    Failed(String),
+    Failed(SendFailure),
     Socket(Box<SocketSession>),
 }
 
@@ -34,8 +35,8 @@ impl Exchange {
         replaced
     }
 
-    pub fn fail(&mut self, reason: String) -> Option<u64> {
-        match std::mem::replace(self, Exchange::Failed(reason)) {
+    pub fn fail(&mut self, failure: SendFailure) -> Option<u64> {
+        match std::mem::replace(self, Exchange::Failed(failure)) {
             Exchange::Sending { job, .. } => Some(job),
             _ => None,
         }

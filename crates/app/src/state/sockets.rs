@@ -4,6 +4,7 @@ use requestor_core::transport::SocketEvent;
 use super::socket::SocketSession;
 use super::tab::TabId;
 use super::{Action, AppState, Effect};
+use crate::failure::SendFailure;
 
 impl AppState {
     pub(super) fn dispatch_socket_action(&mut self, action: Action, effects: &mut Vec<Effect>) {
@@ -68,7 +69,7 @@ impl AppState {
         self.remember_sent(entry);
     }
 
-    fn socket_ended(&mut self, id: TabId, job: u64, result: Result<(), String>) {
+    fn socket_ended(&mut self, id: TabId, job: u64, result: Result<(), SendFailure>) {
         let entry = self
             .tab_mut(id)
             .and_then(|tab| tab.exchange.socket_mut(job))

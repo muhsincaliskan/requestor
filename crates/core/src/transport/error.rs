@@ -4,6 +4,8 @@ use std::fmt;
 mod socket;
 
 const TLS_MARKERS: [&str; 2] = ["certificate", "tls"];
+const DNS_MARKER: &str = "dns error";
+const TUNNEL_MARKER: &str = "tunnel error";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TransportError {
@@ -11,9 +13,13 @@ pub enum TransportError {
     InvalidRequest(String),
     Timeout,
     Cancelled,
+    HostNotFound(String),
+    ConnectionRefused(String),
     ConnectionFailed(String),
+    Proxy(String),
     Tls(String),
     TooManyRedirects,
+    NotUpgraded(String),
     Other(String),
 }
 
@@ -28,12 +34,17 @@ impl fmt::Display for TransportError {
             }
             TransportError::Timeout => write!(formatter, "the request timed out"),
             TransportError::Cancelled => write!(formatter, "the request was cancelled"),
-            TransportError::ConnectionFailed(reason) => {
+            TransportError::HostNotFound(reason)
+            | TransportError::ConnectionRefused(reason)
+            | TransportError::ConnectionFailed(reason) => {
                 write!(formatter, "connection failed: {reason}")
             }
+            TransportError::Proxy(reason) => write!(formatter, "proxy error: {reason}"),
             TransportError::Tls(reason) => write!(formatter, "TLS error: {reason}"),
             TransportError::TooManyRedirects => write!(formatter, "too many redirects"),
-            TransportError::Other(reason) => write!(formatter, "{reason}"),
+            TransportError::NotUpgraded(reason) | TransportError::Other(reason) => {
+                write!(formatter, "{reason}")
+            }
         }
     }
 }
@@ -50,12 +61,33 @@ impl TransportError {
             TransportError::TooManyRedirects
         } else if error.is_builder() {
             TransportError::InvalidRequest(chain)
+        } else if chain.contains(TUNNEL_MARKER) {
+            TransportError::Proxy(chain)
         } else if looks_like_tls(&chain) {
             TransportError::Tls(chain)
         } else if error.is_connect() {
-            TransportError::ConnectionFailed(chain)
+            TransportError::from_failed_connection(&error, chain)
         } else {
             TransportError::Other(chain)
+        }
+    }
+
+    pub(super) fn through_proxy(self) -> Self {
+        match self {
+            TransportError::HostNotFound(reason)
+            | TransportError::ConnectionRefused(reason)
+            | TransportError::ConnectionFailed(reason) => TransportError::Proxy(reason),
+            other => other,
+        }
+    }
+
+    fn from_failed_connection(error: &(dyn Error + 'static), chain: String) -> Self {
+        if chain.contains(DNS_MARKER) {
+            TransportError::HostNotFound(chain)
+        } else if is_refused(error) {
+            TransportError::ConnectionRefused(chain)
+        } else {
+            TransportError::ConnectionFailed(chain)
         }
     }
 
@@ -80,6 +112,13 @@ fn error_chain(error: &dyn Error) -> String {
         source = cause.source();
     }
     parts.join(": ")
+}
+
+fn is_refused(error: &(dyn Error + 'static)) -> bool {
+    let refused = error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::ConnectionRefused);
+    refused || error.source().is_some_and(is_refused)
 }
 
 fn looks_like_tls(chain: &str) -> bool {

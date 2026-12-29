@@ -1,4 +1,5 @@
 use super::{open, response, state_with_request};
+use crate::failure::SendFailure;
 use crate::response::ChangesUnavailable;
 use crate::state::{Action, AppState, Effect, Exchange, TabId};
 
@@ -54,7 +55,7 @@ fn a_failed_send_leaves_nothing_to_compare_with() {
         Action::SendFinished {
             tab,
             job,
-            result: Err("refused".to_string()),
+            result: Err(SendFailure::new("refused", "")),
         },
         0.0,
     );

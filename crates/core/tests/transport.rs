@@ -143,7 +143,7 @@ fn slow_servers_time_out() {
 }
 
 #[test]
-fn refused_connections_are_reported_as_connection_failures() {
+fn refused_connections_are_told_apart() {
     let address = {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         listener.local_addr().unwrap()
@@ -151,7 +151,7 @@ fn refused_connections_are_reported_as_connection_failures() {
     let error = transport(&RequestSettings::default())
         .send(request(HttpMethod::Get, format!("http://{address}/")))
         .unwrap_err();
-    assert!(matches!(error, TransportError::ConnectionFailed(_)));
+    assert!(matches!(error, TransportError::ConnectionRefused(_)));
 }
 
 #[test]
@@ -338,4 +338,43 @@ fn a_quiet_event_stream_ends_with_a_timeout_after_reporting_what_came() {
         .unwrap_err();
     assert_eq!(error, TransportError::Timeout);
     assert_eq!(received, b"data: one\n\n");
+}
+
+#[test]
+fn unknown_hosts_are_told_apart() {
+    let settings = RequestSettings {
+        use_system_proxy: false,
+        ..RequestSettings::default()
+    };
+    let error = transport(&settings)
+        .send(request(
+            HttpMethod::Get,
+            "http://no-such-host.invalid/".to_string(),
+        ))
+        .unwrap_err();
+    assert!(matches!(error, TransportError::HostNotFound(_)), "{error}");
+}
+
+#[test]
+fn an_unreachable_proxy_is_blamed_instead_of_the_server() {
+    let address = {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.local_addr().unwrap()
+    };
+    let settings = RequestSettings {
+        proxy: Some(ProxySettings {
+            url: format!("http://{address}"),
+            ..ProxySettings::default()
+        }),
+        ..RequestSettings::default()
+    };
+    for scheme in ["http", "https"] {
+        let error = transport(&settings)
+            .send(request(
+                HttpMethod::Get,
+                format!("{scheme}://example.test/"),
+            ))
+            .unwrap_err();
+        assert!(matches!(error, TransportError::Proxy(_)), "{error}");
+    }
 }

@@ -40,6 +40,7 @@ pub struct RequestTab {
     pub header_bulk: Option<String>,
     pub focuses_url: bool,
     pub(super) before_report: Option<ScriptReport>,
+    pub(super) undefined_when_sent: Vec<String>,
 }
 
 impl ItemBinding {
@@ -176,6 +177,7 @@ impl RequestTab {
             header_bulk: None,
             focuses_url: false,
             before_report: None,
+            undefined_when_sent: Vec::new(),
         }
     }
 }

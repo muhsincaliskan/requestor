@@ -54,6 +54,17 @@ impl ReqwestTransport {
     }
 }
 
+impl ReqwestTransport {
+    fn uses_configured_proxy(&self, url: &str) -> bool {
+        self.settings.proxy.as_ref().is_some_and(|proxy| {
+            reqwest::Url::parse(url)
+                .ok()
+                .and_then(|url| url.host_str().map(|host| !proxy.bypasses(host)))
+                .unwrap_or_default()
+        })
+    }
+}
+
 impl HttpTransport for ReqwestTransport {
     fn send(&self, request: PreparedRequest) -> Result<HttpResponse, TransportError> {
         self.send_cancellable(request, &Cancellation::default(), &mut |_| {})
@@ -91,9 +102,17 @@ impl ReqwestTransport {
         if let Some(timeout) = timeout {
             builder = builder.timeout(timeout);
         }
+        let proxied = self.uses_configured_proxy(&request.url);
         let started = Instant::now();
         let measurement = client.measure(started);
-        let response = builder.send().map_err(TransportError::from_reqwest)?;
+        let response = builder.send().map_err(|error| {
+            let error = TransportError::from_reqwest(error);
+            if proxied {
+                error.through_proxy()
+            } else {
+                error
+            }
+        })?;
         let timing = measurement.received_headers(Instant::now());
         let watch = ReadWatch {
             deadline: timeout.map(|timeout| started + timeout),

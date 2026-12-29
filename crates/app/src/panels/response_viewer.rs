@@ -3,6 +3,7 @@ mod changes;
 mod checks;
 mod cookie;
 mod events;
+mod failure;
 mod header;
 mod lists;
 mod lookup;
@@ -13,9 +14,10 @@ mod rows;
 mod socket;
 mod status;
 mod tree;
+mod undefined;
 mod waiting;
 
-use eframe::egui::{Label, RichText, Ui};
+use eframe::egui::Ui;
 
 use crate::response::ResponseView;
 use crate::shortcuts;
@@ -29,6 +31,7 @@ const OUTDATED_OPACITY: f32 = 0.45;
 const IDLE_TOP_SHARE: f32 = 0.35;
 
 pub fn show(ui: &mut Ui, state: &mut AppState, tab: TabId, actions: &mut Vec<Action>) {
+    undefined::show(ui, tab, &state.undefined_variables(tab), actions);
     let Some(open) = state.tab_mut(tab) else {
         return;
     };
@@ -55,7 +58,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, tab: TabId, actions: &mut Vec<Act
                 (None, None) => waiting.first_response(ui),
             }
         }
-        Exchange::Failed(reason) => failed(ui, reason),
+        Exchange::Failed(reason) => failure::show(ui, reason),
         Exchange::Completed(view) => completed(ui, view, source, &mut chosen, None, actions),
         Exchange::Socket(session) => {
             socket::show(ui, tab, session, &mut open.message_draft, actions);
@@ -72,11 +75,6 @@ fn idle(ui: &mut Ui) {
             ui.weak(send.keys_text(ui.ctx()));
         }
     });
-}
-
-fn failed(ui: &mut Ui, reason: &str) {
-    let message = RichText::new(reason).color(ui.visuals().error_fg_color);
-    ui.add(Label::new(message).selectable(true));
 }
 
 fn completed(

@@ -1,3 +1,4 @@
+use crate::failure::SendFailure;
 use std::time::Duration;
 
 use requestor_core::collection::{Collection, Item, Request, Url};
@@ -317,7 +318,7 @@ fn a_cancelled_send_ignores_the_late_response() {
         Action::SendFinished {
             tab,
             job: *job,
-            result: Err("late".to_string()),
+            result: Err(SendFailure::new("late", "")),
         },
         1.0,
     );

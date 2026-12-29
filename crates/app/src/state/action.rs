@@ -20,6 +20,7 @@ use super::request_files::RequestFile;
 use super::stream::StreamUpdate;
 use super::tab::TabId;
 use super::updates::{UpdateCheckOrigin, UpdateCheckResult};
+use crate::failure::SendFailure;
 use crate::response::ResponseFile;
 
 #[derive(Debug)]
@@ -60,7 +61,7 @@ pub enum Action {
     SendFinished {
         tab: TabId,
         job: u64,
-        result: Result<HttpResponse, String>,
+        result: Result<HttpResponse, SendFailure>,
     },
     StreamProgress {
         tab: TabId,
@@ -75,7 +76,7 @@ pub enum Action {
     SocketEnded {
         tab: TabId,
         job: u64,
-        result: Result<(), String>,
+        result: Result<(), SendFailure>,
     },
     SendSocketMessage(TabId),
     CopyAsCurl {
@@ -139,6 +140,7 @@ pub enum Action {
     SelectEnvironment(Option<String>),
     EnvironmentEdited(String),
     AssignVariable(VariableAssignment),
+    DefineVariables(TabId),
     ImportText(String),
     ImportFile(PathBuf),
     ImportDownloaded {
