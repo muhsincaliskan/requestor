@@ -6,7 +6,7 @@ impl TransportError {
     pub(in crate::transport) fn from_connect(error: &std::io::Error) -> Self {
         match TransportError::from_io(error) {
             TransportError::Other(reason) if looks_like_tls(&reason) => TransportError::Tls(reason),
-            TransportError::Other(reason) => TransportError::ConnectionFailed(reason),
+            TransportError::Other(reason) => TransportError::from_failed_connection(error, reason),
             other => other,
         }
     }
@@ -27,7 +27,7 @@ impl TransportError {
                 TransportError::InvalidRequest(error.to_string())
             }
             tungstenite::Error::Http(response) => {
-                TransportError::Other(format!("{NOT_UPGRADED} {}", response.status()))
+                TransportError::NotUpgraded(format!("{NOT_UPGRADED} {}", response.status()))
             }
             other => TransportError::Other(other.to_string()),
         }

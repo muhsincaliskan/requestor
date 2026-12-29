@@ -7,6 +7,7 @@ use requestor_core::prepared::PreparedRequest;
 use requestor_core::settings::RequestSettings;
 use requestor_core::transport::{SocketCommand, SocketTransport, TungsteniteTransport};
 
+use crate::failure::SendFailure;
 use crate::state::{Action, TabId};
 
 const SOCKET_WORKER_NAME: &str = "requestor-socket";
@@ -30,7 +31,7 @@ impl SocketWorkers {
         request: PreparedRequest,
         settings: &RequestSettings,
         wake: &Context,
-    ) -> Result<(), String> {
+    ) -> Result<(), SendFailure> {
         let (commands, received) = channel();
         let (report, events) = sync_channel(QUEUED_EVENTS);
         let transport = TungsteniteTransport::new(settings);
@@ -46,11 +47,11 @@ impl SocketWorkers {
                         event_wake.request_repaint();
                         event_report.send(action).ok();
                     })
-                    .map_err(|error| error.to_string());
+                    .map_err(SendFailure::from_socket);
                 report.send(Action::SocketEnded { tab, job, result }).ok();
                 wake.request_repaint();
             })
-            .map_err(|error| error.to_string())?;
+            .map_err(SendFailure::from)?;
         let worker = SocketWorker {
             commands: Some(commands),
             events,

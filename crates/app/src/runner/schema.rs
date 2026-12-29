@@ -22,7 +22,7 @@ impl Runner {
     ) {
         let transport = match self.transport_for(settings) {
             Ok(transport) => transport,
-            Err(reason) => return self.report_schema(tab, job, Err(reason)),
+            Err(error) => return self.report_schema(tab, job, Err(error.to_string())),
         };
         let report = self.report.clone();
         let wake = wake.clone();

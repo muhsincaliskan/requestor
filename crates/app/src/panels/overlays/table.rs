@@ -1,10 +1,10 @@
 use crate::widgets::check_box;
-use eframe::egui::{vec2, Align, Button, Context, Grid, Id, Layout, ScrollArea, TextEdit, Ui};
+use eframe::egui::{vec2, Align, Context, Grid, Id, Layout, ScrollArea, TextEdit, Ui};
 
 use crate::widgets::variable_text_edit::FIELD_MARGIN;
 use crate::widgets::{action_button, eye_button, ghost_button, Icon};
 
-const ADD_VARIABLE_LABEL: &str = "+ Add variable";
+const ADD_VARIABLE_LABEL: &str = "Add variable";
 pub(super) const KEY_HINT: &str = "Variable";
 pub(super) const VALUE_HINT: &str = "Value";
 const DONE_LABEL: &str = "Done";
@@ -102,9 +102,7 @@ pub(super) fn footer(ui: &mut Ui) -> (bool, bool) {
     ui.add_space(FOOTER_GAP);
     let size = vec2(width, ui.spacing().interact_size.y);
     ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
-        let add = ui
-            .add(Button::new(ADD_VARIABLE_LABEL).frame(false))
-            .clicked();
+        let add = ui.button(ADD_VARIABLE_LABEL).clicked();
         let done = ui
             .with_layout(Layout::right_to_left(Align::Center), |ui| {
                 action_button::primary(ui, DONE_LABEL).clicked()

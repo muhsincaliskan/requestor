@@ -37,6 +37,7 @@ mod tab;
 mod tab_closing;
 mod tabs;
 mod transfer;
+mod undefined;
 mod updates;
 mod variables;
 

@@ -6,6 +6,7 @@ use eframe::egui::{
 use requestor_core::websocket::{Direction, SocketMessage, SocketPayload};
 
 use super::body::digits;
+use super::failure;
 use super::readout::{ByteSize, ElapsedText};
 use super::status::badge;
 use crate::shortcuts;
@@ -43,6 +44,13 @@ pub(super) fn show(
 ) {
     header(ui, session);
     ui.separator();
+    if let SocketPhase::Failed(reason) = session.phase() {
+        failure::explanation(ui, reason);
+        if session.log().kept() == 0 {
+            return;
+        }
+        ui.separator();
+    }
     ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
         if session.is_open() {
             composer(ui, tab, draft, actions);
@@ -64,7 +72,7 @@ fn header(ui: &mut Ui, session: &SocketSession) {
             SocketPhase::Closed(reason) => {
                 (closed_text(reason.as_deref()), visuals.weak_text_color())
             }
-            SocketPhase::Failed(reason) => (reason.clone(), visuals.error_fg_color),
+            SocketPhase::Failed(failure) => (failure.headline.clone(), visuals.error_fg_color),
         };
         if session.is_live() && !session.is_open() {
             ui.add(Spinner::new());

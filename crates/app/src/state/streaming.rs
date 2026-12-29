@@ -4,6 +4,7 @@ use super::sections::ResponseSection;
 use super::stream::StreamUpdate;
 use super::tab::TabId;
 use super::AppState;
+use crate::failure::SendFailure;
 
 const STREAM_ENDED: &str = "The event stream stopped:";
 
@@ -20,15 +21,15 @@ impl AppState {
         &mut self,
         id: TabId,
         job: u64,
-        result: Result<HttpResponse, String>,
+        result: Result<HttpResponse, SendFailure>,
     ) {
         let result = match result {
-            Err(reason) => match self.received_before(id, job) {
+            Err(failure) => match self.received_before(id, job) {
                 Some(received) => {
-                    self.warn(format!("{STREAM_ENDED} {reason}"));
+                    self.warn(format!("{STREAM_ENDED} {}", failure.reason()));
                     Ok(received)
                 }
-                None => Err(reason),
+                None => Err(failure),
             },
             answered => answered,
         };

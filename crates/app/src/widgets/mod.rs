@@ -1,3 +1,4 @@
+mod attention_dot;
 mod check_box;
 mod environment_color;
 #[cfg(test)]
@@ -10,6 +11,7 @@ mod method_badge;
 mod status_color;
 mod text_width;
 
+pub use attention_dot::attention_dot;
 pub use check_box::check_box;
 pub use environment_color::{environment_color, environment_swatch};
 pub use highlight::{append_row, layout_row, SyntaxPalette};

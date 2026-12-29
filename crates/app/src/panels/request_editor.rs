@@ -13,13 +13,12 @@ use eframe::egui::{ScrollArea, Ui};
 use requestor_core::settings::RequestSettings;
 
 use crate::state::{Action, AppState, EditorSection, Inheritance, RequestTab, TabId};
-use crate::widgets::auth_editor;
 use crate::widgets::variable_text_edit::VariableHints;
+use crate::widgets::{attention_dot, auth_editor};
 use code_editor::Room;
 
 const SECTION_SCROLL_SALT: &str = "request-editor-section";
 const AUTH_SALT: &str = "request-auth";
-const ATTENTION_MARK: &str = " !";
 
 pub fn show(ui: &mut Ui, state: &mut AppState, tab: TabId, actions: &mut Vec<Action>) {
     let hints = VariableHints::new(
@@ -92,7 +91,10 @@ fn section_selector(ui: &mut Ui, open: &mut RequestTab) {
     ui.horizontal(|ui| {
         for section in EditorSection::ALL {
             let label = section_label(open, section);
-            ui.selectable_value(&mut open.editor_section, section, label);
+            let tab = ui.selectable_value(&mut open.editor_section, section, label);
+            if needs_attention(open, section) {
+                attention_dot(ui, &tab);
+            }
         }
     });
 }
@@ -106,19 +108,18 @@ fn section_label(open: &RequestTab, section: EditorSection) -> String {
         EditorSection::Scripts => open.draft.scripts.active_count(),
         EditorSection::Settings => open.draft.overrides.count(),
     };
-    let label = match count {
+    match count {
         0 => section.label().to_string(),
         count => format!("{} ({count})", section.label()),
-    };
-    let attention = match section {
+    }
+}
+
+fn needs_attention(open: &RequestTab, section: EditorSection) -> bool {
+    match section {
         EditorSection::Settings => open.draft.overrides.lowers_security(),
         EditorSection::Scripts => open.draft.scripts.has_problems(),
         _ => false,
-    };
-    if attention {
-        return format!("{label}{ATTENTION_MARK}");
     }
-    label
 }
 
 fn show_section(
