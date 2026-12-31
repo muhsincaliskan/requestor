@@ -2,9 +2,12 @@
 # Usage: scripts/bundle-macos.sh [target-triple...]
 # Builds release binaries for the given targets (default: host), merges the two
 # Apple targets into universal binaries with lipo, assembles
-# target/bundle/Requestor.app, ad-hoc signs it and creates a .dmg when the
-# macOS tools exist.
+# target/bundle/Requestor.app, signs it and creates a .dmg when the macOS
+# tools exist. Signing is ad-hoc unless MACOS_SIGN_IDENTITY names a Developer ID
+# identity; see scripts/macos-signing.sh for notarization.
 set -euo pipefail
+
+source "$(dirname "$0")/macos-signing.sh"
 
 APP_NAME="Requestor"
 BUNDLE_IDENTIFIER="dev.requestor.app"
@@ -119,14 +122,6 @@ assemble_app() {
   write_info_plist "$app_dir/Contents/Info.plist" "$version"
 }
 
-sign_app() {
-  if command -v codesign >/dev/null 2>&1; then
-    codesign --force --deep -s - "$1"
-  else
-    echo "codesign not found, skipping ad-hoc signing" >&2
-  fi
-}
-
 create_dmg() {
   local app_dir="$1" dmg_path="$2"
   if ! command -v hdiutil >/dev/null 2>&1; then
@@ -172,8 +167,15 @@ main() {
   mkdir -p "$BUNDLE_DIR"
   assemble_app "$app_dir" "$version" "$source_dir"
   cp "$source_dir/$CLI_BINARY" "$BUNDLE_DIR/$CLI_BINARY"
-  sign_app "$app_dir"
-  create_dmg "$app_dir" "$BUNDLE_DIR/$APP_NAME-$version.dmg"
+  sign_code "$BUNDLE_DIR/$CLI_BINARY"
+  sign_code "$app_dir"
+  notarize_bundle "$app_dir" "$BUNDLE_DIR/$CLI_BINARY"
+  local dmg_path="$BUNDLE_DIR/$APP_NAME-$version.dmg"
+  create_dmg "$app_dir" "$dmg_path"
+  if [ -f "$dmg_path" ]; then
+    sign_disk_image "$dmg_path"
+    notarize_disk_image "$dmg_path"
+  fi
   echo "Bundle ready: $app_dir"
 }
 

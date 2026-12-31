@@ -16,11 +16,46 @@ env:
 jobs:
   macos:
     runs-on: macos-latest
+    env:
+      SIGN_MACOS: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 != '' && startsWith(github.ref, 'refs/tags/') }}
+      NOTARIZE_MACOS: ${{ secrets.APPLE_API_KEY_P8 != '' && startsWith(github.ref, 'refs/tags/') }}
+      SIGNING_KEYCHAIN: ${{ runner.temp }}/requestor-signing.keychain-db
+      SIGNING_IDENTITY_KIND: Developer ID Application
     steps:
       - uses: actions/checkout@v4
       - name: Add Apple targets
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Import Developer ID certificate
+        if: env.SIGN_MACOS == 'true'
+        env:
+          CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          certificate="$RUNNER_TEMP/developer-id.p12"
+          keychain_password="$(uuidgen)"
+          printf '%s' "$CERTIFICATE_P12_BASE64" | base64 --decode > "$certificate"
+          security create-keychain -p "$keychain_password" "$SIGNING_KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$SIGNING_KEYCHAIN"
+          security unlock-keychain -p "$keychain_password" "$SIGNING_KEYCHAIN"
+          security import "$certificate" -k "$SIGNING_KEYCHAIN" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$SIGNING_KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$SIGNING_KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$certificate"
+          identity="$(security find-identity -v -p codesigning "$SIGNING_KEYCHAIN" | grep "$SIGNING_IDENTITY_KIND" | head -n 1 | awk '{print $2}')"
+          [ -n "$identity" ] || { echo "no $SIGNING_IDENTITY_KIND identity in the certificate" >&2; exit 1; }
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+      - name: Prepare notary key
+        if: env.SIGN_MACOS == 'true' && env.NOTARIZE_MACOS == 'true'
+        env:
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/notary-key.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          echo "APPLE_API_KEY_PATH=$key" >> "$GITHUB_ENV"
       - name: Build universal bundle
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: scripts/bundle-macos.sh aarch64-apple-darwin x86_64-apple-darwin
       - name: Zip the app and the CLI
         run: |
@@ -39,6 +74,11 @@ jobs:
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes
           gh release upload "$RELEASE_TAG" target/bundle/*.dmg target/bundle/Requestor-macos.zip target/bundle/requestor-cli-macos-universal.tar.gz --clobber
           scripts/release-checksums.sh "$RELEASE_TAG"
+      - name: Remove signing material
+        if: always() && env.SIGN_MACOS == 'true'
+        run: |
+          security delete-keychain "$SIGNING_KEYCHAIN" || true
+          rm -f "$RUNNER_TEMP/notary-key.p8"
 
   linux:
     runs-on: ubuntu-latest
