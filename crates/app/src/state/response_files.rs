@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::examples::ExampleRef;
 use super::tab::TabId;
@@ -19,6 +19,12 @@ impl AppState {
             Action::ChooseResponseLocation(tab) => {
                 effects.extend(self.response_file(tab).map(Effect::PickResponseLocation))
             }
+            Action::ChooseReceivedBodyLocation(tab) => effects.extend(
+                self.received_body_file(tab)
+                    .map(Effect::PickResponseLocation),
+            ),
+            Action::ChooseProtoFile(tab) => effects.push(Effect::PickProtoFile(tab)),
+            Action::ProtoFilePicked { tab, path } => self.use_proto_file(tab, &path),
             Action::ChooseExampleResponseLocation(example) => effects.extend(
                 self.example_response_file(&example)
                     .map(Effect::PickResponseLocation),
@@ -32,6 +38,21 @@ impl AppState {
         let tab = self.tab_mut(tab)?;
         let view = tab.exchange.shown_response_mut()?;
         Some(view.file_named_after(&tab.draft.name))
+    }
+
+    fn received_body_file(&self, tab: TabId) -> Option<ResponseFile> {
+        let tab = self.tab(tab)?;
+        let view = tab.exchange.shown_response()?;
+        Some(view.received_file_named_after(&tab.draft.name))
+    }
+
+    fn use_proto_file(&mut self, tab: TabId, path: &Path) {
+        let view = self
+            .tab_mut(tab)
+            .and_then(|tab| tab.exchange.shown_response_mut());
+        if let Some(view) = view {
+            view.use_proto_file(path);
+        }
     }
 
     fn example_response_file(&self, reference: &ExampleRef) -> Option<ResponseFile> {

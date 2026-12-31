@@ -19,6 +19,9 @@ pub fn follow_up(effect: Effect) -> Result<Option<Action>, Box<Effect>> {
         }),
         Effect::PickResponseLocation(file) => file_picker::response_location(&file.name)
             .map(|path| Action::WriteResponse { path, file }),
+        Effect::PickProtoFile(tab) => {
+            file_picker::proto_file().map(|path| Action::ProtoFilePicked { tab, path })
+        }
         Effect::PickCertificateFile(file) => {
             file_picker::certificate_file().map(|path| Action::CertificateFilePicked { file, path })
         }

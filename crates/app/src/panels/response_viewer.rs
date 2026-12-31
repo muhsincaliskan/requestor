@@ -7,6 +7,7 @@ mod failure;
 mod header;
 mod lists;
 mod lookup;
+mod protobuf;
 mod readout;
 mod row_menu;
 mod row_selection;

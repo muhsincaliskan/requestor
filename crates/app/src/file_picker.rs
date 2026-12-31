@@ -20,6 +20,9 @@ const ARCHIVE_FILE_NAME: &str = "Requestor workspace.zip";
 const RESPONSE_TITLE: &str = "Save the response";
 const REQUEST_FILE_TITLE: &str = "Choose a file to send";
 const CERTIFICATE_TITLE: &str = "Choose a PEM certificate or key";
+const PROTO_TITLE: &str = "Choose the .proto file of this response";
+const PROTO_FILTER_NAME: &str = "Protocol Buffers schema";
+const PROTO_EXTENSIONS: [&str; 1] = ["proto"];
 const PEM_FILTER_NAME: &str = "PEM";
 const PEM_EXTENSIONS: [&str; 4] = ["pem", "crt", "cer", "key"];
 
@@ -51,6 +54,13 @@ pub fn response_location(suggested_name: &str) -> Option<PathBuf> {
 
 pub fn request_file() -> Option<PathBuf> {
     FileDialog::new().set_title(REQUEST_FILE_TITLE).pick_file()
+}
+
+pub fn proto_file() -> Option<PathBuf> {
+    FileDialog::new()
+        .set_title(PROTO_TITLE)
+        .add_filter(PROTO_FILTER_NAME, &PROTO_EXTENSIONS)
+        .pick_file()
 }
 
 pub fn certificate_file() -> Option<PathBuf> {

@@ -1,7 +1,7 @@
 use eframe::egui::{vec2, Align, Label, Layout, TextStyle, Ui};
 use requestor_core::response::ResponseFormat;
 
-use super::{lookup, rows, tree};
+use super::{lookup, protobuf, rows, tree};
 use crate::response::{BodyLayout, ResponseView};
 use crate::state::{Action, TabId};
 use crate::widgets::{icon_button, layout_row, Icon, SyntaxPalette};
@@ -20,8 +20,16 @@ pub struct BodySource {
 
 pub fn show(ui: &mut Ui, view: &mut ResponseView, source: BodySource, actions: &mut Vec<Action>) {
     let tree = shows_tree(view) && view.json_tree().is_some();
-    toolbar(ui, view, source, tree, actions);
+    if !view.is_protobuf() || view.is_inspectable() {
+        toolbar(ui, view, source, tree, actions);
+    }
+    if view.is_protobuf() {
+        protobuf::choice(ui, view, source.tab, actions);
+    }
     ui.separator();
+    if view.is_protobuf() && protobuf::guidance(ui, view) {
+        return;
+    }
     let format = view.format;
     if format == ResponseFormat::Binary {
         let font = TextStyle::Monospace.resolve(ui.style());
@@ -48,11 +56,17 @@ fn layout_choice(ui: &mut Ui, view: &mut ResponseView) {
         return;
     }
     let selected = match (view.layout(), view.is_inspectable()) {
+        (BodyLayout::Raw, _) if view.is_protobuf() => BodyLayout::Pretty,
         (BodyLayout::Tree, false) => BodyLayout::Pretty,
         (layout, _) => layout,
     };
     for choice in BodyLayout::ALL {
-        if choice == BodyLayout::Tree && !view.is_inspectable() {
+        let offered = match choice {
+            BodyLayout::Pretty => true,
+            BodyLayout::Raw => !view.is_protobuf(),
+            BodyLayout::Tree => view.is_inspectable(),
+        };
+        if !offered {
             continue;
         }
         if ui

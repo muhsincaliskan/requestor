@@ -96,6 +96,10 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
   - It has Pretty and Raw modes for JSON and XML, and one field to find text or filter with a JSONPath such as `$.items[*].id`.
 - Headers and cookies have one-click copy.
 - The download button next to Copy writes the response body to a file, named after the request with the right extension (`.json`, `.xml`, `.png` and so on). Text is saved as shown: laid out in Pretty, untouched in Raw, only the matches when a filter is on. Saved examples have it too, in their own tab and in the sidebar's right-click menu.
+- Protobuf responses (`application/x-protobuf` and its common variants) open with a picker for the `.proto` file and the message type, and are then shown as indented JSON with search, JSONPath filter and tree:
+  - The JSON follows the standard protobuf mapping: names in lowerCamelCase, 64-bit integers as text, bytes as Base64, and only the fields the server sent.
+  - Imports are found from the schema's folder and the folders above it; `google/protobuf` types such as `Timestamp` are built in.
+  - The choice is kept for the next responses in the same tab while the app is open. **Save raw response…** writes the received bytes to a `.pb` file.
 - **Copy cURL** next to Save copies the request as a cURL command with secrets as `<redacted>`; Option-click (Alt-click) includes them. **Show code panel** in the **…** menu keeps the code beside the request and updates it as you edit.
 - **Generate code** (in the **…** menu next to Save) turns the request into cURL, an `.http` file, JavaScript `fetch`, Python `requests` or Java `HttpClient` code. Secret values show as `<redacted>` unless **Include secrets** is ticked. The last language you picked is remembered. Files the request refers to do not have to exist on this computer. Header values outside ASCII are sent as UTF-8 bytes in the JavaScript and Python code; Java's `HttpClient` accepts only ASCII header values and rejects or replaces the rest.
 - Send a request again and the Changes tab shows what differs from the previous response, line by line, with JSON and XML laid out first.

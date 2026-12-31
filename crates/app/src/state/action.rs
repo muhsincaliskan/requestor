@@ -101,6 +101,12 @@ pub enum Action {
     SaveExample(TabId),
     DeleteExample(ExampleRef),
     ChooseResponseLocation(TabId),
+    ChooseReceivedBodyLocation(TabId),
+    ChooseProtoFile(TabId),
+    ProtoFilePicked {
+        tab: TabId,
+        path: PathBuf,
+    },
     ChooseExampleResponseLocation(ExampleRef),
     WriteResponse {
         path: PathBuf,

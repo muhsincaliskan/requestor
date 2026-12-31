@@ -1,0 +1,73 @@
+{
+  "id": -7,
+  "fullName": "Işıl Çağrı Öğüş",
+  "active": true,
+  "balance": 12.5,
+  "rate": 0.1,
+  "big": "-9007199254740993",
+  "huge": "18446744073709551615",
+  "delta": -3,
+  "f32": 5,
+  "sf64": "-6",
+  "avatar": "AP8Q",
+  "tier": "TIER_GOLD",
+  "tags": [
+    "şeker",
+    "İğne"
+  ],
+  "scores": [
+    1,
+    2,
+    300
+  ],
+  "loose": [
+    4,
+    5
+  ],
+  "address": {
+    "city": "İstanbul",
+    "line": "Şişli"
+  },
+  "others": [
+    {
+      "city": "Muğla"
+    },
+    {}
+  ],
+  "stock": {
+    "çay": 3
+  },
+  "branches": {
+    "34": {
+      "city": "Üsküdar"
+    }
+  },
+  "email": "isil@example.test",
+  "createdAt": "1969-12-31T23:59:58.500Z",
+  "ttl": "-1.250s",
+  "note": "güncel",
+  "extra": {
+    "alt": {},
+    "liste": [
+      1.5,
+      null,
+      true
+    ],
+    "ad": "Ömer"
+  },
+  "detail": {
+    "@type": "type.googleapis.com/shop.v1.Customer.Address",
+    "city": "Iğdır"
+  },
+  "mask": "fullName,address.city",
+  "zero": "0",
+  "tiers": [
+    "TIER_UNKNOWN",
+    "TIER_LOST",
+    7
+  ],
+  "sbig": "-99",
+  "parent": {
+    "id": 1
+  }
+}

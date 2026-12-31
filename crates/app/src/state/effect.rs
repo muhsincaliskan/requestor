@@ -93,6 +93,7 @@ pub enum Effect {
         path: PathBuf,
         file: ResponseFile,
     },
+    PickProtoFile(TabId),
     PickFolder(FolderPurpose),
     PickCertificateFile(CertificateFile),
     PickRequestFile(RequestFile),
@@ -136,6 +137,7 @@ impl Effect {
             | Effect::DownloadImport { .. }
             | Effect::PickExportLocation { .. }
             | Effect::PickResponseLocation(_)
+            | Effect::PickProtoFile(_)
             | Effect::PickFolder(_)
             | Effect::PickCertificateFile(_)
             | Effect::PickRequestFile(_) => Ok(()),

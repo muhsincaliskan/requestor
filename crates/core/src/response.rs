@@ -39,6 +39,7 @@ impl ResponseFormat {
 
     fn from_declared(content_type: &str) -> Option<Self> {
         match content_type {
+            declared if media_type::is_protobuf(declared) => Some(Self::Binary),
             declared if declared.contains("json") => Some(Self::Json),
             declared if declared.contains("html") => Some(Self::Html),
             declared if declared.contains("xml") => Some(Self::Xml),
@@ -140,6 +141,11 @@ impl HttpResponse {
 
     pub fn format(&self) -> ResponseFormat {
         ResponseFormat::detect(self.header(CONTENT_TYPE), &self.body)
+    }
+
+    pub fn is_protobuf(&self) -> bool {
+        self.header(CONTENT_TYPE)
+            .is_some_and(media_type::is_protobuf)
     }
 
     pub fn status_class(&self) -> StatusClass {
