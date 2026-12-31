@@ -1,4 +1,5 @@
 mod tokens;
+mod variables;
 
 use eframe::egui::text::LayoutJob;
 use eframe::egui::{Color32, FontId, TextFormat};
@@ -6,6 +7,7 @@ use requestor_core::json_tree::JsonKind;
 use requestor_core::response::ResponseFormat;
 
 use tokens::{TokenKind, Tokens};
+pub use variables::{append_with_variables, VariablePalette};
 
 pub struct SyntaxPalette {
     key: Color32,

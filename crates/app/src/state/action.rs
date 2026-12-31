@@ -16,9 +16,12 @@ use super::certificates::CertificateFile;
 use super::examples::ExampleRef;
 use super::folders::FolderPurpose;
 use super::overlay::{LibraryTarget, Overlay, SaveTabForm};
+use super::request_files::RequestFile;
 use super::stream::StreamUpdate;
 use super::tab::TabId;
 use super::updates::{UpdateCheckOrigin, UpdateCheckResult};
+use crate::failure::SendFailure;
+use crate::response::ResponseFile;
 
 #[derive(Debug)]
 pub enum Action {
@@ -58,7 +61,7 @@ pub enum Action {
     SendFinished {
         tab: TabId,
         job: u64,
-        result: Result<HttpResponse, String>,
+        result: Result<HttpResponse, SendFailure>,
     },
     StreamProgress {
         tab: TabId,
@@ -73,7 +76,7 @@ pub enum Action {
     SocketEnded {
         tab: TabId,
         job: u64,
-        result: Result<(), String>,
+        result: Result<(), SendFailure>,
     },
     SendSocketMessage(TabId),
     CopyAsCurl {
@@ -96,6 +99,12 @@ pub enum Action {
     OpenExample(ExampleRef),
     SaveExample(TabId),
     DeleteExample(ExampleRef),
+    ChooseResponseLocation(TabId),
+    ChooseExampleResponseLocation(ExampleRef),
+    WriteResponse {
+        path: PathBuf,
+        file: ResponseFile,
+    },
     ClearHistory,
     NewCollection,
     NewCollectionForSave(SaveTabForm),
@@ -131,6 +140,7 @@ pub enum Action {
     SelectEnvironment(Option<String>),
     EnvironmentEdited(String),
     AssignVariable(VariableAssignment),
+    DefineVariables(TabId),
     ImportText(String),
     ImportFile(PathBuf),
     ImportDownloaded {
@@ -160,6 +170,11 @@ pub enum Action {
         report: Box<MigrationReport>,
     },
     ChooseCertificateFile(CertificateFile),
+    ChooseRequestFile(RequestFile),
+    RequestFilePicked {
+        file: RequestFile,
+        path: PathBuf,
+    },
     CertificateFilePicked {
         file: CertificateFile,
         path: PathBuf,
@@ -182,6 +197,7 @@ pub enum Action {
     },
     StopSavingToFolder(String),
     SettingsEdited,
+    LayoutChanged,
     CheckForUpdates(UpdateCheckOrigin),
     UpdateChecked(UpdateCheckResult),
     OpenReleasePage,
@@ -212,6 +228,7 @@ impl Action {
                 | Action::SocketEvent { .. }
                 | Action::MigrationProgressed { .. }
                 | Action::DismissNotice
+                | Action::LayoutChanged
         )
     }
 }

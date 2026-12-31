@@ -63,6 +63,44 @@ fn cookies_are_read_from_every_set_cookie_header() {
 const ITEMS: &[u8] = br#"{"items":[{"id":1,"name":"a"},{"id":2,"name":"b"}],"total":2}"#;
 
 #[test]
+fn one_field_finds_text_and_filters_with_a_path() {
+    let mut view = ResponseView::from_response(response("application/json", br#"{"a":1}"#), true);
+    view.look_up("$.a".to_string());
+    assert!(view.is_filtering_by_path());
+    assert_eq!(view.filter_result_count(), Some(1));
+    view.look_up("a".to_string());
+    assert!(!view.is_filtering_by_path());
+    assert_eq!(view.lookup_text(), "a");
+    assert_eq!(view.searched_display().search.position(), Some((1, 1)));
+}
+
+#[test]
+fn a_remembered_filter_waits_while_the_response_is_not_json() {
+    let mut json = ResponseView::from_response(response("application/json", ITEMS), true);
+    json.look_up("$.items".to_string());
+    let mut page = ResponseView::from_response(response("text/html", b"<p>$.items</p>"), true)
+        .with_presentation(Some(json.take_presentation()));
+    assert_eq!(page.lookup_text(), "");
+    page.look_up("items".to_string());
+    assert_eq!(page.lookup_text(), "items");
+    let json = ResponseView::from_response(response("application/json", ITEMS), true)
+        .with_presentation(Some(page.take_presentation()));
+    assert_eq!(json.lookup_text(), "$.items");
+}
+
+#[test]
+fn a_response_too_large_to_compare_gives_up_its_body() {
+    let large = vec![b'a'; 3 * super::BYTES_PER_MEGABYTE];
+    let mut view = ResponseView::from_response(response("text/plain", &large), true);
+    view.keep_only_for_comparison();
+    assert_eq!(view.size_bytes(), 0);
+    assert!(view.into_comparison_base().is_none());
+    let mut small = ResponseView::from_response(response("text/plain", b"a"), true);
+    small.keep_only_for_comparison();
+    assert!(small.into_comparison_base().is_some());
+}
+
+#[test]
 fn a_json_filter_replaces_the_shown_body_until_it_is_cleared() {
     let mut view = ResponseView::from_response(response("application/json", ITEMS), true);
     assert!(view.is_inspectable());
@@ -121,4 +159,52 @@ fn typing_an_unfinished_filter_keeps_the_last_result() {
     assert_eq!(view.display().text(), "[\n  2\n]");
     view.set_filter(" $.total ".to_string());
     assert!(view.holds_display());
+}
+
+#[test]
+fn a_saved_json_body_follows_the_chosen_layout_and_filter() {
+    let body = br#"{"items":[1,2]}"#;
+    let mut view = ResponseView::from_response(response("application/json", body), true);
+    let file = view.file_named_after("api/users");
+    assert_eq!(file.name, "api_users.json");
+    assert_eq!(file.contents, b"{\n  \"items\": [\n    1,\n    2\n  ]\n}");
+
+    view.set_layout(BodyLayout::Raw);
+    assert_eq!(view.file_named_after("api/users").contents, body);
+    view.set_filter("$.items[1]".to_string());
+    assert_eq!(view.file_named_after("api/users").contents, b"[2]");
+}
+
+#[test]
+fn bodies_without_a_layout_are_saved_byte_for_byte() {
+    let latin_text = b"caf\xe9";
+    let mut text = ResponseView::from_response(response("text/plain", latin_text), true);
+    assert_eq!(text.file_named_after(" ").name, "response.txt");
+    assert_eq!(text.file_named_after(" ").contents, latin_text);
+
+    let latin_json = b"{\"a\":\"\xe9\"}";
+    let mut json = ResponseView::from_response(response("application/json", latin_json), true);
+    assert_eq!(json.file_named_after("list").contents, latin_json);
+
+    let pixels = [0x89, 0x50, 0xff, 0x00];
+    let mut image = ResponseView::from_response(response("image/png", &pixels), true);
+    assert_eq!(image.file_named_after("logo").name, "logo.png");
+    assert_eq!(image.file_named_after("logo").contents, pixels);
+}
+
+#[test]
+fn describing_a_response_file_never_prints_its_contents() {
+    let mut view = ResponseView::from_response(response("text/plain", b"token-value"), true);
+    let described = format!("{:?}", view.file_named_after("login"));
+    assert!(!described.contains("token-value"));
+    assert!(described.contains("bytes: 11"));
+}
+
+#[test]
+fn turning_format_detection_off_keeps_the_file_extension_and_the_received_bytes() {
+    let body = b"{\"a\":1}";
+    let mut view = ResponseView::from_response(response("application/json", body), false);
+    let file = view.file_named_after("list");
+    assert_eq!(file.name, "list.json");
+    assert_eq!(file.contents, body);
 }

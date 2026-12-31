@@ -1,0 +1,83 @@
+main > section { padding-block: clamp(4rem, 9vw, 8rem); }
+
+.memory canvas { width: 100%; margin-top: clamp(1.5rem, 4vw, 3rem); touch-action: pan-y; }
+.pile-labels { position: relative; min-height: 5rem; margin-top: 0.9rem; }
+.pile-labels p { position: absolute; left: 0; color: var(--muted); white-space: nowrap; }
+.pile-labels .ours { left: var(--ours-left, 80%); }
+.pile-labels strong { display: block; color: var(--text); font-size: clamp(1.7rem, 4vw, 2.75rem); font-weight: 800; font-stretch: 118%; letter-spacing: -0.03em; line-height: 1.1; }
+.pile-labels .ours strong { color: var(--link); }
+.memory .fine { max-width: 74ch; margin-top: 1.5rem; }
+
+main > .themes { padding-block: clamp(3.5rem, 7vw, 6rem); background: var(--stripe); }
+.themes-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.75rem 3rem; }
+.themes-head > div { flex: 1 1 26rem; }
+.swatches { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.swatches label { display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 0.95rem 0.55rem 0.65rem; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.swatches label:hover { background: var(--widget); }
+.swatches label:has(:checked) { background: var(--widget-hover); }
+.swatches label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 2px; }
+.swatches input { position: absolute; opacity: 0; pointer-events: none; }
+.swatches i { width: 1.6rem; height: 1.6rem; border-radius: 7px; border: 1px solid #8089998c; background: linear-gradient(135deg, var(--ground) 50%, var(--dot) 50%); }
+.swatches [value="light"] + i { --ground: #f5f6f8; --dot: #2563eb; }
+.swatches [value="dark"] + i { --ground: #181a1f; --dot: #4c8bff; }
+.swatches [value="midnight"] + i { --ground: #0d111c; --dot: #406ed6; }
+.swatches [value="sepia"] + i { --ground: #f4ecd8; --dot: #b07834; }
+.shot { width: 100%; height: auto; margin-top: clamp(1.75rem, 4vw, 3rem); border-radius: clamp(8px, 1.4vw, 18px); outline: 1px solid var(--border); box-shadow: 0 2rem 5rem -2rem color-mix(in srgb, var(--stage) 55%, transparent); }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 2.5rem clamp(2.5rem, 6vw, 6rem); align-items: center; }
+.split p { max-width: 56ch; margin-top: 1.15rem; }
+.split h2 { font-size: clamp(1.8rem, 3.4vw, 2.8rem); }
+main > .cli { padding-top: 0; }
+.cli-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem clamp(2.5rem, 6vw, 6rem); margin-bottom: 2.25rem; }
+.cli-head p + p { margin-top: 1rem; }
+main > .scripts { padding-top: 0; }
+.code { overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 14px; }
+.code figcaption { padding: 0.75rem 1.2rem; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 0.875rem; }
+.code pre { padding: 1.1rem 1.2rem 1.25rem; overflow-x: auto; font-size: 0.84375rem; line-height: 1.75; }
+.code pre span { display: block; width: max-content; min-width: calc(100% + 2.4rem); margin-inline: -1.2rem; padding-inline: 1.2rem; }
+.code pre .gone { background: var(--gone); }
+.code pre .new { background: var(--new); }
+.terminal i { color: var(--header); font-style: normal; }
+.terminal pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.scripts-head .lead { margin-bottom: 2rem; }
+.script-code pre { min-height: 18.5rem; font-size: clamp(0.8125rem, 1.35vw, 1.0625rem); }
+.switch { display: flex; gap: 0.35rem; padding: 0.6rem; border-bottom: 1px solid var(--border); }
+.switch button { padding: 0.5rem 1rem; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 0.9375rem; font-weight: 600; }
+.switch button:hover { background: var(--widget); }
+.switch [aria-pressed="true"], .switch [aria-pressed="true"]:hover { background: var(--accent); color: var(--on-accent); }
+
+main > .rest { padding-top: 0; }
+.rest dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 6vw, 6rem); margin-top: 2.25rem; }
+.rest dl div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 1rem; padding-block: 1.05rem; border-top: 1px solid var(--border); }
+.rest dt { font-weight: 700; }
+.rest dd { color: var(--muted); }
+kbd { padding: 0.1em 0.4em; border: 1px solid var(--border); border-radius: 5px; background: var(--widget); color: var(--text); font-size: 0.85em; }
+
+main > .get { background: var(--stage); color: var(--stage-text); padding-block: clamp(4rem, 8vw, 7rem) 0; }
+.get h2 { font-size: clamp(2.3rem, 6.4vw, 5.25rem); font-stretch: 125%; }
+.get .lead, .get .fine { color: var(--stage-soft); }
+.platforms { display: flex; flex-direction: column; margin-top: 2.5rem; }
+.platforms li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 1rem 2rem; align-items: start; padding-block: 1.75rem; border-top: 2px solid var(--stage-track); }
+.platforms li[data-current] { order: -1; }
+.platforms h3 { font-size: 1.5rem; font-weight: 750; font-stretch: 112%; line-height: 1.3; }
+.platforms .fine { max-width: 66ch; }
+.command { display: flex; align-items: center; gap: 0.75rem; margin-block: 0.8rem; padding: 0.55rem 0.6rem 0.55rem 1rem; border-radius: 12px; background: var(--stage-track); }
+.command code { flex: 1; min-width: 0; font-size: 0.84375rem; overflow-wrap: anywhere; }
+.command button { padding: 0.5rem 1rem; border: 0; border-radius: 9px; background: var(--stage-text); color: var(--stage); font-weight: 650; font-size: 0.9375rem; }
+.colophon { padding-bottom: 2rem; background: var(--stage); color: var(--stage-soft); }
+.colophon .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; padding-top: clamp(3rem, 6vw, 5rem); font-size: 0.9375rem; color: var(--stage-soft); }
+.colophon nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.colophon a { color: inherit; }
+
+@media (max-width: 60rem) {
+  .split, .cli-head { grid-template-columns: minmax(0, 1fr); }
+  .rest dl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 44rem) {
+  .pile-labels .ours { left: auto; right: 0; text-align: right; }
+  .platforms li { grid-template-columns: minmax(0, 1fr); }
+  .platforms .button { justify-self: start; }
+  .rest dl div { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+  .switch button { padding-inline: 0.7rem; }
+}

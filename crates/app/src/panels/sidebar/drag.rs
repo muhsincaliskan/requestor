@@ -61,13 +61,14 @@ pub(super) fn accept(
     let hovering = response
         .dnd_hover_payload::<DragItem>()
         .is_some_and(|payload| payload.collection_id == collection.id());
-    if hovering {
-        highlight(ui, response);
+    if !hovering {
+        return;
     }
+    highlight(ui, response);
     let Some(payload) = response.dnd_release_payload::<DragItem>() else {
         return;
     };
-    if payload.collection_id == collection.id() && !slot.is_item(&payload.item_id) {
+    if !slot.is_item(&payload.item_id) {
         actions.extend(slot.move_action(collection, &payload.item_id));
     }
 }
@@ -86,9 +87,10 @@ pub(super) fn accept_collection(
     target_index: usize,
     actions: &mut Vec<Action>,
 ) {
-    if response.dnd_hover_payload::<DragCollection>().is_some() {
-        highlight(ui, response);
+    if response.dnd_hover_payload::<DragCollection>().is_none() {
+        return;
     }
+    highlight(ui, response);
     if let Some(payload) = response.dnd_release_payload::<DragCollection>() {
         actions.push(Action::MoveCollection {
             collection_id: payload.collection_id.clone(),

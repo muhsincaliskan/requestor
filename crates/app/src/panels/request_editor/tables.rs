@@ -2,6 +2,7 @@ use eframe::egui::{Layout, Ui};
 use requestor_core::collection::InheritedHeader;
 use requestor_core::draft::{KeyValueRow, RequestDraft};
 
+use super::code_editor::CodeEditor;
 use crate::widgets::key_value_table::KeyValueTable;
 use crate::widgets::variable_text_edit::VariableHints;
 
@@ -14,7 +15,7 @@ const HEADERS_SALT: &str = "headers";
 const HEADERS_BULK_SALT: &str = "headers-bulk";
 const BULK_EDIT: &str = "Bulk edit";
 const KEY_VALUE_EDIT: &str = "Key-value edit";
-const BULK_ROWS: usize = 8;
+const BULK_HEIGHT: f32 = 200.0;
 
 pub fn params(ui: &mut Ui, draft: &mut RequestDraft, hints: &VariableHints) -> bool {
     ui.strong(QUERY_TITLE);
@@ -74,7 +75,7 @@ fn bulk_headers(
     text: &mut String,
     hints: &VariableHints,
 ) -> bool {
-    let changed = super::body::scrolling_editor(ui, text, hints, HEADERS_BULK_SALT, BULK_ROWS);
+    let changed = CodeEditor::new(text, hints, HEADERS_BULK_SALT, BULK_HEIGHT).show(ui);
     if changed {
         draft.headers = KeyValueRow::rows_from_bulk(text, &draft.headers);
     }

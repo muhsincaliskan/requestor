@@ -13,9 +13,11 @@ const NAME_HINT: &str = "Request name";
 const URL_HINT: &str = "Enter a URL or paste a cURL command";
 const SEND_LABEL: &str = "Send";
 const CANCEL_LABEL: &str = "Cancel";
+const STOP_LABEL: &str = "Stop";
 const CONNECT_LABEL: &str = "Connect";
 const DISCONNECT_LABEL: &str = "Disconnect";
 const SAVE_LABEL: &str = "Save";
+const COPY_CURL_LABEL: &str = "Copy as cURL";
 const MORE_HINT: &str = "More";
 const COPY_CURL_SECRETS_LABEL: &str = "Copy as cURL with secrets";
 const GENERATE_CODE_LABEL: &str = "Generate code…";
@@ -27,6 +29,7 @@ const QUICK_CURL_HINT: &str =
 const METHOD_SALT: &str = "request-method";
 const URL_SALT: &str = "request-url";
 const METHOD_WIDTH: f32 = 96.0;
+const COMPACT_WIDTH: f32 = 640.0;
 const PROTECTED_FRAME_GAP: f32 = 2.0;
 const PROTECTED_FRAME_WIDTH: f32 = 1.5;
 
@@ -57,10 +60,11 @@ fn request_line(
     context: &EditorContext,
     actions: &mut Vec<Action>,
 ) -> bool {
+    let compact = ui.available_width() < COMPACT_WIDTH;
     let method_changed = method_picker(ui, open);
     let url_changed = ui
         .with_layout(Layout::right_to_left(Align::Center), |ui| {
-            buttons(ui, open, context, actions);
+            buttons(ui, open, context, compact, actions);
             url_field(ui, open, context.hints, actions)
         })
         .inner;
@@ -103,6 +107,9 @@ fn url_field(
         .desired_width(ui.available_width())
         .id(ui.id().with(URL_SALT))
         .show(ui);
+    if std::mem::take(&mut open.focuses_url) {
+        response.request_focus();
+    }
     let submitted = response.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
     if submitted && !open.is_sending() && !open.is_connected() {
         actions.push(Action::Send(open.id));
@@ -124,20 +131,24 @@ fn pasted(ui: &Ui) -> Option<String> {
     })
 }
 
-fn buttons(ui: &mut Ui, open: &RequestTab, context: &EditorContext, actions: &mut Vec<Action>) {
+fn buttons(
+    ui: &mut Ui,
+    open: &RequestTab,
+    context: &EditorContext,
+    compact: bool,
+    actions: &mut Vec<Action>,
+) {
     let more = icon_button(ui, Icon::More, MORE_HINT);
     Popup::menu(&more).show(|ui| copy_menu(ui, open, context.code_panel_open, actions));
-    if ui
-        .button(QUICK_CURL_LABEL)
-        .on_hover_text(QUICK_CURL_HINT)
-        .clicked()
-    {
-        actions.push(Action::CopyAsCurl {
-            tab: open.id,
-            include_secrets: ui.input(|input| input.modifiers.alt),
-        });
+    if !compact {
+        quick_curl_button(ui, open, actions);
     }
-    if ui.button(SAVE_LABEL).clicked() {
+    let save = if compact {
+        icon_button(ui, Icon::Save, SAVE_LABEL)
+    } else {
+        ui.button(SAVE_LABEL)
+    };
+    if save.clicked() {
         actions.push(Action::SaveTab(open.id));
     }
     let stops = open.is_sending() || open.is_connected();
@@ -151,6 +162,16 @@ fn buttons(ui: &mut Ui, open: &RequestTab, context: &EditorContext, actions: &mu
             Action::CancelSend(open.id)
         } else {
             Action::Send(open.id)
+        });
+    }
+}
+
+fn quick_curl_button(ui: &mut Ui, open: &RequestTab, actions: &mut Vec<Action>) {
+    let button = ui.button(QUICK_CURL_LABEL).on_hover_text(QUICK_CURL_HINT);
+    if button.clicked() {
+        actions.push(Action::CopyAsCurl {
+            tab: open.id,
+            include_secrets: ui.input(|input| input.modifiers.alt),
         });
     }
 }
@@ -182,6 +203,8 @@ fn start_label(open: &RequestTab) -> &'static str {
 fn stop_label(open: &RequestTab) -> &'static str {
     if open.is_connected() {
         DISCONNECT_LABEL
+    } else if open.exchange.is_streaming() {
+        STOP_LABEL
     } else {
         CANCEL_LABEL
     }
@@ -202,11 +225,13 @@ fn copy_menu(ui: &mut Ui, open: &RequestTab, code_panel_open: bool, actions: &mu
         ui.close();
     }
     ui.separator();
-    if ui.button(COPY_CURL_SECRETS_LABEL).clicked() {
-        actions.push(Action::CopyAsCurl {
-            tab: open.id,
-            include_secrets: true,
-        });
-        ui.close();
+    for (label, include_secrets) in [(COPY_CURL_LABEL, false), (COPY_CURL_SECRETS_LABEL, true)] {
+        if ui.button(label).clicked() {
+            actions.push(Action::CopyAsCurl {
+                tab: open.id,
+                include_secrets,
+            });
+            ui.close();
+        }
     }
 }

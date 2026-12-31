@@ -6,7 +6,7 @@ use crate::collection::{Collection, Request, Url};
 use crate::environment::Environment;
 use crate::history::HistoryEntry;
 use crate::identity::random_uuid;
-use crate::workspace::{AppSettings, Session, SessionTab, Workspace};
+use crate::workspace::{AppSettings, PaneArrangement, Session, SessionTab, Workspace};
 
 mod documents;
 mod folder_safety;
@@ -61,7 +61,12 @@ fn everything_written_is_read_back() {
         active_tab: Some(0),
         active_environment: Some(environment_id.clone()),
         collection_order: vec![collection_id.clone()],
+        ..Session::default()
     };
+    let layout = &mut workspace.session.layout;
+    layout.remember_window([1000.0, 700.0], false);
+    layout.remember_sidebar_width(300.0);
+    layout.remember_request_share(PaneArrangement::SideBySide, 0.4);
     let request = Request::new("GET", Url::Raw("https://example.com/ping".to_string()));
     workspace
         .history

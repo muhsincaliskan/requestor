@@ -179,7 +179,7 @@ fn refused_connections_fail_to_connect() {
     let (_commands, _events, done) = open(request(format!("ws://{address}/"), Vec::new()));
     let error = done.recv_timeout(WAIT).unwrap().unwrap_err();
     assert!(
-        matches!(error, TransportError::ConnectionFailed(_)),
+        matches!(error, TransportError::ConnectionRefused(_)),
         "{error}"
     );
 }

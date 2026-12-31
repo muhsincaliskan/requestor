@@ -1,6 +1,7 @@
 use super::{edit_url, open, response, state_with_request, LATER};
 use requestor_core::collection::Variable;
 
+use crate::failure::SendFailure;
 use crate::state::{Action, AppState, Effect, TabId};
 
 const HISTORY_FILE: &str = "history.json";
@@ -17,7 +18,9 @@ fn start_send(state: &mut AppState, tab: TabId) -> u64 {
 }
 
 fn finish(state: &mut AppState, tab: TabId, job: u64, result: Result<&[u8], &str>) {
-    let result = result.map(response).map_err(|reason| reason.to_string());
+    let result = result
+        .map(response)
+        .map_err(|reason| SendFailure::new(reason, ""));
     state.apply(Action::SendFinished { tab, job, result }, 0.0);
 }
 

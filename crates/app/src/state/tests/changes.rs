@@ -1,4 +1,5 @@
 use super::{open, response, state_with_request};
+use crate::failure::SendFailure;
 use crate::response::ChangesUnavailable;
 use crate::state::{Action, AppState, Effect, Exchange, TabId};
 
@@ -54,7 +55,7 @@ fn a_failed_send_leaves_nothing_to_compare_with() {
         Action::SendFinished {
             tab,
             job,
-            result: Err("refused".to_string()),
+            result: Err(SendFailure::new("refused", "")),
         },
         0.0,
     );
@@ -92,6 +93,25 @@ fn sending_again_before_the_answer_keeps_the_response_to_compare_with() {
         0.0,
     );
     assert_eq!(added_and_removed(&mut state, tab), Some((1, 1)));
+}
+
+#[test]
+fn the_shown_response_stays_while_waiting_and_returns_after_a_cancel() {
+    let (mut state, collection_id, item_id) = state_with_request();
+    let tab = open(&mut state, &collection_id, &item_id);
+    send_and_receive(&mut state, tab, b"one");
+    let shown = |state: &mut AppState| {
+        let exchange = &mut state.tab_mut(tab).unwrap().exchange;
+        exchange
+            .shown_response_mut()
+            .map(|view| view.body_bytes().to_vec())
+    };
+    state.apply(Action::Send(tab), 0.0);
+    assert!(state.tab(tab).unwrap().is_sending());
+    assert_eq!(shown(&mut state).as_deref(), Some(b"one".as_slice()));
+    state.apply(Action::CancelSend(tab), 0.0);
+    assert!(!state.tab(tab).unwrap().is_sending());
+    assert_eq!(shown(&mut state).as_deref(), Some(b"one".as_slice()));
 }
 
 #[test]

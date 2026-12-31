@@ -1,42 +1,48 @@
 mod add_menu;
+mod branch;
 mod drag;
 mod empty;
 mod environments;
 mod examples;
+mod filter_row;
+mod follow;
 mod history;
 mod menus;
-mod reveal;
+mod nodes;
 mod sort_menu;
 mod tree;
 mod unsaved;
 
-use eframe::egui::{vec2, Align, Id, Layout, ScrollArea, TextEdit, Ui};
+use eframe::egui::{
+    vec2, Align, FontId, Frame, Layout, Margin, Panel, RichText, ScrollArea, TextStyle, Ui,
+};
 
 use crate::state::{Action, AppState};
-use crate::widgets::variable_text_edit::FIELD_MARGIN;
-use crate::widgets::{ghost_button, icon_button, Icon};
+use crate::theme::Weight;
+use crate::widgets::{icon_button, Icon};
 
 const TITLE: &str = "Collections";
 const NEW_COLLECTION_LABEL: &str = "New collection";
-const CLEAR_HINT: &str = "Clear filter";
-const FILTER_HINT: &str = "Filter requests";
-const FILTER_ID: &str = "sidebar-filter";
-const FILTER_FIELD_KEY: &str = "field";
 const SCROLL_ID: &str = "sidebar-scroll";
+const SECTIONS_ID: &str = "sidebar-sections";
+const SECTIONS_SCROLL_ID: &str = "sidebar-sections-scroll";
+const SECTIONS_SHARE: f32 = 0.45;
+const SECTIONS_MARGIN: i8 = 6;
 const SECTION_GAP: f32 = 8.0;
 const ROW_GAP: f32 = 2.0;
-const ROW_HEIGHT: f32 = 24.0;
+const ROW_HEIGHT: f32 = 26.0;
 const ROW_PADDING: (f32, f32) = (6.0, 3.0);
 
 pub fn show(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) {
     unsaved::show(ui, state, actions);
     header(ui, actions);
     let filter = if state.workspace.has_requests() {
-        filter_row(ui, state, actions)
+        filter_row::show(ui, state, actions)
     } else {
         String::new()
     };
     ui.add_space(SECTION_GAP);
+    pinned_sections(ui, state, &filter, actions);
     reserve_scroll_bar_space(ui);
     ScrollArea::vertical()
         .id_salt(SCROLL_ID)
@@ -48,10 +54,28 @@ pub fn show(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) {
             } else {
                 tree::show(ui, state, &filter, actions);
             }
-            ui.add_space(SECTION_GAP);
-            environments::show(ui, state, actions);
-            ui.add_space(SECTION_GAP);
-            history::show(ui, state, &filter, actions);
+        });
+}
+
+fn pinned_sections(ui: &mut Ui, state: &AppState, filter: &str, actions: &mut Vec<Action>) {
+    let limit = ui.available_height() * SECTIONS_SHARE;
+    Panel::bottom(SECTIONS_ID)
+        .frame(Frame::new().inner_margin(Margin {
+            top: SECTIONS_MARGIN,
+            ..Margin::ZERO
+        }))
+        .show(ui, |ui| {
+            reserve_scroll_bar_space(ui);
+            ScrollArea::vertical()
+                .id_salt(SECTIONS_SCROLL_ID)
+                .max_height(limit)
+                .min_scrolled_height(limit)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    compact_rows(ui);
+                    environments::show(ui, state, actions);
+                    history::show(ui, state, filter, actions);
+                });
         });
 }
 
@@ -62,7 +86,7 @@ fn reserve_scroll_bar_space(ui: &mut Ui) {
 
 fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
     ui.horizontal(|ui| {
-        ui.strong(TITLE);
+        ui.label(section_title(ui, TITLE));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if icon_button(ui, Icon::Add, NEW_COLLECTION_LABEL).clicked() {
                 actions.push(Action::NewCollection);
@@ -72,11 +96,9 @@ fn header(ui: &mut Ui, actions: &mut Vec<Action>) {
     });
 }
 
-fn trailing_add_button(ui: &mut Ui, hint: &str) -> bool {
-    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-        icon_button(ui, Icon::Add, hint).clicked()
-    })
-    .inner
+fn section_title(ui: &Ui, text: &str) -> RichText {
+    let size = TextStyle::Body.resolve(ui.style()).size;
+    RichText::new(text).font(FontId::new(size, Weight::SemiBold.family()))
 }
 
 fn compact_rows(ui: &mut Ui) {
@@ -84,33 +106,6 @@ fn compact_rows(ui: &mut Ui) {
     spacing.item_spacing.y = ROW_GAP;
     spacing.interact_size.y = ROW_HEIGHT;
     spacing.button_padding = vec2(ROW_PADDING.0, ROW_PADDING.1);
-}
-
-fn filter_row(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) -> String {
-    let id = Id::new(FILTER_ID);
-    let mut text: String = ui.data(|data| data.get_temp(id)).unwrap_or_default();
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if sort_menu::show(ui, &mut state.workspace.settings.interface.sidebar_order) {
-                actions.push(Action::SettingsEdited);
-            }
-            if !text.is_empty() && ghost_button(ui, Icon::Close, CLEAR_HINT).clicked() {
-                text.clear();
-                changed = true;
-            }
-            let edit = TextEdit::singleline(&mut text)
-                .id(id.with(FILTER_FIELD_KEY))
-                .hint_text(FILTER_HINT)
-                .margin(FIELD_MARGIN)
-                .desired_width(f32::INFINITY);
-            changed |= ui.add(edit).changed();
-        });
-    });
-    if changed {
-        ui.data_mut(|data| data.insert_temp(id, text.clone()));
-    }
-    text.trim().to_string()
 }
 
 #[cfg(test)]

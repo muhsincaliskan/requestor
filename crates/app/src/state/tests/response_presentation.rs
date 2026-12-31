@@ -1,4 +1,5 @@
 use super::{open, response, state_with_request};
+use crate::failure::SendFailure;
 use crate::response::{BodyLayout, ResponseView};
 use crate::state::{Action, AppState, Effect, Exchange, TabId};
 
@@ -45,7 +46,9 @@ fn finish(state: &mut AppState, tab: TabId, result: Result<&[u8], &str>) {
         Action::SendFinished {
             tab,
             job: *job,
-            result: result.map(response).map_err(str::to_string),
+            result: result
+                .map(response)
+                .map_err(|reason| SendFailure::new(reason, "")),
         },
         0.0,
     );

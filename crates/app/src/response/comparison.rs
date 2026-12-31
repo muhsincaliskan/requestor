@@ -44,9 +44,21 @@ impl ResponseView {
         self.previous.is_some() || self.changes.is_some()
     }
 
+    pub fn keep_only_for_comparison(&mut self) {
+        self.release_display();
+        if !self.is_comparable() {
+            self.body = Vec::new();
+            self.body_dropped = true;
+        }
+    }
+
+    fn is_comparable(&self) -> bool {
+        !self.body_dropped && self.format != ResponseFormat::Binary && self.is_small_enough()
+    }
+
     pub fn into_comparison_base(self) -> Option<ComparisonBase> {
-        let comparable = self.format != ResponseFormat::Binary && self.is_small_enough();
-        comparable.then(|| ComparisonBase::new(self.body, self.format))
+        self.is_comparable()
+            .then(|| ComparisonBase::new(self.body, self.format))
     }
 
     pub fn changes(&mut self) -> Result<&LineDiff, ChangesUnavailable> {

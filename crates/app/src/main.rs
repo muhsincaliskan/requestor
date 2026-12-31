@@ -3,6 +3,8 @@
 mod app;
 mod app_menu;
 mod browser;
+mod failure;
+mod file_name;
 mod file_picker;
 mod gallery;
 mod keychain;
@@ -22,13 +24,11 @@ use std::sync::Arc;
 use app::RequestorApp;
 use eframe::egui::ViewportBuilder;
 use keychain::KeychainVaultStore;
-use requestor_core::workspace::{DataFolder, WorkspaceStore};
+use requestor_core::workspace::{DataFolder, WindowLayout, WorkspaceStore};
 
 const APP_NAME: &str = "Requestor";
 const FALLBACK_STORE_DIRECTORY: &str = ".requestor";
 const SEND_ON_START_FLAG: &str = "--send-active-tab";
-const INITIAL_WINDOW_SIZE: [f32; 2] = [1280.0, 800.0];
-const MIN_WINDOW_SIZE: [f32; 2] = [720.0, 480.0];
 #[cfg(not(target_os = "macos"))]
 const WINDOW_ICON_RGBA: &[u8] = include_bytes!("../../../assets/icon/window-64.rgba");
 #[cfg(not(target_os = "macos"))]
@@ -52,22 +52,25 @@ fn main() -> eframe::Result {
         |folder| folder.home().to_path_buf(),
     );
     let keychain = KeychainVaultStore::for_workspace(&keychain_root);
-    let store = store.with_vault(Arc::new(keychain));
+    let mut store = store.with_vault(Arc::new(keychain));
+    let loaded = store.load();
+    let layout = &loaded.workspace.session.layout;
     let send_on_start = std::env::args().any(|argument| argument == SEND_ON_START_FLAG);
     eframe::run_native(
         APP_NAME,
         eframe::NativeOptions {
             viewport: with_window_icon(
                 ViewportBuilder::default()
-                    .with_inner_size(INITIAL_WINDOW_SIZE)
-                    .with_min_inner_size(MIN_WINDOW_SIZE),
+                    .with_inner_size(layout.window_size())
+                    .with_maximized(layout.is_maximized())
+                    .with_min_inner_size(WindowLayout::MIN_WINDOW_SIZE),
             ),
             ..eframe::NativeOptions::default()
         },
         Box::new(move |creation_context| {
             theme::install_fonts(&creation_context.egui_ctx);
             Ok(Box::new(
-                RequestorApp::new(store, data_folder.map(|folder| (folder, settled)))
+                RequestorApp::new(loaded, store, data_folder.map(|folder| (folder, settled)))
                     .sending_active_tab_on_start(send_on_start),
             ))
         }),

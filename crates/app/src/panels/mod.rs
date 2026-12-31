@@ -1,4 +1,5 @@
 mod code_panel;
+mod layout;
 mod overlays;
 mod request_editor;
 mod response_viewer;
@@ -14,9 +15,10 @@ use eframe::egui::{
     Align2, CentralPanel, Color32, FontId, Frame, Id, LayerId, Margin, Order, Panel, TextStyle, Ui,
 };
 
-use requestor_core::workspace::InterfaceSettings;
+use requestor_core::workspace::{InterfaceSettings, PaneArrangement, WindowLayout};
 
 use crate::state::{Action, AppState};
+use layout::RequestSplit;
 
 pub use overlays::reveal_about;
 
@@ -24,13 +26,8 @@ const TOOLBAR_ID: &str = "toolbar";
 const STATUS_BAR_ID: &str = "status-bar";
 const SIDEBAR_ID: &str = "sidebar";
 const TAB_STRIP_ID: &str = "tab-strip";
-const REQUEST_BESIDE_ID: &str = "request-beside-response";
-const REQUEST_ABOVE_ID: &str = "request-above-response";
 const CODE_PANEL_ID: &str = "code-panel";
 const CODE_PANEL_WIDTH: f32 = 380.0;
-const SIDEBAR_WIDTH: f32 = 260.0;
-const SIDEBAR_MIN_WIDTH: f32 = 180.0;
-const REQUEST_SHARE: f32 = 0.5;
 const CONTENT_MARGIN: i8 = 14;
 const DROP_HINT: &str = "Drop to import";
 const DROP_LAYER_ID: &str = "drop-hint";
@@ -48,7 +45,16 @@ pub fn show(ui: &mut Ui, state: &mut AppState, now: f64, actions: &mut Vec<Actio
         .show(ui, |ui| status_bar::show(ui, state, now, actions));
     let interface = state.interface().clone();
     if interface.show_sidebar && interface.show_workbench {
-        sidebar_panel(ui, &interface).show(ui, |ui| sidebar::show(ui, state, actions));
+        let shown = sidebar_panel(ui, &interface, &state.workspace.session.layout)
+            .show(ui, |ui| sidebar::show(ui, state, actions));
+        let layout = &mut state.workspace.session.layout;
+        layout::remember_sidebar(
+            ui,
+            Id::new(SIDEBAR_ID),
+            layout,
+            shown.response.rect,
+            actions,
+        );
     }
     CentralPanel::default()
         .frame(content_frame(ui))
@@ -105,7 +111,7 @@ fn content_frame(ui: &Ui) -> Frame {
     Frame::central_panel(ui.style()).inner_margin(Margin::same(CONTENT_MARGIN))
 }
 
-fn sidebar_panel(ui: &Ui, interface: &InterfaceSettings) -> Panel {
+fn sidebar_panel(ui: &Ui, interface: &InterfaceSettings, layout: &WindowLayout) -> Panel {
     let panel = if interface.sidebars_swapped {
         Panel::right(SIDEBAR_ID)
     } else {
@@ -114,8 +120,9 @@ fn sidebar_panel(ui: &Ui, interface: &InterfaceSettings) -> Panel {
     panel
         .frame(content_frame(ui))
         .resizable(true)
-        .default_size(SIDEBAR_WIDTH)
-        .min_size(SIDEBAR_MIN_WIDTH)
+        .default_size(layout.sidebar_width())
+        .min_size(WindowLayout::MIN_SIDEBAR_WIDTH)
+        .max_size(WindowLayout::MAX_SIDEBAR_WIDTH)
 }
 
 fn workbench(
@@ -138,15 +145,17 @@ fn workbench(
             .default_size(CODE_PANEL_WIDTH)
             .show(ui, |ui| code_panel::show(ui, panel, actions));
     }
-    let request_panel = if interface.two_pane_view {
-        Panel::left(REQUEST_BESIDE_ID).default_size(ui.available_width() * REQUEST_SHARE)
-    } else {
-        Panel::top(REQUEST_ABOVE_ID).default_size(ui.available_height() * REQUEST_SHARE)
-    };
-    request_panel
+    let split = RequestSplit::new(
+        PaneArrangement::of(interface.two_pane_view),
+        &state.workspace.session.layout,
+        ui,
+    );
+    let shown = split
+        .panel(ui)
         .frame(content_frame(ui))
-        .resizable(true)
         .show(ui, |ui| request_editor::show(ui, state, tab, actions));
+    let layout = &mut state.workspace.session.layout;
+    split.remember(ui, layout, shown.response.rect, actions);
     CentralPanel::default()
         .frame(content_frame(ui))
         .show(ui, |ui| response_viewer::show(ui, state, tab, actions));

@@ -113,9 +113,9 @@ fn open_stream(uri: &Uri, timeout: Option<Duration>) -> Result<TcpStream, Transp
     let port = uri.port_u16().unwrap_or(default_port(uri));
     let addresses: Vec<SocketAddr> = (host, port)
         .to_socket_addrs()
-        .map_err(|error| TransportError::ConnectionFailed(error.to_string()))?
+        .map_err(|error| TransportError::HostNotFound(error.to_string()))?
         .collect();
-    let mut last_error = TransportError::ConnectionFailed(NO_ADDRESS.to_string());
+    let mut last_error = TransportError::HostNotFound(NO_ADDRESS.to_string());
     for address in addresses {
         let attempt = match timeout {
             Some(timeout) => TcpStream::connect_timeout(&address, timeout),

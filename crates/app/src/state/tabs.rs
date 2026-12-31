@@ -147,7 +147,7 @@ impl AppState {
         self.open_tab(copy);
     }
 
-    fn tab_edited(&mut self, id: TabId) {
+    pub(super) fn tab_edited(&mut self, id: TabId) {
         let now = self.now;
         if let Some(tab) = self.tab_mut(id) {
             tab.mark_edited(now);

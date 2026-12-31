@@ -3,13 +3,15 @@ use requestor_core::response::HttpResponse;
 use requestor_core::transport::SocketEvent;
 use requestor_core::websocket::SocketLog;
 
+use crate::failure::SendFailure;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SocketPhase {
     Connecting,
     Open,
     Closing,
     Closed(Option<String>),
-    Failed(String),
+    Failed(SendFailure),
 }
 
 pub struct SocketSession {
@@ -81,7 +83,7 @@ impl SocketSession {
         None
     }
 
-    pub fn end(&mut self, result: Result<(), String>) -> Option<HistoryEntry> {
+    pub fn end(&mut self, result: Result<(), SendFailure>) -> Option<HistoryEntry> {
         if self.is_live() {
             self.phase = match result {
                 Ok(()) => SocketPhase::Closed(None),

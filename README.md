@@ -7,6 +7,8 @@
   Postman-compatible collections in a fraction of the memory, with no account.
 </p>
 
+<p align="center"><a href="https://requestor.layernaut.com/">Website</a></p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="macOS, Linux and Windows">
@@ -55,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scrip
 
 It puts Requestor in Applications and opens without the "could not verify" warning, because files `curl` downloads are not marked as coming from the internet.
 
-Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or a `.zip` for Windows (the app is `Requestor.exe`, the command-line binary is in `cli\requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
+Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or a `.zip` for Windows (the app is `requestor-app.exe`, the command-line binary is `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
 
 On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose file does nothing, but you can still drop files onto the window or paste text and addresses into Import.
 
@@ -79,7 +81,7 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 
 - Collections and environments stay compatible with Postman v2.1 JSON. Fields Requestor does not know are kept on export.
 - Export a collection as Postman JSON or as one `.http` file with every request, for VS Code REST Client and JetBrains. In the `.http` file, `{{variables}}` stay as placeholders and collection variables are written as `@name = value` lines; secret ones are left out.
-- Examples: open a saved request and its examples are listed under it in the sidebar, including the ones in imported Postman collections. Click one to open its request and response in a new tab. **Save as example** next to the response status keeps the current request and response with the saved request, in Postman's format.
+- Examples: open a saved request and its examples are listed under it in the sidebar, including the ones in imported Postman collections. Click one to open its request and response in a new tab. The bookmark button above the response body (**Save as example**) keeps the current request and response with the saved request, in Postman's format.
 - Import from Postman, OpenAPI 3 (JSON), WSDL 1.1, cURL and raw HTTP requests. Paste a cURL command into the URL field to fill in the whole request.
 - A WSDL becomes a collection with one ready SOAP request per operation: the address, the SOAPAction (or the SOAP 1.2 action), and a sample envelope with `?` where values go. Each SOAP port gets its own folder. Schemas and WSDLs it imports are read from next to the file. Paste a WSDL address such as `https://host/service.asmx?wsdl` into the import window to download it together with the documents it imports; pasted WSDL text cannot load them.
 - Variables:
@@ -95,8 +97,9 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 - Secret environment values and the proxy password are kept in the system keychain (macOS Keychain, Windows Credential Manager, the Secret Service on Linux), one entry per environment. The workspace files and every export leave them empty, so a command-line run that reads a workspace environment file sees them empty too. When no keychain is available, or it refuses a value, the values stay in the workspace files and Requestor says so. Secret collection and folder variables are left empty in exports.
 - Large responses scroll smoothly:
   - The body view is virtualized and syntax highlighted.
-  - It has Pretty and Raw modes for JSON and XML, and a find box.
+  - It has Pretty and Raw modes for JSON and XML, and one field to find text or filter with a JSONPath such as `$.items[*].id`.
 - Headers and cookies have one-click copy.
+- The download button next to Copy writes the response body to a file, named after the request with the right extension (`.json`, `.xml`, `.png` and so on). Text is saved as shown: laid out in Pretty, untouched in Raw, only the matches when a filter is on. Saved examples have it too, in their own tab and in the sidebar's right-click menu.
 - **Copy cURL** next to Save copies the request as a cURL command with secrets as `<redacted>`; Option-click (Alt-click) includes them. **Show code panel** in the **…** menu keeps the code beside the request and updates it as you edit.
 - **Generate code** (in the **…** menu next to Save) turns the request into cURL, an `.http` file, JavaScript `fetch`, Python `requests` or Java `HttpClient` code. Secret values show as `<redacted>` unless **Include secrets** is ticked. The last language you picked is remembered. Files the request refers to do not have to exist on this computer. Header values outside ASCII are sent as UTF-8 bytes in the JavaScript and Python code; Java's `HttpClient` accepts only ASCII header values and rejects or replaces the rest.
 - Send a request again and the Changes tab shows what differs from the previous response, line by line, with JSON and XML laid out first.
@@ -107,6 +110,7 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 - On start, Requestor asks GitHub once whether a newer release exists, and if so shows a link to its download page in the status bar. Turn it off with **Check for updates** in Settings.
 - On macOS the status bar also offers **Update to x.y.z**: Requestor downloads the zipped app, checks it against the release's `SHA256SUMS`, replaces itself in place and asks you to restart. On other platforms the link to the release page stays.
 - A URL typed without `http://` or `https://` is sent over HTTP, as in a browser.
+- The sidebar follows the open request: switching tabs opens its collection and scrolls to it, and closes the collection it had opened for the previous request. Collections you open yourself stay open. The buttons next to the filter show the open request again or collapse everything.
 - With autosave off, requests with unsaved edits are marked in the tree and listed in an Unsaved group at the top of the sidebar.
 - A standalone `requestor` command-line binary runs collections, sends single cURL or raw HTTP requests, and converts imports to Postman format.
 
@@ -232,6 +236,7 @@ Run `requestor --help` for every option. The exit code is 0 when every request s
 - `crates/core`: HTTP engine, collection and environment models, variable resolution, importers and exporters. No UI dependencies.
 - `crates/cli`: the `requestor` command-line binary.
 - `crates/app`: the egui desktop application.
+- `site/public`: the website, plain HTML, CSS and JavaScript without a build step. Cloudflare Pages publishes it to requestor.layernaut.com when it changes on `main`. Preview it with `python3 -m http.server -d site/public` and run its tests with `node --test site/tests/*.mjs`.
 
 ## Development
 

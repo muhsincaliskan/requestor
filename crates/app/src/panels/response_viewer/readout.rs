@@ -4,6 +4,7 @@ use std::time::Duration;
 const BYTES_PER_KILOBYTE: usize = 1024;
 const MILLIS_PER_SECOND: u128 = 1000;
 
+#[derive(Clone, Copy)]
 pub struct ByteSize(pub usize);
 
 pub struct ElapsedText(pub Duration);

@@ -1,5 +1,6 @@
-use requestor_core::collection::{Request, BEFORE_REQUEST_STOPPED};
+use requestor_core::collection::Request;
 use requestor_core::environment::Environment;
+use requestor_core::error::CoreError;
 use requestor_core::prepared::PreparedRequest;
 use requestor_core::response::HttpResponse;
 use requestor_core::settings::RequestSettings;
@@ -9,6 +10,7 @@ use super::exchange::Exchange;
 use super::scripting::with_locals;
 use super::tab::{RequestTab, TabId};
 use super::{Action, AppState, Effect, Overlay};
+use crate::failure::SendFailure;
 use crate::response::ResponseView;
 
 impl AppState {
@@ -53,19 +55,21 @@ impl AppState {
 
     pub(super) fn prepare(&self, id: TabId) -> Option<Result<PreparedRequest, String>> {
         self.prepare_with(id, &[])
+            .map(|prepared| prepared.map_err(|error| error.to_string()))
     }
 
     fn prepare_with(
         &self,
         id: TabId,
         locals: &[(String, String)],
-    ) -> Option<Result<PreparedRequest, String>> {
+    ) -> Option<Result<PreparedRequest, CoreError>> {
         let (request, scope) = self.sendable(id)?;
         let scope = with_locals(scope, locals);
-        Some(
-            PreparedRequest::from_request(&request, &scope, &self.request_settings(id))
-                .map_err(|error| error.to_string()),
-        )
+        Some(PreparedRequest::from_request(
+            &request,
+            &scope,
+            &self.request_settings(id),
+        ))
     }
 
     pub(super) fn warn_about_unresolved(&mut self, request: &PreparedRequest) {
@@ -99,22 +103,20 @@ impl AppState {
         if self.tab(id).is_some_and(RequestTab::is_connected) {
             return self.send_socket_message(id, effects);
         }
-        if let Some(tab) = self.tab_mut(id) {
-            tab.remember_body_presentation();
-        }
         let before = self.run_before_script(id);
         if let Some(failure) = &before.failure {
-            return self.fail_send(id, format!("{BEFORE_REQUEST_STOPPED}{failure}"));
+            return self.fail_send(id, SendFailure::stopped_by_script(failure.to_string()));
         }
         let Some(prepared) = self.prepare_with(id, &before.request_variables()) else {
             return;
         };
         let request = match prepared {
             Ok(request) => request,
-            Err(reason) => return self.fail_send(id, reason),
+            Err(error) => return self.fail_send(id, SendFailure::from(error)),
         };
-        self.warn_about_unresolved(&request);
+        self.remember_undefined(id, &request);
         if request.is_websocket() {
+            self.remember_body_presentation(id);
             return self.connect(id, request, effects);
         }
         self.next_job += 1;
@@ -135,10 +137,18 @@ impl AppState {
         });
     }
 
-    fn fail_send(&mut self, id: TabId, reason: String) {
+    fn remember_body_presentation(&mut self, id: TabId) {
+        if let Some(tab) = self.tab_mut(id) {
+            tab.remember_body_presentation();
+        }
+    }
+
+    fn fail_send(&mut self, id: TabId, failure: SendFailure) {
+        self.remember_body_presentation(id);
         let replaced = self.tab_mut(id).and_then(|tab| {
             tab.before_report = None;
-            tab.exchange.fail(reason)
+            tab.undefined_when_sent.clear();
+            tab.exchange.fail(failure)
         });
         self.abandoned_jobs.extend(replaced);
     }
@@ -147,7 +157,7 @@ impl AppState {
         &mut self,
         id: TabId,
         job: u64,
-        result: Result<HttpResponse, String>,
+        result: Result<HttpResponse, SendFailure>,
     ) {
         let detect_format = self.interface().response_format_detection;
         let Some(tab) = self.tab(id).filter(|tab| tab.is_waiting_for(job)) else {
@@ -158,9 +168,11 @@ impl AppState {
             .binding
             .as_ref()
             .map(|bound| bound.collection_id.clone());
+        self.remember_body_presentation(id);
         let previous = self
             .tab_mut(id)
-            .and_then(|tab| tab.exchange.take_previous());
+            .and_then(|tab| tab.exchange.take_previous())
+            .and_then(|view| view.into_comparison_base());
         let record = self.tab_mut(id).and_then(|tab| tab.exchange.take_record());
         let before = self.tab_mut(id).and_then(|tab| tab.before_report.take());
         let status = result.as_ref().ok().map(|response| response.status);
@@ -183,7 +195,7 @@ impl AppState {
                     .with_presentation(presentation);
                 Exchange::Completed(Box::new(view))
             }
-            Err(reason) => Exchange::Failed(reason),
+            Err(failure) => Exchange::Failed(failure),
         };
         if let Some(tab) = self.tab_mut(id) {
             tab.exchange = exchange;

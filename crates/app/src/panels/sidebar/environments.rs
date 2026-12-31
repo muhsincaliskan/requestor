@@ -1,10 +1,10 @@
-use eframe::egui::{pos2, Id, Label, Response, RichText, Sense, Ui};
+use eframe::egui::{pos2, Id, Response, Ui};
 use requestor_core::environment::Environment;
 
-use super::tree::branch;
-use super::{menus, trailing_add_button};
+use super::branch::{self, BranchRow};
+use super::menus;
 use crate::state::{Action, AppState};
-use crate::widgets::{environment_color, list_row, row_label};
+use crate::widgets::{environment_color, list_row, row_button, row_label, Icon};
 
 const SECTION_ID: &str = "sidebar-environments";
 const TITLE: &str = "Environments";
@@ -17,14 +17,22 @@ const DOT_INSET: f32 = 10.0;
 
 pub(super) fn show(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) {
     let mut add_clicked = false;
-    branch(
+    let mut row = BranchRow::section(TITLE);
+    if let Some(environment) = state.workspace.active_environment() {
+        let dot = environment
+            .color()
+            .map(|color| environment_color(ui, color));
+        row = row.detail(dot, &environment.name);
+    }
+    branch::show_with_button(
         ui,
         Id::new(SECTION_ID),
         false,
-        |ui| {
-            let response = ui.add(Label::new(RichText::new(TITLE).strong()).sense(Sense::click()));
-            add_clicked = trailing_add_button(ui, NEW_ENVIRONMENT_LABEL);
-            response
+        row,
+        |ui, hovered| {
+            let button = row_button(ui, Icon::Add, NEW_ENVIRONMENT_LABEL, hovered);
+            add_clicked = button.clicked();
+            Some(button)
         },
         |ui| rows(ui, state, actions),
     );

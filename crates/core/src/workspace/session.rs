@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 use crate::collection::Request;
 use crate::script::Script;
 use crate::settings::RequestOverrides;
+use crate::workspace::WindowLayout;
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -39,6 +40,11 @@ pub struct Session {
     pub active_environment: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub collection_order: Vec<String>,
+    #[serde(
+        deserialize_with = "WindowLayout::or_default",
+        skip_serializing_if = "WindowLayout::is_default"
+    )]
+    pub layout: WindowLayout,
 }
 
 impl SessionTab {

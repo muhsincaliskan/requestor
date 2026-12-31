@@ -82,6 +82,9 @@ impl AppState {
         let item = Item::for_request(UNTITLED_REQUEST.to_string(), request);
         if let Some(item_id) = self.add_item(collection_id, parent_id, item) {
             self.open_item(collection_id, &item_id);
+            if let Some(tab) = self.active_mut() {
+                tab.focuses_url = true;
+            }
         }
     }
 

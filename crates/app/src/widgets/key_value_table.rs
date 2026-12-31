@@ -1,21 +1,19 @@
-use eframe::egui::{Checkbox, Id, Label, RichText, Ui};
+mod cells;
+#[cfg(test)]
+mod tests;
+
+use eframe::egui::{Checkbox, Id, Ui};
 use requestor_core::draft::KeyValueRow;
 
-use super::variable_text_edit::{VariableHints, VariableTextEdit};
+use super::variable_text_edit::VariableHints;
 use super::{ghost_button, Icon};
+use cells::{description_cell, key_cell, value_cell};
 
-const KEY_HINT: &str = "Key";
-const VALUE_HINT: &str = "Value";
-const FILE_HINT: &str = "File path";
-const DESCRIPTION_HINT: &str = "Description";
 const DELETE_HINT: &str = "Delete row";
-const TEXT_KIND_LABEL: &str = "Text";
-const FILE_KIND_LABEL: &str = "File";
 const GRID_SALT: &str = "grid";
 const PENDING_SALT: &str = "pending";
 const CHECKBOX_COLUMN_WIDTH: f32 = 22.0;
 const DELETE_COLUMN_WIDTH: f32 = 26.0;
-const KIND_BUTTON_WIDTH: f32 = 44.0;
 const COLUMN_SPACING: f32 = 6.0;
 const COLUMN_COUNT: usize = 5;
 const MIN_TEXT_WIDTH: f32 = 90.0;
@@ -29,7 +27,7 @@ pub struct KeyValueTable<'a> {
     id: Id,
     keys_editable: bool,
     rows_addable: bool,
-    files_allowed: bool,
+    chosen_file: Option<&'a mut Option<usize>>,
 }
 
 struct ColumnWidths {
@@ -65,7 +63,7 @@ impl<'a> KeyValueTable<'a> {
             id: Id::new(id_salt),
             keys_editable: true,
             rows_addable: true,
-            files_allowed: false,
+            chosen_file: None,
         }
     }
 
@@ -75,8 +73,8 @@ impl<'a> KeyValueTable<'a> {
         self
     }
 
-    pub fn with_files(mut self) -> Self {
-        self.files_allowed = true;
+    pub fn with_files(mut self, chosen_file: &'a mut Option<usize>) -> Self {
+        self.chosen_file = Some(chosen_file);
         self
     }
 
@@ -143,93 +141,27 @@ impl<'a> KeyValueTable<'a> {
     ) -> RowOutcome {
         let is_pending = pending.is_some();
         let hints = self.hints;
-        let (keys_editable, files_allowed, id) = (self.keys_editable, self.files_allowed, self.id);
+        let (keys_editable, id) = (self.keys_editable, self.id);
+        let files_allowed = self.chosen_file.is_some();
         let row = match pending {
             Some(row) => row,
             None => &mut self.rows[index],
         };
         let deletable = self.rows_addable && !is_pending;
         let mut outcome = RowOutcome::default();
+        let mut choosing = false;
         ui.horizontal(|ui| {
             outcome.changed |= ui.add(Checkbox::without_text(&mut row.enabled)).changed();
             outcome.changed |= key_cell(ui, row, widths.key, keys_editable, hints, id.with(index));
-            outcome.changed |=
-                value_cell(ui, row, widths.value, files_allowed, hints, id.with(index));
+            let value = value_cell(ui, row, widths.value, files_allowed, hints, id.with(index));
+            outcome.changed |= value.changed;
+            choosing = value.chooses_file;
             outcome.changed |= description_cell(ui, row, widths.description, id.with(index));
             outcome.delete = deletable && ghost_button(ui, Icon::Close, DELETE_HINT).clicked();
         });
+        if let Some(chosen) = self.chosen_file.as_deref_mut().filter(|_| choosing) {
+            *chosen = Some(index);
+        }
         outcome
     }
-}
-
-fn key_cell(
-    ui: &mut Ui,
-    row: &mut KeyValueRow,
-    width: f32,
-    editable: bool,
-    hints: &VariableHints,
-    id: Id,
-) -> bool {
-    if !editable {
-        let size = [width, ui.spacing().interact_size.y];
-        ui.add_sized(
-            size,
-            Label::new(RichText::new(&row.key).monospace()).truncate(),
-        );
-        return false;
-    }
-    VariableTextEdit::new(&mut row.key, hints)
-        .hint_text(KEY_HINT)
-        .desired_width(width)
-        .id(id.with(KEY_HINT))
-        .show(ui)
-        .changed()
-}
-
-fn value_cell(
-    ui: &mut Ui,
-    row: &mut KeyValueRow,
-    width: f32,
-    files_allowed: bool,
-    hints: &VariableHints,
-    id: Id,
-) -> bool {
-    let mut changed = false;
-    let mut edit_width = width;
-    ui.horizontal(|ui| {
-        if files_allowed {
-            edit_width -= KIND_BUTTON_WIDTH;
-            changed |= kind_toggle(ui, row);
-        }
-        let hint = if row.is_file { FILE_HINT } else { VALUE_HINT };
-        changed |= VariableTextEdit::new(&mut row.value, hints)
-            .hint_text(hint)
-            .desired_width(edit_width)
-            .id(id.with(VALUE_HINT))
-            .show(ui)
-            .changed();
-    });
-    changed
-}
-
-fn kind_toggle(ui: &mut Ui, row: &mut KeyValueRow) -> bool {
-    let label = if row.is_file {
-        FILE_KIND_LABEL
-    } else {
-        TEXT_KIND_LABEL
-    };
-    let clicked = ui.small_button(label).clicked();
-    if clicked {
-        row.is_file = !row.is_file;
-    }
-    clicked
-}
-
-fn description_cell(ui: &mut Ui, row: &mut KeyValueRow, width: f32, id: Id) -> bool {
-    VariableTextEdit::plain(&mut row.description)
-        .hint_text(DESCRIPTION_HINT)
-        .desired_width(width)
-        .id(id.with(DESCRIPTION_HINT))
-        .show(ui)
-        .changed()
 }

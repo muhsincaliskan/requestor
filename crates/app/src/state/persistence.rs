@@ -139,6 +139,7 @@ impl AppState {
             active_tab: self.active_tab.and_then(|id| self.position_of(id)),
             active_environment: self.workspace.session.active_environment.clone(),
             collection_order: self.workspace.collection_order(),
+            layout: self.workspace.session.layout.clone(),
         }
     }
 }

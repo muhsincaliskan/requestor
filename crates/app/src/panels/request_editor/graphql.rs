@@ -3,8 +3,9 @@ use eframe::egui::{
 };
 use requestor_core::draft::BodyDraft;
 use requestor_core::graphql::{FieldFilter, GraphQlSchema, OperationKind, SchemaField};
+use requestor_core::response::ResponseFormat;
 
-use super::body::scrolling_editor;
+use super::code_editor::{CodeEditor, Room};
 use super::explorer_row::ExplorerRow;
 use crate::state::{Action, SchemaLookup, SchemaView, TabId};
 use crate::widgets::variable_text_edit::VariableHints;
@@ -26,8 +27,7 @@ const NO_MATCH_TEXT: &str = "No field matches the filter.";
 const USE_HINT: &str = "Click to replace the query with it. Filled variable values are kept.";
 const TYPES_SUFFIX: &str = "types";
 const SEPARATOR: &str = " · ";
-const QUERY_ROWS: usize = 10;
-const VARIABLES_ROWS: usize = 5;
+const QUERY_SHARE: f32 = 0.65;
 const EXPLORER_COLUMNS: usize = 2;
 const EXPLORER_MAX_HEIGHT: f32 = 260.0;
 
@@ -37,32 +37,40 @@ pub(super) fn show(
     schema: &mut SchemaView,
     tab: TabId,
     hints: &VariableHints,
+    room: &Room,
     actions: &mut Vec<Action>,
 ) -> bool {
     schema_bar(ui, schema, tab, actions);
     let SchemaView { lookup, filter } = schema;
     let SchemaLookup::Ready(schema) = lookup else {
-        return editors(ui, body, hints);
+        return editors(ui, body, hints, room);
     };
     let mut changed = false;
     ui.columns(EXPLORER_COLUMNS, |columns| {
-        changed |= editors(&mut columns[0], body, hints);
+        changed |= editors(&mut columns[0], body, hints, room);
         changed |= explorer(&mut columns[1], body, schema, filter);
     });
     changed
 }
 
-fn editors(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints) -> bool {
+fn editors(ui: &mut Ui, body: &mut BodyDraft, hints: &VariableHints, room: &Room) -> bool {
     ui.strong(QUERY_TITLE);
-    let query = scrolling_editor(ui, &mut body.graphql_query, hints, QUERY_SALT, QUERY_ROWS);
+    let query = CodeEditor::new(
+        &mut body.graphql_query,
+        hints,
+        QUERY_SALT,
+        room.left(ui) * QUERY_SHARE,
+    )
+    .show(ui);
     ui.strong(VARIABLES_TITLE);
-    let variables = scrolling_editor(
-        ui,
+    let variables = CodeEditor::new(
         &mut body.graphql_variables,
         hints,
         VARIABLES_SALT,
-        VARIABLES_ROWS,
-    );
+        room.left(ui),
+    )
+    .format(ResponseFormat::Json)
+    .show(ui);
     query | variables
 }
 

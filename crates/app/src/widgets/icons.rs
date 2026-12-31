@@ -1,3 +1,6 @@
+mod page;
+mod tree;
+
 use std::f32::consts::PI;
 
 use eframe::egui::{pos2, vec2, Painter, Pos2, Rect, Shape, Stroke, Vec2};
@@ -28,15 +31,23 @@ pub enum Icon {
     Up,
     Down,
     Import,
+    Save,
     Sort,
     More,
     Expand,
     Eye,
     EyeOff,
+    Collection,
+    Folder,
+    Locate,
+    CollapseAll,
+    Search,
+    Copy,
+    Bookmark,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 12] = [
+    pub const ALL: [Icon; 20] = [
         Icon::Add,
         Icon::Close,
         Icon::Previous,
@@ -44,11 +55,19 @@ impl Icon {
         Icon::Up,
         Icon::Down,
         Icon::Import,
+        Icon::Save,
         Icon::Sort,
         Icon::More,
         Icon::Expand,
         Icon::Eye,
         Icon::EyeOff,
+        Icon::Collection,
+        Icon::Folder,
+        Icon::Locate,
+        Icon::CollapseAll,
+        Icon::Search,
+        Icon::Copy,
+        Icon::Bookmark,
     ];
 
     pub fn paint(self, painter: &Painter, center: Pos2, stroke: Stroke) {
@@ -70,12 +89,24 @@ impl Icon {
                 stroke,
             ),
             Icon::Import => import(painter, center, stroke),
+            Icon::Save => page::save(painter, center, stroke),
             Icon::Sort => sort(painter, center, stroke),
             Icon::More => dots(painter, center, stroke),
             Icon::Expand => chevron(painter, center, stroke),
             Icon::Eye => eye(painter, center, stroke, false),
             Icon::EyeOff => eye(painter, center, stroke, true),
+            Icon::Collection => tree::collection(painter, center, stroke),
+            Icon::Folder => tree::folder(painter, center, stroke),
+            Icon::Locate => tree::locate(painter, center, stroke),
+            Icon::CollapseAll => tree::collapse_all(painter, center, stroke),
+            Icon::Search => tree::search(painter, center, stroke),
+            Icon::Copy => page::copy(painter, center, stroke),
+            Icon::Bookmark => page::bookmark(painter, center, stroke),
         }
+    }
+
+    pub fn paint_disclosure(painter: &Painter, center: Pos2, openness: f32, stroke: Stroke) {
+        tree::disclosure(painter, center, openness, stroke);
     }
 }
 

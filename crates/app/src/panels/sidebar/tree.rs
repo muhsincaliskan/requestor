@@ -1,17 +1,15 @@
 use std::path::Path;
 
-use eframe::egui::collapsing_header::CollapsingState;
-use eframe::egui::{Align, Button, Id, Label, Response, RichText, Sense, Ui, WidgetText};
+use eframe::egui::{Align, Id, Response, Sense, Ui};
 use requestor_core::collection::{Collection, Item};
 use requestor_core::workspace::SidebarOrder;
 
+use super::branch::{self, BranchRow};
 use super::drag::{self, DropSlot};
-use super::{add_menu, examples, menus, reveal};
+use super::{add_menu, examples, follow, menus, nodes};
 use crate::state::{Action, AppState, ItemBinding};
 use crate::widgets::{aligned_request_title, list_row, row_label, UNSAVED_MARK};
 
-pub(super) const COLLECTION_NODE_ID: &str = "sidebar-collection";
-pub(super) const FOLDER_NODE_ID: &str = "sidebar-folder";
 const NO_MATCH_TEXT: &str = "No requests match the filter.";
 const SAVED_IN_TEXT: &str = "Saved in";
 
@@ -19,20 +17,18 @@ struct TreeView<'a> {
     collection: &'a Collection,
     folder: Option<&'a Path>,
     active: Option<&'a ItemBinding>,
-    expanded: Option<&'a ItemBinding>,
+    active_path: &'a [Id],
     awaiting_save: &'a [&'a ItemBinding],
     filter: &'a str,
     order: SidebarOrder,
-    revealed: bool,
+    scroll_to_active: bool,
     actions: &'a mut Vec<Action>,
 }
 
 pub(super) fn show(ui: &mut Ui, state: &AppState, filter: &str, actions: &mut Vec<Action>) {
-    let active = state.active().and_then(|tab| tab.binding.as_ref());
-    let expanded = state
-        .active()
-        .and_then(|tab| tab.binding.as_ref().or(tab.source.as_ref()));
-    let revealed = reveal::active_item(ui, state);
+    let active = state.active().and_then(|tab| tab.scope());
+    let active_path = follow::active_path(state);
+    let scroll_to_active = follow::active_request(ui.ctx(), state, &active_path);
     let awaiting_save: Vec<&ItemBinding> = state
         .tabs_awaiting_save()
         .filter_map(|tab| tab.binding.as_ref())
@@ -46,11 +42,11 @@ pub(super) fn show(ui: &mut Ui, state: &AppState, filter: &str, actions: &mut Ve
                 collection,
                 folder: state.linked_folder(collection.id()),
                 active,
-                expanded,
+                active_path: &active_path,
                 awaiting_save: &awaiting_save,
                 filter,
                 order,
-                revealed,
+                scroll_to_active,
                 actions: &mut *actions,
             };
             collection_node(ui, &mut view, index);
@@ -61,59 +57,29 @@ pub(super) fn show(ui: &mut Ui, state: &AppState, filter: &str, actions: &mut Ve
     }
 }
 
-pub(super) fn branch(
-    ui: &mut Ui,
-    id: Id,
-    force_open: bool,
-    header: impl FnOnce(&mut Ui) -> Response,
-    body: impl FnOnce(&mut Ui),
-) -> Response {
-    let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
-    if force_open {
-        state.set_open(true);
-    }
-    let mut header_clicked = false;
-    let mut shown = state.show_header(ui, |ui| {
-        let response = header(ui);
-        header_clicked = response.clicked();
-        response
-    });
-    if header_clicked {
-        shown.toggle();
-    }
-    let (_, header, _) = shown.body(body);
-    header.inner
-}
-
 fn collection_node(ui: &mut Ui, view: &mut TreeView, index: usize) {
     let collection = view.collection;
     let folder = view.folder;
-    let id = Id::new((COLLECTION_NODE_ID, collection.id()));
+    let id = nodes::collection(collection);
+    let row = BranchRow::collection(&collection.info.name)
+        .count(collection.request_count())
+        .holds_active(view.active_path.contains(&id));
     let mut added = None;
-    let response = branch(
+    let mut response = branch::show_with_button(
         ui,
         id,
         !view.filter.is_empty(),
-        |ui| {
-            let (label, chosen) = add_menu::beside(ui, collection.id(), None, |ui| {
-                let name = RichText::new(&collection.info.name).strong();
-                ui.add(
-                    Label::new(name)
-                        .selectable(false)
-                        .truncate()
-                        .sense(Sense::click_and_drag()),
-                )
-            });
+        row,
+        |ui, hovered| {
+            let (button, chosen) = add_menu::show(ui, collection.id(), None, hovered);
             added = chosen;
-            match folder {
-                Some(folder) => {
-                    label.on_hover_text(format!("{SAVED_IN_TEXT} {}", folder.display()))
-                }
-                None => label,
-            }
+            Some(button)
         },
         |ui| items(ui, view, &collection.item),
     );
+    if let Some(folder) = folder {
+        response = response.on_hover_text(format!("{SAVED_IN_TEXT} {}", folder.display()));
+    }
     view.actions.extend(added);
     menus::collection(&response, collection, folder, view.actions);
     if view.order.allows_dragging() {
@@ -160,24 +126,20 @@ fn folder_node(ui: &mut Ui, view: &mut TreeView, item: &Item) {
         return;
     };
     let collection = view.collection;
-    let id = Id::new((FOLDER_NODE_ID, collection.id(), item_id));
+    let id = nodes::folder(collection, item_id);
+    let row = BranchRow::folder(item.display_name())
+        .count(item.request_count())
+        .holds_active(view.active_path.contains(&id));
     let mut added = None;
-    let response = branch(
+    let response = branch::show_with_button(
         ui,
         id,
         !view.filter.is_empty(),
-        |ui| {
-            let (button, chosen) = add_menu::beside(ui, collection.id(), Some(item_id), |ui| {
-                let name = WidgetText::from(item.display_name());
-                ui.add(
-                    Button::new(name)
-                        .frame(false)
-                        .truncate()
-                        .sense(Sense::click_and_drag()),
-                )
-            });
+        row,
+        |ui, hovered| {
+            let (button, chosen) = add_menu::show(ui, collection.id(), Some(item_id), hovered);
             added = chosen;
-            button
+            Some(button)
         },
         |ui| items(ui, view, item.children()),
     );
@@ -202,10 +164,11 @@ fn request_node(ui: &mut Ui, view: &mut TreeView, item: &Item) {
     let name = format!("{}{mark}", item.display_name());
     let title = aligned_request_title(ui, item.method_name(), &name);
     let response = ui.add(list_row(ui, selected, row_label(title)).sense(Sense::click_and_drag()));
-    if selected && view.revealed {
+    if selected && view.scroll_to_active && !is_fully_shown(ui, &response) {
         response.scroll_to_me(Some(Align::Center));
     }
     if response.clicked() {
+        follow::chosen_in_tree(ui.ctx());
         view.actions.push(Action::OpenItem {
             collection_id: collection.id().to_string(),
             item_id: item_id.to_string(),
@@ -213,10 +176,12 @@ fn request_node(ui: &mut Ui, view: &mut TreeView, item: &Item) {
     }
     drag_item(ui, view, &response, item_id, DropSlot::Beside(item_id));
     menus::item(&response, collection.id(), item, view.actions);
-    let expanded = view
-        .expanded
-        .is_some_and(|binding| binding.points_at(collection.id(), item_id));
-    if expanded {
+    if selected {
         examples::rows(ui, collection.id(), item_id, item, view.actions);
     }
+}
+
+fn is_fully_shown(ui: &Ui, row: &Response) -> bool {
+    ui.clip_rect().y_range().contains(row.rect.top())
+        && ui.clip_rect().y_range().contains(row.rect.bottom())
 }
