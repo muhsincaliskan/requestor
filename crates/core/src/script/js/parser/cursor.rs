@@ -23,6 +23,16 @@ impl Parser {
         matches!(self.peek(), Some(Token { kind: Kind::Punct(found), .. }) if *found == mark)
     }
 
+    pub(super) fn at_name(&self) -> bool {
+        matches!(
+            self.peek(),
+            Some(Token {
+                kind: Kind::Name(_),
+                ..
+            })
+        )
+    }
+
     pub(super) fn eat(&mut self, mark: &str) -> bool {
         let found = self.at(mark);
         self.position += usize::from(found);

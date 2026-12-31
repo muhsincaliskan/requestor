@@ -167,7 +167,11 @@ impl Runner<'_, '_> {
                 let operand = operand
                     .as_ref()
                     .map(|operand| self.operand(operand))
-                    .transpose()?;
+                    .transpose()?
+                    .map(|operand| match subject {
+                        Subject::Json(_) | Subject::Count(_) => operand,
+                        _ => compare::as_text_operand(operand),
+                    });
                 Ok(compare::holds(
                     *comparison,
                     observed.as_ref(),

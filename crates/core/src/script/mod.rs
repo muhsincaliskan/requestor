@@ -2,6 +2,7 @@ mod chain;
 mod complete;
 mod dynamic;
 mod js;
+mod kind;
 mod literal;
 mod parse;
 mod path;
@@ -17,6 +18,7 @@ pub use chain::{BeforeRun, HeldScript, ScriptChain, ScriptOwner, UnconvertedGuar
 pub use complete::Completion;
 pub use dynamic::Dynamic;
 pub use js::{Unconverted, UnconvertedLine};
+pub use kind::JsonKind;
 pub use parse::ScriptError;
 pub use path::JsonPath;
 pub use report::{CheckOutcome, ScriptReport, VariableWrite, Written};
@@ -45,6 +47,7 @@ pub enum Subject {
     Body,
     Header(String),
     Json(JsonPath),
+    Count(JsonPath),
     Variable(VariableRef),
 }
 
@@ -62,6 +65,12 @@ pub enum Comparison {
     NotContains,
     Above,
     Below,
+    AtLeast,
+    AtMost,
+    IsKind(JsonKind),
+    IsNotKind(JsonKind),
+    IsTruthy,
+    IsNotTruthy,
     Exists,
     NotExists,
     IsEmpty,
@@ -139,11 +148,28 @@ impl Script {
 }
 
 impl Statement {
-    fn can_stop(&self) -> bool {
+    pub(crate) fn can_stop(&self) -> bool {
         match self {
             Statement::Fail(_) | Statement::Skip => true,
             Statement::If(conditional) => conditional.can_stop(),
             _ => false,
+        }
+    }
+}
+
+impl Condition {
+    pub(crate) fn any_comparison(
+        &self,
+        test: &impl Fn(&Subject, Option<&Operand>) -> bool,
+    ) -> bool {
+        match self {
+            Condition::Compare {
+                subject, operand, ..
+            } => test(subject, operand.as_ref()),
+            Condition::Not(inner) => inner.any_comparison(test),
+            Condition::All(parts) | Condition::Any(parts) => {
+                parts.iter().any(|part| part.any_comparison(test))
+            }
         }
     }
 }
@@ -171,6 +197,10 @@ impl VariableTarget {
 }
 
 impl Subject {
+    pub fn is_variable(&self) -> bool {
+        matches!(self, Subject::Variable(_))
+    }
+
     pub fn needs_response(&self) -> bool {
         !matches!(self, Subject::Variable(_))
     }
@@ -184,6 +214,10 @@ impl Comparison {
                 | Comparison::NotExists
                 | Comparison::IsEmpty
                 | Comparison::IsNotEmpty
+                | Comparison::IsKind(_)
+                | Comparison::IsNotKind(_)
+                | Comparison::IsTruthy
+                | Comparison::IsNotTruthy
         )
     }
 }

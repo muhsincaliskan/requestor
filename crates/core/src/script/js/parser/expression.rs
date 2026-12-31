@@ -52,11 +52,15 @@ impl Parser {
     }
 
     pub(super) fn arguments(&mut self) -> Result<Vec<Expr>, Failure> {
+        self.sequence(")")
+    }
+
+    fn sequence(&mut self, closing: &str) -> Result<Vec<Expr>, Failure> {
         let mut found = Vec::new();
-        while !self.eat(")") {
+        while !self.eat(closing) {
             found.push(self.expression()?);
             if !self.eat(",") {
-                self.expect(")")?;
+                self.expect(closing)?;
                 break;
             }
         }
@@ -71,6 +75,7 @@ impl Parser {
             Kind::Text(text) => Ok(Expr::Text(text)),
             Kind::Number(number) => Ok(Expr::Number(number)),
             Kind::Punct("(") => self.parenthesis(),
+            Kind::Punct("[") => self.sequence("]").map(Expr::List),
             Kind::Name(name) => self.named(name),
             _ => Err((
                 token.line,
@@ -83,6 +88,7 @@ impl Parser {
         match name.as_str() {
             "function" => self.function(),
             "new" => self.construct(),
+            "async" if self.at("(") || self.at_name() => self.primary(),
             _ if self.eat("=>") => self.arrow_body(),
             _ => Ok(Expr::Name(name)),
         }

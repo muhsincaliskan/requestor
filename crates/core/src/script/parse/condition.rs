@@ -1,13 +1,50 @@
 use super::cursor::Cursor;
 use super::lexer::Token;
-use crate::script::{Comparison, Condition, JsonPath, Phase, Subject};
+use crate::script::{Comparison, Condition, JsonKind, JsonPath, Phase, Subject};
 
+const VARIABLES_ARE_TEXT: &str =
+    "variables are always text; check the kind of a json value instead";
 const AND: &str = "and";
 const OR: &str = "or";
 const NOT: &str = "not";
 const MILLISECONDS: &str = "ms";
 const SAVE_SEPARATOR: &str = "as";
-pub(crate) const COMPARISONS: [(&[&str], Comparison); 10] = [
+pub(crate) const COMPARISONS: [(&[&str], Comparison); 24] = [
+    (
+        &["is", "not", "a", "list"],
+        Comparison::IsNotKind(JsonKind::List),
+    ),
+    (&["is", "a", "list"], Comparison::IsKind(JsonKind::List)),
+    (
+        &["is", "not", "an", "object"],
+        Comparison::IsNotKind(JsonKind::Object),
+    ),
+    (
+        &["is", "an", "object"],
+        Comparison::IsKind(JsonKind::Object),
+    ),
+    (
+        &["is", "not", "text"],
+        Comparison::IsNotKind(JsonKind::Text),
+    ),
+    (&["is", "text"], Comparison::IsKind(JsonKind::Text)),
+    (
+        &["is", "not", "a", "number"],
+        Comparison::IsNotKind(JsonKind::Number),
+    ),
+    (&["is", "a", "number"], Comparison::IsKind(JsonKind::Number)),
+    (
+        &["is", "not", "a", "boolean"],
+        Comparison::IsNotKind(JsonKind::Boolean),
+    ),
+    (
+        &["is", "a", "boolean"],
+        Comparison::IsKind(JsonKind::Boolean),
+    ),
+    (&["is", "not", "truthy"], Comparison::IsNotTruthy),
+    (&["is", "truthy"], Comparison::IsTruthy),
+    (&["at", "least"], Comparison::AtLeast),
+    (&["at", "most"], Comparison::AtMost),
     (&["is", "not", "empty"], Comparison::IsNotEmpty),
     (&["is", "empty"], Comparison::IsEmpty),
     (&["is", "not"], Comparison::IsNot),
@@ -19,7 +56,7 @@ pub(crate) const COMPARISONS: [(&[&str], Comparison); 10] = [
     (&["not", "exists"], Comparison::NotExists),
     (&["exists"], Comparison::Exists),
 ];
-pub(crate) const SUBJECT_WORDS: [&str; 5] = ["status", "time", "body", "header", "json"];
+pub(crate) const SUBJECT_WORDS: [&str; 6] = ["status", "time", "body", "header", "json", "count"];
 
 pub(super) struct ConditionParser<'a> {
     pub(super) cursor: &'a mut Cursor,
@@ -57,6 +94,11 @@ impl ConditionParser<'_> {
             .find(|(words, _)| self.cursor.eat_words(words))
             .map(|(_, comparison)| *comparison)
             .ok_or("expected is, is not, contains, above, below, exists or is empty")?;
+        if subject.is_variable()
+            && matches!(comparison, Comparison::IsKind(_) | Comparison::IsNotKind(_))
+        {
+            return Err(VARIABLES_ARE_TEXT.to_string());
+        }
         let operand = if comparison.takes_operand() {
             let operand = self.cursor.operand()?;
             self.cursor.eat(MILLISECONDS);
@@ -97,32 +139,30 @@ fn word_subject(cursor: &mut Cursor, word: &str) -> Result<Subject, String> {
         "time" => Ok(Subject::Time),
         "body" => Ok(Subject::Body),
         "header" => cursor.name("a header name").map(Subject::Header),
-        "json" => json_subject(cursor),
+        "json" => json_path(cursor).map(Subject::Json),
+        "count" => json_path(cursor).map(Subject::Count),
         other => Err(format!(
-            "unknown value \"{other}\": use status, time, body, header, json or a {{{{variable}}}}"
+            "unknown value \"{other}\": use status, time, body, header, json, count or a {{{{variable}}}}"
         )),
     }
 }
 
-fn json_subject(cursor: &mut Cursor) -> Result<Subject, String> {
+fn json_path(cursor: &mut Cursor) -> Result<JsonPath, String> {
     let path_follows = matches!(cursor.peek(), Some(Token::Word(_)))
         && !starts_comparison(cursor)
         && !cursor.at_word(SAVE_SEPARATOR);
     if !path_follows {
-        return Ok(Subject::Json(JsonPath::default()));
+        return Ok(JsonPath::default());
     }
     let Some(Token::Word(text)) = cursor.next() else {
         unreachable!("checked above");
     };
     JsonPath::parse(&text)
-        .map(Subject::Json)
         .ok_or_else(|| format!("\"{text}\" is not a JSON path like data.items[0].id"))
 }
 
 fn starts_comparison(cursor: &Cursor) -> bool {
-    COMPARISONS
-        .iter()
-        .any(|(words, _)| cursor.at_word(words[0]))
+    COMPARISONS.iter().any(|(words, _)| cursor.at_words(words))
 }
 
 fn collapse(mut conditions: Vec<Condition>, join: fn(Vec<Condition>) -> Condition) -> Condition {
@@ -140,6 +180,7 @@ impl Subject {
             Subject::Body => "body",
             Subject::Header(_) => "header",
             Subject::Json(_) => "json",
+            Subject::Count(_) => "count",
             Subject::Variable(_) => "variable",
         }
     }

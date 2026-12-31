@@ -2,6 +2,7 @@ use serde_json::Value;
 
 use super::literal;
 
+pub(super) const LENGTH: &str = "length";
 const KEY_SEPARATOR: char = '.';
 const INDEX_OPEN: char = '[';
 const INDEX_CLOSE: char = ']';
@@ -53,6 +54,10 @@ impl JsonPath {
         Some(JsonPath { segments })
     }
 
+    pub(super) fn writable(self) -> Option<Self> {
+        (JsonPath::parse(&self.text()).as_ref() == Some(&self)).then_some(self)
+    }
+
     pub fn is_root(&self) -> bool {
         self.segments.is_empty()
     }
@@ -96,7 +101,7 @@ impl JsonPath {
         self.segments
             .iter()
             .map(|segment| match segment {
-                Segment::Key(key) if is_identifier(key) => format!(".{key}"),
+                Segment::Key(key) if is_identifier(key) && key != LENGTH => format!(".{key}"),
                 Segment::Key(key) => format!("[{}]", literal::quote(key)),
                 Segment::Index(index) => format!("[{index}]"),
             })
