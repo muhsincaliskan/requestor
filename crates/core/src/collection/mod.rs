@@ -7,6 +7,7 @@ mod example;
 mod identity;
 mod info;
 mod item;
+mod pacing;
 mod param;
 mod path_variables;
 mod request;
@@ -26,16 +27,15 @@ pub use event::{Event, Script};
 pub use example::{Example, ExampleSummary};
 pub use info::{Info, POSTMAN_COLLECTION_SCHEMA_V21};
 pub use item::Item;
+pub use pacing::{RunPacing, MAX_DELAY_MS, MAX_ITERATIONS};
 pub use param::Param;
 pub(crate) use param::{FILE_KIND, STRING_KIND, TEXT_KIND};
 pub use path_variables::path_variable_names;
 pub use request::{Request, RequestSpec};
 pub use run::RunnableRequest;
-pub use runner::{
-    RunPacing, RunSession, RunStepOutcome, RunStepResult, MAX_DELAY_MS, MAX_ITERATIONS,
-};
+pub use runner::{RunSession, RunStepOutcome, RunStepResult};
 pub use shared_headers::InheritedHeader;
-pub use step::{PreparedStep, StepFailure, BEFORE_REQUEST_STOPPED};
+pub use step::{PreparedStep, StepFailure};
 pub use url::{Url, UrlParts, SCHEME_SEPARATOR};
 pub use variable::Variable;
 

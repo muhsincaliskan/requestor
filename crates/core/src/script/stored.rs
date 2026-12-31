@@ -7,6 +7,7 @@ use crate::text::StringOrList;
 const PRE_REQUEST_LISTEN: &str = "prerequest";
 const TEST_LISTEN: &str = "test";
 const SCRIPT_KIND: &str = "text/javascript";
+const STOPPING_WORDS: [&str; 3] = ["skipRequest", "throw", "expect"];
 const TURNED_OFF: &str = "this script is turned off in Postman";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -15,6 +16,7 @@ pub enum StoredScript {
     Unconverted {
         javascript: Vec<String>,
         problems: Unconverted,
+        turned_off: bool,
     },
 }
 
@@ -48,12 +50,26 @@ impl RequestScripts {
     }
 }
 
+impl RequestScripts {
+    pub fn of_phase(&self, phase: Phase) -> &StoredScript {
+        match phase {
+            Phase::BeforeRequest => &self.before,
+            Phase::AfterResponse => &self.after,
+        }
+    }
+}
+
 impl StoredScript {
     pub fn of_events(events: Option<&Vec<Event>>, phase: Phase) -> Self {
-        let Some(event) = events
-            .into_iter()
-            .flatten()
-            .find(|event| event.listen == phase.listen())
+        let of_phase = || {
+            events
+                .into_iter()
+                .flatten()
+                .filter(|event| event.listen == phase.listen())
+        };
+        let Some(event) = of_phase()
+            .find(|event| event.is_enabled())
+            .or_else(|| of_phase().next())
         else {
             return StoredScript::default();
         };
@@ -69,11 +85,12 @@ impl StoredScript {
         if !event.is_enabled() {
             return StoredScript::turned_off(javascript);
         }
-        match Script::from_javascript(&javascript) {
+        match Script::from_javascript(&javascript, phase) {
             Ok(script) => StoredScript::Converted(script),
             Err(problems) => StoredScript::Unconverted {
                 javascript,
                 problems,
+                turned_off: false,
             },
         }
     }
@@ -88,6 +105,7 @@ impl StoredScript {
                     reason: TURNED_OFF.to_string(),
                 }],
             },
+            turned_off: true,
         }
     }
 
@@ -96,6 +114,35 @@ impl StoredScript {
             StoredScript::Converted(script) if !script.is_empty() => Some(script),
             _ => None,
         }
+    }
+
+    pub fn problems(&self) -> Option<&Unconverted> {
+        match self {
+            StoredScript::Converted(_) => None,
+            StoredScript::Unconverted { problems, .. } => Some(problems),
+        }
+    }
+
+    pub fn may_stop_request(&self) -> bool {
+        match self {
+            StoredScript::Converted(script) => script.can_stop(),
+            StoredScript::Unconverted {
+                javascript,
+                turned_off: false,
+                ..
+            } => javascript.iter().any(|line| can_stop(line)),
+            _ => false,
+        }
+    }
+
+    pub fn is_left_out(&self) -> bool {
+        matches!(
+            self,
+            StoredScript::Unconverted {
+                turned_off: false,
+                ..
+            }
+        )
     }
 
     pub fn javascript(&self) -> Vec<String> {
@@ -126,6 +173,11 @@ impl Script {
             *events = None;
         }
     }
+}
+
+fn can_stop(line: &str) -> bool {
+    line.split(|character: char| !character.is_alphanumeric())
+        .any(|word| STOPPING_WORDS.contains(&word))
 }
 
 fn empty_script() -> EventScript {

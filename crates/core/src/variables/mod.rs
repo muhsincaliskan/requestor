@@ -11,7 +11,9 @@ use std::fmt;
 
 use crate::collection::Variable;
 use crate::environment::Environment;
+use crate::script::VariableTarget;
 use expansion::{sorted_unique, Expansion};
+use layer::LayerOrigin;
 
 pub use expansion::placeholder_names;
 pub(crate) use expansion::OPEN_MARK;
@@ -55,18 +57,13 @@ impl VariableScope {
         environment: Option<&Environment>,
         overrides: &[(String, String)],
     ) -> Self {
-        let override_layer = overrides
-            .iter()
-            .fold(VariableLayer::default(), |layer, pair| {
-                layer.with(pair.0.as_str(), pair.1.as_str())
-            });
         let mut scope = VariableScope::new()
             .with_layer(VariableLayer::from_variables(collection))
             .with_layer(VariableLayer::from_variables(folder));
         if let Some(environment) = environment {
             scope = scope.with_layer(VariableLayer::from_environment(environment));
         }
-        scope.with_layer(override_layer)
+        scope.with_layer(VariableLayer::from_pairs(overrides).of_origin(LayerOrigin::Override))
     }
 
     pub fn secret_values(&self) -> Vec<String> {
@@ -98,12 +95,34 @@ impl VariableScope {
         self
     }
 
+    pub fn with_request_variables(self, variables: &[(String, String)]) -> Self {
+        if variables.is_empty() {
+            return self;
+        }
+        self.with_layer(VariableLayer::from_pairs(variables))
+    }
+
     pub fn lookup(&self, key: &str) -> Option<&str> {
         self.layers
             .iter()
             .rev()
             .find_map(|layer| layer.values.get(key))
             .map(String::as_str)
+    }
+
+    pub fn lookup_within(&self, target: VariableTarget, key: &str) -> Option<&str> {
+        self.layers
+            .iter()
+            .rev()
+            .filter(|layer| layer.answers_for(target))
+            .find_map(|layer| layer.values.get(key))
+            .map(String::as_str)
+    }
+
+    pub fn has_environment(&self) -> bool {
+        self.layers
+            .iter()
+            .any(|layer| layer.origin == LayerOrigin::Environment)
     }
 
     pub fn resolve(&self, text: &str) -> Resolved {

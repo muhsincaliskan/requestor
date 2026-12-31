@@ -25,6 +25,7 @@ fn outcome(name: &str) -> RunStepOutcome {
             checks_passed: 0,
             checks_total: 0,
             error: None,
+            skipped: false,
         },
         report: ScriptReport::default(),
     }

@@ -1,9 +1,10 @@
+use std::collections::HashSet;
 use std::io::Write;
 
 use requestor_core::collection::{RunSession, RunnableRequest};
 use requestor_core::environment::Environment;
 use requestor_core::prepared::PreparedRequest;
-use requestor_core::script::StoredScript;
+use requestor_core::script::{Phase, ScriptOwner, Unconverted};
 use requestor_core::transport::{HttpTransport, ReqwestTransport};
 
 use crate::args::RunOptions;
@@ -24,7 +25,9 @@ pub fn execute(options: &RunOptions, out: &mut impl Write) -> Result<bool, CliEr
     let transport =
         ReqwestTransport::new(&settings).map_err(|error| CliError::input(error.to_string()))?;
     let mut all_succeeded = true;
+    let mut warned = HashSet::new();
     for runnable in &planned {
+        warn_unconverted(runnable, &mut warned);
         let report = report_step(&mut session, runnable, &transport);
         all_succeeded &= report.is_success();
         let line = if options.json {
@@ -52,9 +55,9 @@ fn report_step(
     transport: &dyn HttpTransport,
 ) -> RequestReport {
     let name = runnable.qualified_name();
-    warn_unconverted(&name, runnable);
     let step = match session.prepare(runnable) {
         Ok(step) => step,
+        Err(failure) if failure.skipped => return RequestReport::skipped(&name, failure.reason),
         Err(failure) => return RequestReport::failed(&name, None, failure.reason),
     };
     warn_unresolved(&name, &step.request);
@@ -73,23 +76,35 @@ fn report_step(
     }
 }
 
-fn warn_unconverted(name: &str, runnable: &RunnableRequest) {
-    for (label, stored) in [
-        ("before request", &runnable.scripts.before),
-        ("after response", &runnable.scripts.after),
+fn warn_unconverted(runnable: &RunnableRequest, warned: &mut HashSet<String>) {
+    for (label, phase) in [
+        ("before request", Phase::BeforeRequest),
+        ("after response", Phase::AfterResponse),
     ] {
-        if let StoredScript::Unconverted { problems, .. } = stored {
-            let lines: Vec<String> = problems
-                .lines
-                .iter()
-                .map(|line| line.line.to_string())
-                .collect();
-            eprintln!(
-                "warning: {name}: {label} script not run, lines Requestor cannot convert: {}",
-                lines.join(", ")
-            );
+        for (owner, problems) in runnable.scripts.unconverted(phase) {
+            let warning = unconverted_warning(runnable, owner, label, problems);
+            if warned.insert(warning.clone()) {
+                eprintln!("{warning}");
+            }
         }
     }
+}
+
+fn unconverted_warning(
+    runnable: &RunnableRequest,
+    owner: &ScriptOwner,
+    label: &str,
+    problems: &Unconverted,
+) -> String {
+    let place = match owner {
+        ScriptOwner::Collection(name) => format!("collection {name}"),
+        ScriptOwner::Folder(name) => format!("folder {name}"),
+        ScriptOwner::Request => runnable.qualified_name(),
+    };
+    format!(
+        "warning: {place}: {label} script not run, lines Requestor cannot convert: {}",
+        problems.line_numbers()
+    )
 }
 
 fn warn_unresolved(name: &str, prepared: &PreparedRequest) {

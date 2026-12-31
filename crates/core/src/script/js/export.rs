@@ -2,10 +2,12 @@ use super::super::literal::quote;
 use crate::script::dynamic::MILLIS_PER_SECOND;
 use crate::script::{
     Comparison, Condition, Conditional, Dynamic, Operand, Script, SetValue, Statement, Subject,
-    VariableTarget,
 };
 
 const INDENT: &str = "    ";
+const GET: &str = "get";
+const HAS: &str = "has";
+pub(super) const SKIP_CALL: &str = "pm.execution.skipRequest";
 
 impl Script {
     pub fn javascript_lines(&self) -> Vec<String> {
@@ -84,16 +86,7 @@ impl Statement {
                 )
             }
             Statement::Fail(message) => format!("throw new Error({});", quote(message)),
-        }
-    }
-}
-
-impl VariableTarget {
-    pub(super) fn javascript(self) -> &'static str {
-        match self {
-            VariableTarget::Environment => "pm.environment",
-            VariableTarget::Collection => "pm.collectionVariables",
-            VariableTarget::Request => "pm.variables",
+            Statement::Skip => format!("{SKIP_CALL}();"),
         }
     }
 }
@@ -127,14 +120,14 @@ impl Subject {
             Subject::Body => "pm.response.text()".to_string(),
             Subject::Header(name) => format!("pm.response.headers.get({})", quote(name)),
             Subject::Json(path) => format!("pm.response.json(){}", path.accessor()),
-            Subject::Variable(name) => format!("pm.variables.get({})", quote(name)),
+            Subject::Variable(variable) => variable.javascript(GET),
         }
     }
 
     fn presence(&self) -> Option<String> {
         match self {
             Subject::Header(name) => Some(format!("pm.response.headers.has({})", quote(name))),
-            Subject::Variable(name) => Some(format!("pm.variables.has({})", quote(name))),
+            Subject::Variable(variable) => Some(variable.javascript(HAS)),
             _ => None,
         }
     }
@@ -144,7 +137,7 @@ impl Operand {
     fn javascript(&self) -> String {
         match self {
             Operand::Literal(value) => value.to_string(),
-            Operand::Variable(name) => format!("pm.variables.get({})", quote(name)),
+            Operand::Variable(variable) => variable.javascript(GET),
         }
     }
 }

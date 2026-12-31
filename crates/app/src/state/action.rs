@@ -50,6 +50,7 @@ pub enum Action {
     },
     Send(TabId),
     SendConfirmed(TabId),
+    SendDespiteScript(TabId),
     CancelSend(TabId),
     FetchSchema(TabId),
     CancelSchema(TabId),

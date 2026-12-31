@@ -1,6 +1,9 @@
 use requestor_core::error::CoreError;
+use requestor_core::script::Verdict;
 use requestor_core::transport::TransportError;
 
+const SCRIPT_SKIPPED: &str = "The request was skipped";
+const SCRIPT_HELD: &str = "The request was not sent";
 const SCRIPT_STOPPED: &str = "The before request script stopped";
 const NOT_PREPARED: &str = "The request could not be prepared";
 const CERTIFICATE_REJECTED: &str =
@@ -25,8 +28,14 @@ impl SendFailure {
         }
     }
 
-    pub fn stopped_by_script(reason: impl Into<String>) -> Self {
-        SendFailure::new(SCRIPT_STOPPED, reason)
+    pub fn from_verdict(verdict: &Verdict) -> Option<Self> {
+        let headline = match verdict {
+            Verdict::Send => return None,
+            Verdict::Skipped(_) => SCRIPT_SKIPPED,
+            Verdict::Failed { .. } => SCRIPT_STOPPED,
+            Verdict::Held(_) => SCRIPT_HELD,
+        };
+        Some(SendFailure::new(headline, verdict.reason()?))
     }
 
     pub fn from_socket(error: TransportError) -> Self {

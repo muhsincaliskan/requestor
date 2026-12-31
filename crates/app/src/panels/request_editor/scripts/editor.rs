@@ -15,6 +15,8 @@ const ERRORS_NOTE: &str = "Fix these lines. Until then the last saved script run
 const UNCONVERTED_TITLE: &str = "Couldn't convert this Postman script, so it does not run.";
 const UNCONVERTED_NOTE: &str =
     "Requestor keeps the JavaScript unchanged. Write a script here to replace it, or fix the lines in the JavaScript view.";
+const HOLDS_NOTE: &str =
+    "This script can skip or stop the request, so Requestor asks before sending without it.";
 const LINE_BREAK: char = '\n';
 
 pub fn show(
@@ -27,6 +29,9 @@ pub fn show(
         ui.colored_label(ui.visuals().warn_fg_color, UNCONVERTED_TITLE);
         problems::unconverted_lines(ui, unconverted);
         ui.weak(UNCONVERTED_NOTE);
+        if draft.holds_request() {
+            ui.weak(HOLDS_NOTE);
+        }
         ui.add_space(ui.spacing().item_spacing.y);
     }
     let id = Id::new((EDITOR_SALT, draft.phase() == Phase::BeforeRequest));

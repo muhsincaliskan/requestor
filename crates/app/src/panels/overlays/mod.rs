@@ -12,6 +12,7 @@ mod protected_send;
 mod settings;
 mod shared_fields;
 mod table;
+mod unconverted_script;
 
 pub use settings::reveal_about;
 
@@ -45,6 +46,9 @@ pub fn show(ctx: &Context, state: &mut AppState, actions: &mut Vec<Action>) {
             folder_id,
         } => folder_editor::show(ctx, state, (collection_id, folder_id), actions),
         Overlay::ConfirmCloseTab(tab) => dialogs::confirm_close_tab(ctx, state, *tab, actions),
+        Overlay::ConfirmUnconvertedScript(tab) => {
+            unconverted_script::show(ctx, state, *tab, actions)
+        }
         Overlay::ConfirmProtectedSend(tab) => protected_send::show(ctx, state, *tab, actions),
         Overlay::ConfirmDelete(confirmation) => dialogs::confirm_delete(ctx, confirmation, actions),
         Overlay::SaveTab(form) => dialogs::save_tab(ctx, state, form, actions),

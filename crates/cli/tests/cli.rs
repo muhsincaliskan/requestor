@@ -426,3 +426,44 @@ fn run_fails_when_a_check_fails_and_reports_it_in_json() {
         "{last}"
     );
 }
+
+fn guarded_collection(server: &TestServer) -> PathBuf {
+    let skip = r#"{"listen": "prerequest", "script": {"exec": ["if (pm.collectionVariables.get('allowWrites') !== 'true') {", "  pm.execution.skipRequest();", "}"]}}"#;
+    let odd = r#"{"listen": "prerequest", "script": {"exec": ["check(() => pm.execution.skipRequest());"]}}"#;
+    let url = format!("http://{}/ok", server.address);
+    let document = format!(
+        r#"{{"info": {{"name": "guards"}}, "variable": [{{"key": "allowWrites", "value": "false"}}], "item": [
+            {{"name": "Folder", "event": [{skip}], "item": [{{"name": "Write", "request": "{url}"}}]}},
+            {{"name": "Single", "event": [{skip}], "request": "{url}"}},
+            {{"name": "Odd", "event": [{odd}], "request": "{url}"}}
+        ]}}"#
+    );
+    scratch("guards.json", &document)
+}
+
+#[test]
+fn run_never_sends_requests_that_a_script_skips() {
+    let server = router();
+    let path = guarded_collection(&server);
+    let path = path.to_str().unwrap();
+    let output = requestor(&["run", path, "--folder", "Folder"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    assert_eq!(
+        stdout(&output).trim(),
+        "Folder/Write: SKIPPED Skipped by the before request script of folder \"Folder\""
+    );
+    let output = requestor(&["run", path, "--request", "Single", "--json"]);
+    assert!(stdout(&output).contains(r#""ok":true,"skipped":true"#));
+    let output = requestor(&["run", path, "--request", "Odd"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stdout(&output).contains("FAILED Not sent:"));
+    let output = requestor(&[
+        "run",
+        path,
+        "--folder",
+        "Folder",
+        "--var",
+        "allowWrites=true",
+    ]);
+    assert!(stdout(&output).contains("-> 200"), "{}", stdout(&output));
+}

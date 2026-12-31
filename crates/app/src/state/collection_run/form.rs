@@ -15,6 +15,7 @@ pub struct RunnerForm {
     pub delay_text: String,
     results: Vec<RunStepResult>,
     passed: usize,
+    skipped: usize,
     environment_id: Option<String>,
     job: Option<u64>,
     expected: usize,
@@ -56,6 +57,7 @@ impl RunnerForm {
             delay_text: pacing.delay_ms().to_string(),
             results: Vec::new(),
             passed: 0,
+            skipped: 0,
             environment_id: None,
             job: None,
             expected: 0,
@@ -113,8 +115,12 @@ impl RunnerForm {
         self.passed
     }
 
+    pub fn skipped_count(&self) -> usize {
+        self.skipped
+    }
+
     pub fn failed_count(&self) -> usize {
-        self.results.len() - self.passed_count()
+        self.results.len() - self.passed - self.skipped
     }
 
     pub fn running_job(&self) -> Option<u64> {
@@ -148,11 +154,13 @@ impl RunnerForm {
         self.expected = self.pacing().step_count(requests);
         self.results.clear();
         self.passed = 0;
+        self.skipped = 0;
         self.failure = None;
     }
 
     pub(super) fn record(&mut self, result: RunStepResult) {
         self.passed += usize::from(result.is_success());
+        self.skipped += usize::from(result.skipped);
         self.results.push(result);
     }
 

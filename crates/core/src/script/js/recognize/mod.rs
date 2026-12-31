@@ -1,11 +1,15 @@
+mod assertion;
 mod condition;
+mod failure;
 mod normalize;
 mod value;
 
 use std::collections::HashMap;
 
+use super::export::SKIP_CALL;
 use super::syntax::{Body, Expr, JsStatement, Located};
-use crate::script::{Branch, Conditional, JsonPath, SetValue, Statement, VariableTarget};
+use crate::script::{Branch, Conditional, JsonPath, Phase, SetValue, Statement, VariableTarget};
+use failure::{fail_message, test_failure};
 
 const SETTERS: [(&str, VariableTarget); 4] = [
     ("pm.environment.set", VariableTarget::Environment),
@@ -32,12 +36,19 @@ const UNKNOWN: &str = "not a pattern Requestor can convert";
 
 pub(super) type Failures = Vec<(usize, String)>;
 
-#[derive(Default)]
 pub(super) struct Recognizer {
+    phase: Phase,
     aliases: HashMap<String, JsonPath>,
 }
 
 impl Recognizer {
+    pub(super) fn new(phase: Phase) -> Self {
+        Recognizer {
+            phase,
+            aliases: HashMap::new(),
+        }
+    }
+
     pub(super) fn statements(&mut self, program: &[Located]) -> Result<Vec<Statement>, Failures> {
         let mut statements = Vec::new();
         let mut failures = Vec::new();
@@ -136,6 +147,9 @@ impl Recognizer {
         if let Some(message) = fail_message(expression) {
             return Some(message);
         }
+        if self.phase == Phase::BeforeRequest && expression.call_of(SKIP_CALL) == Some(&[]) {
+            return Some(Statement::Skip);
+        }
         self.legacy_test(expression)
     }
 
@@ -213,31 +227,4 @@ fn find_call<'a>(
             .call_of(path)
             .map(|arguments| (*target, arguments))
     })
-}
-
-fn fail_message(expression: &Expr) -> Option<Statement> {
-    let message = match expression {
-        Expr::New(call) => match call.call_of("Error")? {
-            [message] => message.text()?,
-            _ => return None,
-        },
-        other => match other.call_of("pm.expect.fail")? {
-            [message] => message.text()?,
-            _ => return None,
-        },
-    };
-    Some(Statement::Fail(message.to_string()))
-}
-
-fn test_failure(body: &Body) -> Option<Statement> {
-    match body {
-        Body::Expression(expression) => fail_message(expression),
-        Body::Block(statements) => match statements.as_slice() {
-            [Located {
-                statement: JsStatement::Expression(expression),
-                ..
-            }] => fail_message(expression),
-            _ => None,
-        },
-    }
 }

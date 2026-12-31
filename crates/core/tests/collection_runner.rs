@@ -107,8 +107,24 @@ fn an_error_status_fails_the_step_even_when_every_check_passes() {
         checks_passed: 1,
         checks_total: 1,
         error: None,
+        skipped: false,
     };
     assert!(step(302).is_success());
     assert!(!step(404).is_success());
     assert!(!step(503).is_success());
+}
+
+#[test]
+fn a_skipped_step_is_neither_sent_nor_counted_as_an_error_status() {
+    let document = r#"{"info": {"name": "c"}, "item": [{"name": "F",
+        "event": [{"listen": "prerequest", "script": {"exec": ["pm.execution.skipRequest();"]}}],
+        "item": [{"name": "Write", "request": "http://shop.test/write",
+            "event": [{"listen": "test", "script": {"exec": ["pm.environment.set('a', 1);"]}}]}]}]}"#;
+    let runnable = Collection::from_json(document).unwrap().runnable_requests();
+    let mut session = RunSession::new(None, None, RequestSettings::default());
+    let shop = FakeShop::default();
+    let outcome = session.run_one(1, &runnable[0], &shop);
+    assert!(outcome.result.skipped);
+    assert!(outcome.report.writes.is_empty());
+    assert!(shop.requested.borrow().is_empty());
 }

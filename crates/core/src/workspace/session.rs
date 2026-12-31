@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::collection::Request;
-use crate::script::Script;
+use crate::script::{Phase, Script};
 use crate::settings::RequestOverrides;
 use crate::workspace::WindowLayout;
 
@@ -51,7 +51,7 @@ impl SessionTab {
     pub fn unsaved_after_text(&self) -> Option<String> {
         self.unsaved_after_script.clone().or_else(|| {
             let lines = self.unsaved_tests.as_ref()?;
-            Script::from_javascript(lines)
+            Script::from_javascript(lines, Phase::AfterResponse)
                 .ok()
                 .map(|script| script.text())
         })

@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use super::lexer::Token;
-use crate::script::{Operand, VariableTarget};
+use crate::script::{Operand, VariableRef, VariableTarget};
 
 const TARGET_WORD: &str = "in";
 const TARGETS: [(&str, VariableTarget); 3] = [
@@ -108,11 +108,19 @@ impl Cursor {
         if let Some(Token::Variable(name)) = self.peek() {
             let name = name.clone();
             self.position += 1;
-            return Ok(Operand::Variable(name));
+            return self.variable(name).map(Operand::Variable);
         }
         self.literal()
             .map(Operand::Literal)
             .ok_or_else(|| format!("expected a value{}", self.found_text()))
+    }
+
+    pub(super) fn variable(&mut self, name: String) -> Result<VariableRef, String> {
+        if !self.at_word(TARGET_WORD) {
+            return Ok(VariableRef::anywhere(name));
+        }
+        self.target()
+            .map(|target| VariableRef::within(name, target))
     }
 
     pub(super) fn target(&mut self) -> Result<VariableTarget, String> {

@@ -85,7 +85,7 @@ impl ConditionParser<'_> {
 
 fn subject(cursor: &mut Cursor) -> Result<Subject, String> {
     match cursor.next() {
-        Some(Token::Variable(name)) => Ok(Subject::Variable(name)),
+        Some(Token::Variable(name)) => cursor.variable(name).map(Subject::Variable),
         Some(Token::Word(word)) => word_subject(cursor, &word.to_ascii_lowercase()),
         _ => Err("expected status, time, body, header, json or a {{variable}}".to_string()),
     }

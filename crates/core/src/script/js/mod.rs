@@ -8,7 +8,7 @@ mod title;
 use parser::Parser;
 use recognize::Recognizer;
 
-use super::Script;
+use super::{Phase, Script};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnconvertedLine {
@@ -23,13 +23,13 @@ pub struct Unconverted {
 }
 
 impl Script {
-    pub fn from_javascript(lines: &[String]) -> Result<Script, Unconverted> {
+    pub fn from_javascript(lines: &[String], phase: Phase) -> Result<Script, Unconverted> {
         let source = lines.join("\n");
         let tokens = lexer::tokens(&source).map_err(|failure| Unconverted::at(&source, failure))?;
         let program = Parser::new(tokens, &source)
             .program()
             .map_err(|failure| Unconverted::at(&source, failure))?;
-        Recognizer::default()
+        Recognizer::new(phase)
             .statements(&program)
             .map(|statements| Script { statements })
             .map_err(|failures| Unconverted {
@@ -42,6 +42,14 @@ impl Script {
 }
 
 impl Unconverted {
+    pub fn line_numbers(&self) -> String {
+        self.lines
+            .iter()
+            .map(|line| line.line.to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
     fn at(source: &str, (line, reason): (usize, String)) -> Unconverted {
         Unconverted {
             lines: vec![UnconvertedLine::new(source, line, reason)],

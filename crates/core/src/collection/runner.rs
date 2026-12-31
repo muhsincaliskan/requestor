@@ -1,25 +1,16 @@
 use std::fmt;
 use std::time::Duration;
 
-use super::step::{PreparedStep, StepFailure, BEFORE_REQUEST_STOPPED};
+use super::step::{PreparedStep, StepFailure};
 use super::{RunnableRequest, Variable};
 use crate::environment::Environment;
 use crate::prepared::PreparedRequest;
 use crate::response::{HttpResponse, StatusClass};
-use crate::script::{Script, ScriptContext, ScriptReport};
+use crate::script::{BeforeRun, Script, ScriptContext, ScriptReport, UnconvertedGuards};
 use crate::secret::Redactor;
 use crate::settings::RequestSettings;
 use crate::transport::HttpTransport;
 use crate::variables::VariableScope;
-
-pub const MAX_ITERATIONS: u32 = 1_000;
-pub const MAX_DELAY_MS: u64 = 600_000;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RunPacing {
-    iterations: u32,
-    delay_ms: u64,
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RunStepResult {
@@ -31,6 +22,7 @@ pub struct RunStepResult {
     pub checks_passed: usize,
     pub checks_total: usize,
     pub error: Option<String>,
+    pub skipped: bool,
 }
 
 pub struct RunStepOutcome {
@@ -53,44 +45,6 @@ pub struct RunSession {
     environment: Option<Environment>,
     settings: RequestSettings,
     extra_variables: Vec<(String, String)>,
-}
-
-impl Default for RunPacing {
-    fn default() -> Self {
-        RunPacing {
-            iterations: 1,
-            delay_ms: 0,
-        }
-    }
-}
-
-impl RunPacing {
-    pub fn new(iterations: u32, delay_ms: u64) -> Self {
-        RunPacing {
-            iterations: iterations.clamp(1, MAX_ITERATIONS),
-            delay_ms: delay_ms.min(MAX_DELAY_MS),
-        }
-    }
-
-    pub fn iterations(&self) -> u32 {
-        self.iterations
-    }
-
-    pub fn delay(&self) -> Duration {
-        Duration::from_millis(self.delay_ms)
-    }
-
-    pub fn delay_ms(&self) -> u64 {
-        self.delay_ms
-    }
-
-    pub fn step_count(&self, requests: usize) -> usize {
-        requests.saturating_mul(self.iterations as usize)
-    }
-
-    pub fn pauses_after(&self, completed: usize, requests: usize) -> bool {
-        self.delay_ms > 0 && completed < self.step_count(requests)
-    }
 }
 
 impl RunStepResult {
@@ -117,10 +71,11 @@ impl RunStepResult {
             checks_passed: report.passed_count(),
             checks_total: report.checks.len(),
             error: None,
+            skipped: false,
         }
     }
 
-    fn failed(iteration: u32, runnable: &RunnableRequest, error: String) -> Self {
+    fn not_answered(iteration: u32, runnable: &RunnableRequest, failure: &StepFailure) -> Self {
         RunStepResult {
             iteration,
             name: runnable.qualified_name(),
@@ -129,7 +84,8 @@ impl RunStepResult {
             elapsed: Duration::ZERO,
             checks_passed: 0,
             checks_total: 0,
-            error: Some(error),
+            error: Some(failure.reason.clone()),
+            skipped: failure.skipped,
         }
     }
 }
@@ -154,22 +110,26 @@ impl RunSession {
     }
 
     pub fn prepare(&mut self, runnable: &RunnableRequest) -> Result<PreparedStep, StepFailure> {
-        let report = match runnable.scripts.before.runnable() {
-            Some(script) => self.run_script(script, runnable, &[], None),
-            None => ScriptReport::default(),
-        };
+        let BeforeRun { report, verdict } = runnable
+            .scripts
+            .run_before(UnconvertedGuards::Hold, |script, locals| {
+                self.run_script(script, runnable, locals, None)
+            });
         let scope = self.scope(runnable, &report.request_variables());
         let redactor = Redactor::for_request(&scope, runnable.request.auth.as_ref());
-        if let Some(failure) = &report.failure {
-            let reason = redactor.redact_text(&format!("{BEFORE_REQUEST_STOPPED}{failure}"));
-            return Err(StepFailure { reason, report });
+        if let Some(reason) = verdict.reason() {
+            return Err(StepFailure {
+                reason: redactor.redact_text(&reason),
+                report,
+                skipped: verdict.is_skip(),
+            });
         }
         let request = match PreparedRequest::from_request(&runnable.request, &scope, &self.settings)
         {
             Ok(request) => request,
             Err(error) => {
                 let reason = redactor.redact_text(&error.to_string());
-                return Err(StepFailure { reason, report });
+                return Err(StepFailure::new(reason, report));
             }
         };
         Ok(PreparedStep {
@@ -188,19 +148,18 @@ impl RunSession {
         let PreparedStep {
             request,
             redactor,
-            mut report,
+            report,
         } = step;
         let response = match transport.send(request) {
             Ok(response) => response,
             Err(error) => {
                 let reason = redactor.redact_text(&error.to_string());
-                return Err(StepFailure { reason, report });
+                return Err(StepFailure::new(reason, report));
             }
         };
-        if let Some(script) = runnable.scripts.after.runnable() {
-            let locals = report.request_variables();
-            report.absorb(self.run_script(script, runnable, &locals, Some(&response)));
-        }
+        let report = runnable.scripts.run_after(report, |script, locals| {
+            self.run_script(script, runnable, locals, Some(&response))
+        });
         Ok((response, report))
     }
 
@@ -221,14 +180,13 @@ impl RunSession {
     }
 
     fn scope(&self, runnable: &RunnableRequest, locals: &[(String, String)]) -> VariableScope {
-        let mut overrides = self.extra_variables.clone();
-        overrides.extend(locals.iter().cloned());
         VariableScope::layered(
             self.collection_variables.as_deref().unwrap_or_default(),
             &runnable.variables,
             self.environment.as_ref(),
-            &overrides,
+            &self.extra_variables,
         )
+        .with_request_variables(locals)
     }
 
     pub fn run_one(
@@ -246,7 +204,7 @@ impl RunSession {
                 report,
             },
             Err(failure) => RunStepOutcome {
-                result: RunStepResult::failed(iteration, runnable, failure.reason),
+                result: RunStepResult::not_answered(iteration, runnable, &failure),
                 report: failure.report,
             },
         }

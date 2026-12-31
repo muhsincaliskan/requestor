@@ -116,6 +116,7 @@ pub enum Overlay {
     },
     ConfirmCloseTab(TabId),
     ConfirmProtectedSend(TabId),
+    ConfirmUnconvertedScript(TabId),
     ConfirmDelete(DeleteConfirmation),
     SaveTab(SaveTabForm),
     Rename(RenameForm),

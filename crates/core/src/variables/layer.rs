@@ -3,9 +3,20 @@ use std::fmt;
 
 use crate::collection::Variable;
 use crate::environment::Environment;
+use crate::script::VariableTarget;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum LayerOrigin {
+    #[default]
+    Request,
+    Collection,
+    Environment,
+    Override,
+}
 
 #[derive(Clone, Default, PartialEq)]
 pub struct VariableLayer {
+    pub(super) origin: LayerOrigin,
     pub(super) values: BTreeMap<String, String>,
     pub(super) secret_keys: BTreeSet<String>,
 }
@@ -26,7 +37,8 @@ impl VariableLayer {
             .iter()
             .filter(|entry| entry.provides_value())
             .map(|entry| (entry.key.clone(), entry.value_text(), entry.is_secret()))
-            .collect()
+            .collect::<Self>()
+            .of_origin(LayerOrigin::Environment)
     }
 
     pub fn from_variables(variables: &[Variable]) -> Self {
@@ -37,7 +49,29 @@ impl VariableLayer {
                 let key = variable.key_text().to_string();
                 (key, variable.value_text(), variable.is_secret())
             })
+            .collect::<Self>()
+            .of_origin(LayerOrigin::Collection)
+    }
+
+    pub(super) fn from_pairs(pairs: &[(String, String)]) -> Self {
+        pairs
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone(), false))
             .collect()
+    }
+
+    pub(super) fn of_origin(mut self, origin: LayerOrigin) -> Self {
+        self.origin = origin;
+        self
+    }
+
+    pub(super) fn answers_for(&self, target: VariableTarget) -> bool {
+        match self.origin {
+            LayerOrigin::Override => true,
+            LayerOrigin::Request => target == VariableTarget::Request,
+            LayerOrigin::Collection => target == VariableTarget::Collection,
+            LayerOrigin::Environment => target == VariableTarget::Environment,
+        }
     }
 
     pub fn with(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {

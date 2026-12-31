@@ -1,41 +1,61 @@
+use requestor_core::collection::Item;
 use requestor_core::response::HttpResponse;
-use requestor_core::script::{Script, ScriptContext, ScriptReport};
-use requestor_core::variables::{VariableLayer, VariableScope};
+use requestor_core::script::{
+    BeforeRun, RequestScripts, Script, ScriptChain, ScriptContext, ScriptOwner, ScriptReport,
+    StoredScript, UnconvertedGuards,
+};
 use requestor_core::workspace::ChangedStores;
 
-use super::tab::TabId;
+use super::tab::{RequestTab, TabId};
 use super::AppState;
 
 impl AppState {
-    pub(super) fn run_before_script(&mut self, id: TabId) -> ScriptReport {
+    pub(super) fn script_chain(&self, id: TabId) -> ScriptChain {
         let Some(tab) = self.tab(id) else {
-            return ScriptReport::default();
+            return ScriptChain::default();
         };
-        let Some(script) = tab.draft.scripts.before.runnable() else {
-            return ScriptReport::default();
-        };
-        let collection_id = tab.scope().map(|scope| scope.collection_id.clone());
-        let report = self.run_script(id, &script, &[], None);
-        self.store_extracted(&report, collection_id.as_deref());
-        report
+        let scope = tab.scope();
+        let original = scope.and_then(|scope| {
+            self.workspace
+                .collection(&scope.collection_id)?
+                .find_item(&scope.item_id)
+        });
+        self.workspace
+            .inherited_scripts(
+                scope.map(|scope| scope.collection_id.as_str()),
+                scope.map(|scope| scope.item_id.as_str()),
+            )
+            .with(ScriptOwner::Request, tab.sent_scripts(original))
     }
 
-    pub(super) fn run_after_script(
+    pub(super) fn run_before_scripts(&mut self, id: TabId, guards: UnconvertedGuards) -> BeforeRun {
+        let collection_id = self
+            .tab(id)
+            .and_then(RequestTab::scope)
+            .map(|scope| scope.collection_id.clone());
+        self.script_chain(id).run_before(guards, |script, locals| {
+            let report = self.run_script(id, script, locals, None);
+            self.store_extracted(&report, collection_id.as_deref());
+            report
+        })
+    }
+
+    pub(super) fn run_after_scripts(
         &mut self,
         id: TabId,
-        script: Option<&Script>,
+        chain: &ScriptChain,
         before: Option<ScriptReport>,
         response: &HttpResponse,
         collection_id: Option<&str>,
     ) -> Option<ScriptReport> {
-        let Some(script) = script else {
-            return before.filter(|report| !report.is_empty());
-        };
-        let mut report = before.unwrap_or_default();
-        let after = self.run_script(id, script, &report.request_variables(), Some(response));
-        self.store_extracted(&after, collection_id);
-        report.absorb(after);
-        Some(report)
+        let mut ran = false;
+        let report = chain.run_after(before.unwrap_or_default(), |script, locals| {
+            ran = true;
+            let report = self.run_script(id, script, locals, Some(response));
+            self.store_extracted(&report, collection_id);
+            report
+        });
+        (ran || !report.is_empty()).then_some(report)
     }
 
     fn run_script(
@@ -47,7 +67,7 @@ impl AppState {
     ) -> ScriptReport {
         let scope = self
             .sendable(id)
-            .map(|(_, scope)| with_locals(scope, locals))
+            .map(|(_, scope)| scope.with_request_variables(locals))
             .unwrap_or_default();
         script.run(&ScriptContext {
             response,
@@ -70,14 +90,18 @@ impl AppState {
     }
 }
 
-pub(super) fn with_locals(scope: VariableScope, locals: &[(String, String)]) -> VariableScope {
-    if locals.is_empty() {
-        return scope;
+impl RequestTab {
+    fn sent_scripts(&self, original: Option<&Item>) -> RequestScripts {
+        let own = self.draft.scripts.effective();
+        let is_reopened_copy = self.binding.is_none()
+            && !self.draft.scripts.before.is_edited()
+            && own.before == StoredScript::default();
+        match original.filter(|_| is_reopened_copy) {
+            Some(item) => RequestScripts {
+                before: item.stored_scripts().before,
+                ..own
+            },
+            None => own,
+        }
     }
-    let layer = locals
-        .iter()
-        .fold(VariableLayer::default(), |layer, (key, value)| {
-            layer.with(key.as_str(), value.as_str())
-        });
-    scope.with_layer(layer)
 }

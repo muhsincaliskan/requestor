@@ -5,13 +5,15 @@ fn lines(source: &str) -> Vec<String> {
 }
 
 fn converted(source: &str) -> String {
-    Script::from_javascript(&lines(source)).unwrap().text()
+    Script::from_javascript(&lines(source), Phase::AfterResponse)
+        .unwrap()
+        .text()
 }
 
 fn round_trip(text: &str) {
     let script = Script::parse(text, Phase::AfterResponse).unwrap();
     let javascript = script.javascript_lines();
-    let back = Script::from_javascript(&javascript)
+    let back = Script::from_javascript(&javascript, Phase::AfterResponse)
         .unwrap_or_else(|failure| panic!("{failure:?}\n{javascript:?}"));
     assert_eq!(back, script, "{javascript:#?}");
 }
@@ -38,7 +40,7 @@ fn requestor_generated_lines_are_kept_byte_for_byte() {
     ]
     .map(str::to_string)
     .to_vec();
-    let script = Script::from_javascript(&classic).unwrap();
+    let script = Script::from_javascript(&classic, Phase::AfterResponse).unwrap();
     assert_eq!(script.javascript_lines(), classic);
     assert_eq!(
         script.text(),
@@ -62,7 +64,7 @@ tests["Body ok"] = responseCode.code === 200;
 if (pm.response.code === 401) {
     pm.environment.unset('token');
 }"#;
-    let failure = Script::from_javascript(&lines(source)).unwrap_err();
+    let failure = Script::from_javascript(&lines(source), Phase::AfterResponse).unwrap_err();
     assert_eq!(failure.lines.len(), 1);
     assert_eq!(failure.lines[0].line, 6);
     let supported = source.replace(
@@ -79,7 +81,7 @@ if (pm.response.code === 401) {
 fn unknown_javascript_is_reported_by_line_and_kept_out() {
     let failure = Script::from_javascript(&lines(
         "pm.test(\"ok\", () => pm.response.to.have.status(200));\nconst sig = CryptoJS.HmacSHA256(a, b);\nitems.forEach(i => console.log(i));",
-    ))
+    ), Phase::AfterResponse)
     .unwrap_err();
     let found: Vec<(usize, &str)> = failure
         .lines
@@ -93,13 +95,19 @@ fn unknown_javascript_is_reported_by_line_and_kept_out() {
             (3, "items.forEach(i => console.log(i));"),
         ]
     );
-    assert!(Script::from_javascript(&lines("pm.test(\"x\", () => {")).is_err());
-    assert!(Script::from_javascript(&lines("pm.globals.set(\"a\", 1);")).is_err());
+    assert!(
+        Script::from_javascript(&lines("pm.test(\"x\", () => {"), Phase::AfterResponse).is_err()
+    );
+    assert!(
+        Script::from_javascript(&lines("pm.globals.set(\"a\", 1);"), Phase::AfterResponse).is_err()
+    );
 }
 
 #[test]
 fn empty_javascript_is_an_empty_script() {
-    assert!(Script::from_javascript(&[]).unwrap().is_empty());
+    assert!(Script::from_javascript(&[], Phase::AfterResponse)
+        .unwrap()
+        .is_empty());
     assert_eq!(converted("// note\n\n// more"), "# note\n\n# more");
 }
 
@@ -110,14 +118,17 @@ fn status_compared_with_text_stays_unconverted() {
         "if (pm.response.code === \"200\") {\n}",
         "pm.expect(pm.response.code).to.eql(\"200\");",
     ] {
-        assert!(Script::from_javascript(&lines(source)).is_err(), "{source}");
+        assert!(
+            Script::from_javascript(&lines(source), Phase::AfterResponse).is_err(),
+            "{source}"
+        );
     }
 }
 
 #[test]
 fn truthy_guards_become_exists_checks() {
     let source = "var data = JSON.parse(responseBody);\nif(data && data.result && data.result.result=='SUCCESS'){\n    postman.setEnvironmentVariable(\"sid\", data.session.sessionId);\n}";
-    let found = Script::from_javascript(&lines(source));
+    let found = Script::from_javascript(&lines(source), Phase::AfterResponse);
     assert_eq!(
         found.map(|script| script.text()).map_err(|failure| format!("{failure:?}")),
         Ok("if json exists and json result exists and json result.result is \"SUCCESS\"\n  save json session.sessionId as sid\nend".to_string())
@@ -132,4 +143,21 @@ fn or_guards_convert_too() {
         converted(source),
         "if json error exists or json result.result is not \"SUCCESS\" or json session not exists\n  clear sid\nend"
     );
+}
+
+#[test]
+fn a_skip_guard_converts_and_survives_the_trip_back() {
+    let source =
+        "if (pm.collectionVariables.get('allow') !== 'true') {\n    pm.execution.skipRequest();\n}";
+    let script = Script::from_javascript(&lines(source), Phase::BeforeRequest).unwrap();
+    let text = "if {{allow}} in collection is not \"true\"\n  skip\nend";
+    assert_eq!(script.text(), text);
+    assert_eq!(Script::parse(text, Phase::BeforeRequest).unwrap(), script);
+    let javascript = script.javascript_lines();
+    assert_eq!(
+        Script::from_javascript(&javascript, Phase::BeforeRequest).unwrap(),
+        script
+    );
+    assert!(Script::from_javascript(&javascript, Phase::AfterResponse).is_err());
+    assert!(Script::parse("skip", Phase::AfterResponse).is_err());
 }
