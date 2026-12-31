@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requestor: a lightweight HTTP client that opens Postman collections</title>
+  <meta name="description" content="A small, native HTTP client for macOS, Windows and Linux. It opens your Postman collections, needs no account and idles at about 37 MB of memory.">
+  <link rel="canonical" href="https://muhsincaliskan.github.io/requestor/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Requestor: send requests, keep your RAM">
+  <meta property="og:description" content="A small, native HTTP client that opens your Postman collections. No account, about 37 MB of memory.">
+  <meta property="og:url" content="https://muhsincaliskan.github.io/requestor/">
+  <meta property="og:image" content="https://muhsincaliskan.github.io/requestor/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/hero.css">
+  <link rel="stylesheet" href="css/sections.css">
+  <script src="js/first-theme.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="masthead">
+    <div class="bar wrap">
+      <a class="brand" href="./"><img src="images/icon.svg" width="34" height="34" alt="">Requestor</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/muhsincaliskan/requestor">GitHub</a>
+        <a href="#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+  <div class="stage">
+    <div class="wrap hero">
+      <h1>Send requests.<br>Keep your RAM.</h1>
+      <div class="pitch">
+        <p>Requestor is a small, native HTTP client for macOS, Windows and Linux. It opens your Postman collections, needs no account, and sits at about 37 MB with five tabs open.</p>
+        <div class="actions">
+          <a class="button solid" href="#download" data-download>Download</a>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor">View source</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="demo wrap" aria-label="Try it: paste a cURL command" data-demo>
+      <div class="window">
+        <label class="window-title" for="curl">Paste a cURL command</label>
+        <div class="editor">
+          <pre aria-hidden="true" data-marks></pre>
+          <textarea id="curl" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5">curl -X POST 'https://api.example.test/orders?notify=true' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer demo' \
+  -d '{"sku":"KB-75","quantity":2}'</textarea>
+        </div>
+        <div class="address">
+          <span class="method" data-method>POST</span>
+          <span class="url" data-url>https://api.example.test/orders</span>
+          <button type="button" class="send" data-send>Send</button>
+        </div>
+        <dl class="parts" data-parts></dl>
+      </div>
+
+      <svg class="exchange" viewBox="236 258 552 508" aria-hidden="true">
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="72">
+          <g class="track"><path d="M290 404H714"/><path d="M622 312L714 404L622 496"/><path d="M734 620H310"/><path d="M402 528L310 620L402 712"/></g>
+          <g class="out"><path pathLength="1" d="M290 404H714"/><path pathLength="1" d="M622 312L714 404L622 496"/></g>
+          <g class="back"><path pathLength="1" d="M734 620H310"/><path pathLength="1" d="M402 528L310 620L402 712"/></g>
+        </g>
+      </svg>
+
+      <div class="window answer">
+        <p class="window-title">Response</p>
+        <div class="reply" data-reply>
+          <p class="status"><strong data-status>200 OK</strong><span>Echoed by this page. Nothing was sent.</span></p>
+          <pre class="json" data-json tabindex="0" aria-label="Response body"></pre>
+        </div>
+      </div>
+      <p class="hidden" role="status" data-announcement></p>
+    </section>
+  </div>
+
+
+    <section class="wrap memory" aria-labelledby="memory-title">
+      <h2 id="memory-title">Seventeen Requestors fit in one Postman.</h2>
+      <p class="lead">Every block is one megabyte of memory. Both apps are idle with one collection and five open tabs.</p>
+      <canvas data-pile role="img" aria-label="641 blocks for Postman next to 37 blocks for Requestor"></canvas>
+      <div class="pile-labels">
+        <p><strong>641 MB</strong>Postman 11.99</p>
+        <p class="ours"><strong>37 MB</strong>Requestor</p>
+      </div>
+      <p class="fine">Measured on macOS as physical footprint, the number Activity Monitor shows. Postman's main, renderer and GPU processes are added together. With eight tabs and a 5 MB response, Requestor uses about 57 MB. <a href="https://github.com/muhsincaliskan/requestor#memory">See the method and run it yourself</a>.</p>
+    </section>
+
+    <section class="themes" aria-labelledby="themes-title">
+      <div class="wrap themes-head">
+        <div>
+          <h2 id="themes-title">Four themes. Try them on this page.</h2>
+          <p class="lead">The app has these built in, and this site borrows the same colors.</p>
+        </div>
+        <fieldset class="swatches" data-themes>
+          <legend class="hidden">Theme</legend>
+          <label><input type="radio" name="theme" value="light"><i></i>Light</label>
+          <label><input type="radio" name="theme" value="dark"><i></i>Dark</label>
+          <label><input type="radio" name="theme" value="midnight"><i></i>Midnight</label>
+          <label><input type="radio" name="theme" value="sepia"><i></i>Sepia</label>
+        </fieldset>
+      </div>
+      <div class="wrap">
+        <img class="shot" data-shot width="2560" height="1600" sizes="(max-width: 1360px) 94vw, 1280px"
+          src="images/app-light-1280.webp" srcset="images/app-light-1280.webp 1280w, images/app-light.webp 2560w"
+          alt="Requestor showing a Shop API collection in the sidebar, a List orders request and its JSON response">
+      </div>
+    </section>
+
+    <section class="wrap split" aria-labelledby="files-title">
+      <div>
+        <h2 id="files-title">Your collections stay plain files.</h2>
+        <p>Import from Postman, OpenAPI, WSDL, cURL or raw HTTP. Collections and environments keep the Postman v2.1 format, so you can export and go back whenever you like. Fields Requestor doesn't know come out the way they went in.</p>
+        <p>Save a collection as a folder and each request becomes its own small JSON file. Commit it next to your code and review API changes like any other diff.</p>
+        <p>There is no sign-in, no cloud workspace and no telemetry. Secret values in environments go to your system keychain.</p>
+      </div>
+      <figure class="code">
+        <figcaption>api/orders/list-orders.json</figcaption>
+<pre tabindex="0"><span>   "request": {</span><span>     "method": "GET",</span><span class="gone">-    "url": "{{base_url}}/orders?limit=50",</span><span class="new">+    "url": "{{base_url}}/orders?limit=100",</span><span>     "header": [</span><span class="new">+      { "key": "Accept", "value": "application/json" }</span><span>     ]</span><span>   }</span></pre>
+      </figure>
+    </section>
+
+    <section class="wrap scripts" aria-labelledby="scripts-title">
+      <div class="scripts-head">
+        <h2 id="scripts-title">Write checks the way you'd say them.</h2>
+        <p class="lead">Scripts use a short English language and are saved as Postman JavaScript, so the same collection runs in Postman too. Flip the switch to see what gets saved.</p>
+      </div>
+      <figure class="code script-code">
+        <div class="switch" role="group" aria-label="Script language" data-scripts>
+          <button type="button" aria-pressed="true" data-show="english">Requestor script</button>
+          <button type="button" aria-pressed="false" data-show="javascript">Postman JavaScript</button>
+        </div>
+<pre tabindex="0" data-script="english">expect status is 200
+expect time below 500 ms
+expect json data.items is not empty named "Has items"
+
+if json data.token exists
+  save json data.token as token
+else
+  fail "No token in the response"
+end</pre>
+<pre tabindex="0" data-script="javascript" hidden>pm.test("Status is 200", () =&gt; pm.response.to.have.status(200));
+pm.test("Response time is below 500 ms", () =&gt; pm.expect(pm.response.responseTime).to.be.below(500));
+pm.test("Has items", () =&gt; pm.expect(pm.response.json().data.items).to.not.be.empty);
+
+if (pm.response.json().data.token !== undefined) {
+    pm.environment.set("token", pm.response.json().data.token);
+} else {
+    throw new Error("No token in the response");
+}</pre>
+      </figure>
+    </section>
+
+    <section class="wrap cli" aria-labelledby="cli-title">
+      <div class="cli-head">
+        <h2 id="cli-title">The same collections run in CI.</h2>
+        <div>
+        <p>The <code>requestor</code> command is a separate binary. It runs a collection with its checks, sends a single cURL command, and converts OpenAPI or WSDL files to Postman format.</p>
+        <p>A failed check exits with code 1, so your pipeline stops where it should.</p>
+        </div>
+      </div>
+      <figure class="code terminal">
+        <figcaption>Terminal</figcaption>
+<pre tabindex="0"><b>$ requestor run shop.json --env local.json --folder Orders</b>
+Orders/List orders: GET http://127.0.0.1:8099/orders?page=1&amp;limit=3 -&gt; 200 39 ms 637 B
+  <i>✓</i> Status is 200
+  <i>✓</i> Has orders
+Orders/Get order: GET http://127.0.0.1:8099/orders/ord_1042 -&gt; 200 82 ms 637 B</pre>
+      </figure>
+    </section>
+
+    <section class="wrap rest" aria-labelledby="rest-title">
+      <h2 id="rest-title">The everyday parts are there too.</h2>
+      <dl>
+        <div><dt>Bodies</dt><dd>JSON, XML, text, form data, URL-encoded, files, GraphQL and SOAP.</dd></div>
+        <div><dt>Auth</dt><dd>Basic, Bearer and API key, inherited from the collection or folder.</dd></div>
+        <div><dt>Variables</dt><dd>Environments with autocomplete, hover previews and inline editing.</dd></div>
+        <div><dt>Live connections</dt><dd>WebSocket messages and server-sent events, listed as they arrive.</dd></div>
+        <div><dt>Responses</dt><dd>Fold, search, filter with JSONPath, save to a file, and compare with the previous send.</dd></div>
+        <div><dt>Network</dt><dd>Proxy with a username, client certificates, redirects, timeouts, size limit and HTTP version.</dd></div>
+        <div><dt>Code</dt><dd>Copy any request as cURL, JavaScript, Python, Java or an .http file.</dd></div>
+        <div><dt>Keyboard</dt><dd>A command palette on <kbd>⌘K</kbd> or <kbd>Ctrl K</kbd>, and shortcuts for sending, tabs and panels.</dd></div>
+      </dl>
+    </section>
+  <section class="get" id="download" aria-labelledby="download-title">
+    <div class="wrap">
+      <h2 id="download-title">Download Requestor</h2>
+      <p class="lead">Free and open source under the MIT license.</p>
+      <ul class="platforms" data-platforms>
+        <li data-platform="macos">
+          <h3>macOS</h3>
+          <div>
+            <p>Apple silicon and Intel. Install or update from the terminal:</p>
+            <div class="command"><code data-command>curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scripts/install.sh | sh</code><button type="button" data-copy aria-live="polite">Copy</button></div>
+            <p class="fine">If you download the app in a browser, macOS may say it could not verify it. Open System Settings, then Privacy &amp; Security, and click Open Anyway.</p>
+          </div>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/Requestor-macos.zip">Download .zip</a>
+        </li>
+        <li data-platform="windows">
+          <h3>Windows</h3>
+          <p>64-bit. Unzip and open requestor-app.exe. The command-line binary, requestor.exe, is next to it.</p>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/requestor-windows-x86_64.zip">Download .zip</a>
+        </li>
+        <li data-platform="linux">
+          <h3>Linux</h3>
+          <p>x86_64. Unpack and run. File dialogs use your desktop's portal or zenity.</p>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/requestor-linux-x86_64.tar.gz">Download .tar.gz</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="wrap">
+      <p>Postman is a trademark of Postman, Inc. Requestor is an independent project.</p>
+      <nav aria-label="Project">
+        <a href="https://github.com/muhsincaliskan/requestor#readme">Documentation</a>
+        <a href="https://github.com/muhsincaliskan/requestor/releases">All releases</a>
+        <a href="https://github.com/muhsincaliskan/requestor/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

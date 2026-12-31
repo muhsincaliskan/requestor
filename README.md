@@ -7,6 +7,8 @@
   Postman-compatible collections in a fraction of the memory, with no account.
 </p>
 
+<p align="center"><a href="https://muhsincaliskan.github.io/requestor/">Website</a></p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey.svg" alt="macOS, Linux and Windows">
@@ -55,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scrip
 
 It puts Requestor in Applications and opens without the "could not verify" warning, because files `curl` downloads are not marked as coming from the internet.
 
-Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or a `.zip` for Windows (the app is `Requestor.exe`, the command-line binary is in `cli\requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
+Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or a `.zip` for Windows (the app is `requestor-app.exe`, the command-line binary is `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
 
 On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose file does nothing, but you can still drop files onto the window or paste text and addresses into Import.
 
@@ -234,6 +236,7 @@ Run `requestor --help` for every option. The exit code is 0 when every request s
 - `crates/core`: HTTP engine, collection and environment models, variable resolution, importers and exporters. No UI dependencies.
 - `crates/cli`: the `requestor` command-line binary.
 - `crates/app`: the egui desktop application.
+- `site/public`: the website, plain HTML, CSS and JavaScript without a build step. Pushes to `main` publish it to GitHub Pages. Preview it with `python3 -m http.server -d site/public` and run its tests with `node --test site/tests/*.mjs`.
 
 ## Development
 
