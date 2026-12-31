@@ -268,10 +268,9 @@ Eight more tabs added about 7 MB. The session's lifetime peak footprint was 185 
 
 Task Manager on a Windows PC with both apps in use, on 2026-12-31. Requestor had more than 20 tabs open, Postman three to five.
 
-| App | Memory in Task Manager |
-| --- | --- |
-| Requestor | 30.8 MB |
-| Postman, 7 processes | 759.9 MB |
+<img src="docs/screenshots/windows-task-manager.png" width="661" alt="Windows Task Manager in Turkish: Postman with 7 processes uses 759.9 MB and 12.8% CPU, Requestor uses 30.8 MB and 0.3% CPU">
+
+Requestor used 30.8 MB and Postman's 7 processes used 759.9 MB. The Windows here is in Turkish, where "Bellek" is memory.
 
 This is a snapshot, not a controlled test. Postman was using the processor at that moment; an earlier reading showed 624.9 MB. Task Manager and the macOS footprint count memory differently, so do not compare the numbers across systems.
 
