@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convert OpenAPI to a Postman collection | Requestor</title>
+  <meta name="description" content="Turn an OpenAPI 3 JSON file or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
+  <link rel="canonical" href="https://requestor.layernaut.com/openapi-to-postman/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Requestor">
+  <meta property="og:title" content="Convert OpenAPI to a Postman collection | Requestor">
+  <meta property="og:description" content="Turn an OpenAPI 3 JSON file or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
+  <meta property="og:url" content="https://requestor.layernaut.com/openapi-to-postman/">
+  <meta property="og:image" content="https://requestor.layernaut.com/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/hero.css">
+  <link rel="stylesheet" href="../css/sections.css">
+  <link rel="stylesheet" href="../css/article.css">
+  <script src="../js/first-theme.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Requestor",
+      "item": "https://requestor.layernaut.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Convert OpenAPI to a Postman collection",
+      "item": "https://requestor.layernaut.com/openapi-to-postman/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="bar wrap">
+      <a class="brand" href="../"><img src="../images/icon.svg" width="34" height="34" alt="">Requestor</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/muhsincaliskan/requestor">GitHub</a>
+        <a href="../#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="stage article-head">
+      <div class="wrap">
+        <h1>Convert OpenAPI to a Postman collection.</h1>
+        <p>One command turns an OpenAPI 3 file into a Postman v2.1 collection on your own machine. Nothing is uploaded.</p>
+      </div>
+    </div>
+    <article class="wrap article">
+      <h2>Convert a file</h2>
+      <figure class="code">
+        <figcaption>Terminal</figcaption>
+<pre tabindex="0">requestor import openapi.json --to postman &gt; shop.postman_collection.json</pre>
+      </figure>
+      <p>The result opens in Postman, in Requestor and in anything else that reads the v2.1 format.</p>
+
+      <h2>What ends up in the collection</h2>
+      <ul>
+        <li>Each tag becomes a folder, and each operation becomes a request named after its summary.</li>
+        <li>The server address becomes a <code>baseUrl</code> variable, so you can point the collection at another host.</li>
+        <li>Request bodies are filled with the example values from the schema.</li>
+        <li>Optional query parameters are included but switched off.</li>
+      </ul>
+      <figure class="code">
+        <figcaption>One request from the result, shortened</figcaption>
+<pre tabindex="0">{
+  "name": "Create order",
+  "request": {
+    "method": "POST",
+    "header": [{ "key": "Content-Type", "value": "application/json" }],
+    "body": {
+      "mode": "raw",
+      "raw": "{\n  \"quantity\": 2,\n  \"sku\": \"KB-75\"\n}"
+    },
+    "url": { "raw": "{{baseUrl}}/orders" }
+  }
+}</pre>
+      </figure>
+
+      <h2>YAML files</h2>
+      <p>Requestor reads OpenAPI 3 as JSON. Convert a YAML file first, for example with <a href="https://github.com/mikefarah/yq">yq</a>:</p>
+      <figure class="code">
+        <figcaption>Terminal</figcaption>
+<pre tabindex="0">yq -o=json openapi.yaml &gt; openapi.json</pre>
+      </figure>
+
+      <h2>WSDL and SOAP</h2>
+      <p>The same command reads WSDL 1.1, from a file or an address. Every operation becomes a SOAP request with a sample envelope and its SOAPAction.</p>
+      <figure class="code">
+        <figcaption>Terminal</figcaption>
+<pre tabindex="0">requestor import "https://host/service.asmx?wsdl" --to postman &gt; service.postman_collection.json</pre>
+      </figure>
+
+      <h2>Prefer a window?</h2>
+      <p>In the app, choose <strong>Import</strong> and drop the file in. You can send the requests straight away, or <a href="../newman-alternative/">run the collection in CI</a>.</p>
+    </article>
+    <section class="get article-get">
+      <div class="wrap">
+        <h2>Convert your first file</h2>
+        <p class="lead">Free and open source, for macOS, Windows and Linux.</p>
+        <a class="button solid" href="https://github.com/muhsincaliskan/requestor/releases/latest">Get the command-line version</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="wrap">
+      <p>Postman is a trademark of Postman, Inc. Requestor is an independent project.</p>
+      <nav aria-label="Project">
+        <a href="../postman-alternative/">Postman alternative</a>
+        <a href="../newman-alternative/">Newman alternative</a>
+        <a href="../openapi-to-postman/">OpenAPI to Postman</a>
+        <a href="https://github.com/muhsincaliskan/requestor#readme">Documentation</a>
+        <a href="https://github.com/muhsincaliskan/requestor/releases">All releases</a>
+        <a href="https://github.com/muhsincaliskan/requestor/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

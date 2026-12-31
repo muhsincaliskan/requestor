@@ -232,7 +232,7 @@ Run `requestor --help` for every option. The exit code is 0 when every request s
 - `crates/core`: HTTP engine, collection and environment models, variable resolution, importers and exporters. No UI dependencies.
 - `crates/cli`: the `requestor` command-line binary.
 - `crates/app`: the egui desktop application.
-- `site/public`: the website, plain HTML, CSS and JavaScript without a build step. Cloudflare Pages publishes it to requestor.layernaut.com when it changes on `main`. Preview it with `python3 -m http.server -d site/public` and run its tests with `node --test site/tests/*.mjs`.
+- `site/public`: the website, plain HTML, CSS and JavaScript without a build step. List new pages in its `sitemap.xml`. Cloudflare Pages publishes it to requestor.layernaut.com when it changes on `main`. Preview it with `python3 -m http.server -d site/public` and run its tests with `node --test site/tests/*.mjs`.
 
 ## Development
 

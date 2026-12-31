@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Newman alternative: run Postman collections in CI | Requestor</title>
+  <meta name="description" content="Run Postman collections from the command line and in CI with one small binary. No Node.js, no account. Includes a GitHub Actions example.">
+  <link rel="canonical" href="https://requestor.layernaut.com/newman-alternative/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Requestor">
+  <meta property="og:title" content="Newman alternative: run Postman collections in CI | Requestor">
+  <meta property="og:description" content="Run Postman collections from the command line and in CI with one small binary. No Node.js, no account. Includes a GitHub Actions example.">
+  <meta property="og:url" content="https://requestor.layernaut.com/newman-alternative/">
+  <meta property="og:image" content="https://requestor.layernaut.com/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/hero.css">
+  <link rel="stylesheet" href="../css/sections.css">
+  <link rel="stylesheet" href="../css/article.css">
+  <script src="../js/first-theme.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Requestor",
+      "item": "https://requestor.layernaut.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Run Postman collections without Newman",
+      "item": "https://requestor.layernaut.com/newman-alternative/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="bar wrap">
+      <a class="brand" href="../"><img src="../images/icon.svg" width="34" height="34" alt="">Requestor</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/muhsincaliskan/requestor">GitHub</a>
+        <a href="../#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="stage article-head">
+      <div class="wrap">
+        <h1>Run Postman collections without Newman.</h1>
+        <p>Postman says Newman won't receive updates or fixes. The requestor command runs the same v2.1 collection files as a single binary, with no Node.js and no account.</p>
+      </div>
+    </div>
+    <article class="wrap article">
+      <h2>Run a collection</h2>
+      <figure class="code">
+        <figcaption>Terminal</figcaption>
+<pre tabindex="0">$ requestor run shop.json --env local.json --request "List orders"
+Orders/List orders: GET http://127.0.0.1:8099/orders?page=1&amp;limit=3 -&gt; 200 42 ms 637 B
+  ✗ Status is 201: got 200
+  ✓ Has orders</pre>
+      </figure>
+      <p>Checks saved with each request run after its response, and values a script saves are passed to the requests that follow. A failed check fails the request.</p>
+
+      <h2>Exit codes</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>Every request succeeded</td></tr>
+            <tr><th scope="row">1</th><td>At least one request or check failed</td></tr>
+            <tr><th scope="row">2</th><td>The command or an input file is wrong</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>GitHub Actions example</h2>
+      <figure class="code">
+        <figcaption>.github/workflows/api.yml</figcaption>
+<pre tabindex="0">name: API checks
+on: [push]
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get requestor
+        run: |
+          curl -fsSL https://github.com/muhsincaliskan/requestor/releases/latest/download/requestor-linux-x86_64.tar.gz | tar -xz requestor
+      - name: Run the collection
+        run: ./requestor run shop.json --env ci.json --var token=${{ secrets.API_TOKEN }}</pre>
+      </figure>
+
+      <h2>Newman options and their equivalents</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th scope="col">Newman</th><th scope="col">Requestor</th></tr></thead>
+          <tbody>
+            <tr><td><code>newman run shop.json</code></td><td><code>requestor run shop.json</code></td></tr>
+            <tr><td><code>-e ci.json</code></td><td><code>--env ci.json</code></td></tr>
+            <tr><td><code>--folder Orders</code></td><td><code>--folder Orders</code></td></tr>
+            <tr><td><code>--env-var "token=abc"</code></td><td><code>--var token=abc</code></td></tr>
+            <tr><td><code>--timeout-request 5000</code></td><td><code>--timeout-ms 5000</code></td></tr>
+            <tr><td><code>--insecure</code></td><td><code>--insecure</code></td></tr>
+            <tr><td><code>--reporters json</code></td><td><code>--json</code>, one object per request</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>What it doesn't do</h2>
+      <p>Requestor does not run JavaScript. It converts common <code>pm.test</code> and <code>pm.expect</code> scripts and skips a script that has a line it can't convert. There are no iterations, CSV data files or HTML reports. If you need those, <a href="https://learning.postman.com/docs/reference/newman-cli/command-line-integration-with-newman/">Postman recommends its own CLI</a> as the replacement for Newman.</p>
+      <p>Starting from an API description instead? <a href="../openapi-to-postman/">Convert OpenAPI to a Postman collection</a> with the same binary.</p>
+    </article>
+    <section class="get article-get">
+      <div class="wrap">
+        <h2>Run your collection in one minute</h2>
+        <p class="lead">Free and open source, for macOS, Windows and Linux.</p>
+        <a class="button solid" href="https://github.com/muhsincaliskan/requestor/releases/latest">Get the command-line version</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="wrap">
+      <p>Postman is a trademark of Postman, Inc. Requestor is an independent project.</p>
+      <nav aria-label="Project">
+        <a href="../postman-alternative/">Postman alternative</a>
+        <a href="../newman-alternative/">Newman alternative</a>
+        <a href="../openapi-to-postman/">OpenAPI to Postman</a>
+        <a href="https://github.com/muhsincaliskan/requestor#readme">Documentation</a>
+        <a href="https://github.com/muhsincaliskan/requestor/releases">All releases</a>
+        <a href="https://github.com/muhsincaliskan/requestor/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

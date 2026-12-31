@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A lightweight Postman alternative with no account | Requestor</title>
+  <meta name="description" content="Requestor is a free, open source Postman alternative. It opens Postman v2.1 collections, keeps them as files on your disk and idles at about 37 MB of memory.">
+  <link rel="canonical" href="https://requestor.layernaut.com/postman-alternative/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Requestor">
+  <meta property="og:title" content="A lightweight Postman alternative with no account | Requestor">
+  <meta property="og:description" content="Requestor is a free, open source Postman alternative. It opens Postman v2.1 collections, keeps them as files on your disk and idles at about 37 MB of memory.">
+  <meta property="og:url" content="https://requestor.layernaut.com/postman-alternative/">
+  <meta property="og:image" content="https://requestor.layernaut.com/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/hero.css">
+  <link rel="stylesheet" href="../css/sections.css">
+  <link rel="stylesheet" href="../css/article.css">
+  <script src="../js/first-theme.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Requestor",
+      "item": "https://requestor.layernaut.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "A lightweight Postman alternative",
+      "item": "https://requestor.layernaut.com/postman-alternative/"
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="bar wrap">
+      <a class="brand" href="../"><img src="../images/icon.svg" width="34" height="34" alt="">Requestor</a>
+      <nav aria-label="Main">
+        <a href="https://github.com/muhsincaliskan/requestor">GitHub</a>
+        <a href="../#download">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="stage article-head">
+      <div class="wrap">
+        <h1>A lightweight Postman alternative.</h1>
+        <p>Requestor opens the collections you already have, stores everything on your own disk, and needs no account. This page says what you gain, what you lose and how to move.</p>
+      </div>
+    </div>
+    <article class="wrap article">
+      <h2>How they compare</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th scope="col"><span class="hidden">Topic</span></th><th scope="col">Requestor</th><th scope="col">Postman</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Memory, five tabs open and idle</th><td>About 37 MB</td><td>About 641 MB (version 11.99)</td></tr>
+            <tr><th scope="row">Saved collections and environments</th><td>No account</td><td><a href="https://learning.postman.com/docs/getting-started/basics/using-api-client/">In a workspace</a>, after signing in</td></tr>
+            <tr><th scope="row">Where your work lives</th><td>JSON files on your disk</td><td>Synced to Postman's cloud</td></tr>
+            <tr><th scope="row">Collection format</th><td>Postman v2.1</td><td>Postman v2.1 export</td></tr>
+            <tr><th scope="row">Scripts</th><td>A short English language, saved as Postman JavaScript</td><td>Full JavaScript</td></tr>
+            <tr><th scope="row">Source code</th><td>Open, MIT license</td><td>Closed</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Memory was measured on macOS as physical footprint, with one collection open in both apps and all of Postman's processes added together. <a href="https://github.com/muhsincaliskan/requestor#memory">The method and the script are in the repository</a>.</p>
+
+      <h2>When Postman is the better choice</h2>
+      <p>Stay with Postman if you rely on shared cloud workspaces, mock servers, monitors, gRPC or MQTT, or scripts that need full JavaScript. Requestor applies Basic, Bearer and API key auth. It keeps other auth settings, such as OAuth 2.0, in the file, but does not run them.</p>
+
+      <h2>Move your collections over</h2>
+      <ol>
+        <li>Open Requestor and choose <strong>Import from Postman</strong>.</li>
+        <li>Paste a Postman API key to pick whole workspaces, or drop the JSON or zip files you exported from Postman.</li>
+        <li>Send a request. Folders, variables, saved examples and auth come with the collection.</li>
+      </ol>
+      <p>You can go back at any time. Requestor exports the same Postman v2.1 format, and fields it doesn't know stay in the file.</p>
+
+      <h2>What happens to scripts</h2>
+      <p>Common test scripts are converted when you import them. A line such as <code>pm.response.to.have.status(200)</code> becomes <code>expect status is 200</code>. If a script has a line Requestor can't convert, that script does not run, and the original JavaScript is kept unchanged.</p>
+
+      <h2>Use it from the terminal too</h2>
+      <p>The same collections run from the command line and in CI. See <a href="../newman-alternative/">how to run Postman collections without Newman</a>.</p>
+    </article>
+    <section class="get article-get">
+      <div class="wrap">
+        <h2>Try it with your own collection</h2>
+        <p class="lead">Free and open source, for macOS, Windows and Linux.</p>
+        <a class="button solid" href="../#download">Download Requestor</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="wrap">
+      <p>Postman is a trademark of Postman, Inc. Requestor is an independent project.</p>
+      <nav aria-label="Project">
+        <a href="../postman-alternative/">Postman alternative</a>
+        <a href="../newman-alternative/">Newman alternative</a>
+        <a href="../openapi-to-postman/">OpenAPI to Postman</a>
+        <a href="https://github.com/muhsincaliskan/requestor#readme">Documentation</a>
+        <a href="https://github.com/muhsincaliskan/requestor/releases">All releases</a>
+        <a href="https://github.com/muhsincaliskan/requestor/issues">Report a problem</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
