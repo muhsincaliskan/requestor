@@ -1,8 +1,10 @@
+use serde_json::Value;
+
 use super::super::syntax::Expr;
 use super::normalize::{self, expressible, normalized};
-use super::value::{literal, variable_ref};
+use super::value::variable_ref;
 use super::Recognizer;
-use crate::script::{Comparison, Condition, Operand, Phase, Subject, VariableTarget};
+use crate::script::{Comparison, Condition, JsonKind, Operand, Phase, Subject, VariableTarget};
 
 const HEADER_PRESENCE_CALL: &str = "pm.response.headers.has";
 const VARIABLE_PRESENCE_CALLS: [(&str, VariableTarget); 3] = [
@@ -12,6 +14,8 @@ const VARIABLE_PRESENCE_CALLS: [(&str, VariableTarget); 3] = [
 ];
 const EMPTY_CALL: &str = "_.isEmpty";
 const INCLUDES: &str = "includes";
+const LEGACY_HAS: &str = "has";
+const IS_ARRAY_CALL: &str = "Array.isArray";
 const UNDEFINED: &str = "undefined";
 
 impl Recognizer {
@@ -22,6 +26,9 @@ impl Recognizer {
     fn raw_condition(&self, expression: &Expr) -> Option<Condition> {
         match expression {
             Expr::Group(inner) => self.raw_condition(inner),
+            Expr::Name(name) if self.aliases.condition(name).is_some() => {
+                self.aliases.condition(name).cloned()
+            }
             Expr::Binary("&&", left, right) => Some(Condition::All(vec![
                 self.raw_condition(left)?,
                 self.raw_condition(right)?,
@@ -37,6 +44,11 @@ impl Recognizer {
     }
 
     fn negation(&self, inner: &Expr) -> Option<Condition> {
+        if let Expr::Not(twice) = inner {
+            if let Some(condition) = self.truthy(twice) {
+                return Some(condition);
+            }
+        }
         if !matches!(inner, Expr::Group(_)) {
             if let Some(condition) = self.call_condition(inner) {
                 return Some(normalize::negated(condition));
@@ -46,7 +58,11 @@ impl Recognizer {
     }
 
     fn binary(&self, operator: &str, left: &Expr, right: &Expr) -> Option<Condition> {
-        let subject = self.subject(left)?;
+        let Some(subject) = self.subject(left) else {
+            self.subject(right)?;
+            self.operand(left)?;
+            return self.binary(mirrored(operator)?, right, left);
+        };
         if right.path().as_deref() == Some(UNDEFINED) {
             let comparison = match operator {
                 "===" | "==" => Comparison::NotExists,
@@ -55,27 +71,45 @@ impl Recognizer {
             };
             return Some(compare(subject, comparison, None));
         }
-        if let (Subject::Variable(_), Some(value)) = (&subject, literal(right)) {
-            if value.is_null() && !is_strict(operator) {
-                return missing_variable(subject, operator);
-            }
-            if self.phase == Phase::BeforeRequest && is_strict(operator) && !value.is_string() {
-                return None;
-            }
+        let literal = self.literal(right);
+        if literal.as_ref().is_some_and(Value::is_null) && !is_strict(operator) {
+            return missing(subject, operator);
+        }
+        if self.is_unsafe_guard(&subject, operator, literal.as_ref()) {
+            return None;
         }
         let comparison = match operator {
             "===" | "==" => Comparison::Is,
             "!==" | "!=" => Comparison::IsNot,
             ">" => Comparison::Above,
             "<" => Comparison::Below,
+            ">=" => Comparison::AtLeast,
+            "<=" => Comparison::AtMost,
             _ => return None,
         };
         let operand = self.operand_for(&subject, right)?;
         Some(compare(subject, comparison, Some(operand)))
     }
 
+    fn is_unsafe_guard(&self, subject: &Subject, operator: &str, value: Option<&Value>) -> bool {
+        self.phase == Phase::BeforeRequest
+            && is_strict(operator)
+            && subject.is_variable()
+            && value.is_some_and(|value| !value.is_string())
+    }
+
     fn call_condition(&self, expression: &Expr) -> Option<Condition> {
-        if let Some((object, [needle])) = expression.method_call(INCLUDES) {
+        if let Some((kind, value)) = kind_call(expression) {
+            let subject = self.subject(value).filter(|found| !found.is_variable())?;
+            return Some(compare(subject, Comparison::IsKind(kind), None));
+        }
+        let contains = expression
+            .method_call(INCLUDES)
+            .or_else(|| self.legacy_has(expression));
+        if let Some((object, [needle])) = contains {
+            if let Expr::List(items) = object {
+                return self.one_of(self.subject(needle)?, items)?.pop();
+            }
             return Some(compare(
                 self.subject(object)?,
                 Comparison::Contains,
@@ -98,13 +132,37 @@ impl Recognizer {
 
     fn truthy(&self, expression: &Expr) -> Option<Condition> {
         match self.subject(expression)? {
-            subject @ Subject::Json(_) => Some(compare(subject, Comparison::Exists, None)),
-            _ => None,
+            Subject::Variable(_) if self.phase == Phase::BeforeRequest => None,
+            Subject::Count(path) => Some(compare_with(
+                Subject::Count(path),
+                Comparison::IsNot,
+                Operand::Literal(Value::from(0)),
+            )),
+            subject => Some(compare(subject, Comparison::IsTruthy, None)),
         }
+    }
+
+    fn legacy_has<'a>(&self, expression: &'a Expr) -> Option<(&'a Expr, &'a [Expr])> {
+        expression
+            .method_call(LEGACY_HAS)
+            .filter(|(object, _)| self.subject(object) == Some(Subject::Body))
     }
 }
 
-fn missing_variable(subject: Subject, operator: &str) -> Option<Condition> {
+fn missing(subject: Subject, operator: &str) -> Option<Condition> {
+    if matches!(subject, Subject::Json(_)) {
+        let is_null = compare_with(
+            subject.clone(),
+            Comparison::Is,
+            Operand::Literal(Value::Null),
+        );
+        let missing = Condition::Any(vec![compare(subject, Comparison::NotExists, None), is_null]);
+        return match operator {
+            "==" => Some(missing),
+            "!=" => Some(normalize::negated_parts(missing)),
+            _ => None,
+        };
+    }
     let comparison = match operator {
         "==" => Comparison::NotExists,
         "!=" => Comparison::Exists,
@@ -113,8 +171,46 @@ fn missing_variable(subject: Subject, operator: &str) -> Option<Condition> {
     Some(compare(subject, comparison, None))
 }
 
+fn mirrored(operator: &str) -> Option<&str> {
+    Some(match operator {
+        "===" | "==" | "!==" | "!=" => operator,
+        ">" => "<",
+        "<" => ">",
+        ">=" => "<=",
+        "<=" => ">=",
+        _ => return None,
+    })
+}
+
+fn kind_call(expression: &Expr) -> Option<(JsonKind, &Expr)> {
+    if let Some([value]) = expression.call_of(IS_ARRAY_CALL) {
+        return Some((JsonKind::List, value));
+    }
+    JsonKind::all().find_map(|kind| match expression.call_of(kind.test_call())? {
+        [value] => Some((kind, value)),
+        _ => None,
+    })
+}
+
 fn is_strict(operator: &str) -> bool {
     matches!(operator, "===" | "!==")
+}
+
+pub(super) fn is_boolean(expression: &Expr) -> bool {
+    match expression {
+        Expr::Group(inner) => is_boolean(inner),
+        Expr::Binary("&&" | "||", left, right) => is_boolean(left) && is_boolean(right),
+        Expr::Binary(..) | Expr::Not(_) | Expr::Call(..) => true,
+        _ => false,
+    }
+}
+
+pub(super) fn compare_with(
+    subject: Subject,
+    comparison: Comparison,
+    operand: Operand,
+) -> Condition {
+    compare(subject, comparison, Some(operand))
 }
 
 pub(super) fn compare(

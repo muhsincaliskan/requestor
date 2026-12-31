@@ -13,6 +13,7 @@ pub(super) enum Expr {
     Negate(Box<Expr>),
     Group(Box<Expr>),
     Binary(&'static str, Box<Expr>, Box<Expr>),
+    List(Vec<Expr>),
     Function(Body),
 }
 
@@ -27,6 +28,10 @@ pub(super) enum JsStatement {
     Expression(Expr),
     Declare {
         name: String,
+        value: Expr,
+    },
+    Unpack {
+        fields: Vec<(String, String)>,
         value: Expr,
     },
     If {

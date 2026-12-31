@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 use serde_json::Value;
 
 use crate::script::Comparison;
@@ -16,11 +18,21 @@ pub(super) fn holds(
         Comparison::IsNot => !both(observed, operand, loosely_equal),
         Comparison::Contains => both(observed, operand, contains),
         Comparison::NotContains => !both(observed, operand, contains),
+        Comparison::IsKind(kind) => observed.is_some_and(|value| kind.matches(value)),
+        Comparison::IsNotKind(kind) => !observed.is_some_and(|value| kind.matches(value)),
+        Comparison::IsTruthy => observed.is_some_and(is_truthy),
+        Comparison::IsNotTruthy => !observed.is_some_and(is_truthy),
+        Comparison::AtLeast => both(observed, operand, |left, right| {
+            ordered(left, right, Ordering::is_ge)
+        }),
+        Comparison::AtMost => both(observed, operand, |left, right| {
+            ordered(left, right, Ordering::is_le)
+        }),
         Comparison::Above => both(observed, operand, |left, right| {
-            ordered(left, right, f64::gt)
+            ordered(left, right, Ordering::is_gt)
         }),
         Comparison::Below => both(observed, operand, |left, right| {
-            ordered(left, right, f64::lt)
+            ordered(left, right, Ordering::is_lt)
         }),
     }
 }
@@ -43,6 +55,16 @@ fn both(
     }
 }
 
+fn is_truthy(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::Bool(flag) => *flag,
+        Value::Number(number) => number.as_f64() != Some(0.0),
+        Value::String(text) => !text.is_empty(),
+        Value::Array(_) | Value::Object(_) => true,
+    }
+}
+
 fn is_empty(value: &Value) -> bool {
     match value {
         Value::Null => true,
@@ -57,9 +79,23 @@ fn loosely_equal(left: &Value, right: &Value) -> bool {
     if left == right {
         return true;
     }
+    if is_flag_or_null(left) || is_flag_or_null(right) {
+        return false;
+    }
     match (number_of(left), number_of(right)) {
         (Some(left), Some(right)) => left == right,
         _ => text_of(left) == text_of(right),
+    }
+}
+
+fn is_flag_or_null(value: &Value) -> bool {
+    matches!(value, Value::Bool(_) | Value::Null)
+}
+
+pub(super) fn as_text_operand(operand: Value) -> Value {
+    match operand {
+        Value::Bool(flag) => Value::String(flag.to_string()),
+        other => other,
     }
 }
 
@@ -71,10 +107,21 @@ fn contains(haystack: &Value, needle: &Value) -> bool {
     }
 }
 
-fn ordered(left: &Value, right: &Value, order: fn(&f64, &f64) -> bool) -> bool {
-    match (number_of(left), number_of(right)) {
-        (Some(left), Some(right)) => order(&left, &right),
-        _ => false,
+fn ordered(left: &Value, right: &Value, order: fn(Ordering) -> bool) -> bool {
+    let ordering = match (amount_of(left), amount_of(right)) {
+        (Some(left), Some(right)) => left.partial_cmp(&right),
+        _ => left
+            .as_str()
+            .zip(right.as_str())
+            .map(|(left, right)| left.cmp(right)),
+    };
+    ordering.is_some_and(order)
+}
+
+fn amount_of(value: &Value) -> Option<f64> {
+    match value.as_str() {
+        Some(text) if text.trim().is_empty() => Some(0.0),
+        _ => number_of(value),
     }
 }
 

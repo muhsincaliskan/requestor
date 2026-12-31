@@ -3,6 +3,8 @@ use serde_json::{Number, Value};
 use super::super::syntax::Expr;
 use super::Recognizer;
 use crate::script::dynamic::MILLIS_PER_SECOND;
+use crate::script::js::TEXT_CALL;
+use crate::script::path::LENGTH;
 use crate::script::{Dynamic, JsonPath, Operand, Subject, VariableRef, VariableTarget};
 
 const STATUS_PATHS: [&str; 2] = ["pm.response.code", "responseCode.code"];
@@ -18,11 +20,15 @@ const VARIABLE_CALLS: [(&str, VariableTarget); 4] = [
         VariableTarget::Environment,
     ),
 ];
-const LENGTH: &str = "length";
 
 impl Recognizer {
     pub(super) fn subject(&self, expression: &Expr) -> Option<Subject> {
         let expression = expression.ungrouped();
+        if let Expr::Name(name) = expression {
+            if let Some(subject) = self.aliases.subject(name) {
+                return Some(subject.clone());
+            }
+        }
         let path = expression.path();
         if STATUS_PATHS
             .iter()
@@ -47,12 +53,28 @@ impl Recognizer {
         if let Some(variable) = variable_ref(expression, &VARIABLE_CALLS) {
             return Some(Subject::Variable(variable));
         }
-        self.json_path(expression).map(Subject::Json)
+        if let Expr::Member(object, field) = expression {
+            if field == LENGTH {
+                return self
+                    .json_path(object)
+                    .and_then(JsonPath::writable)
+                    .map(Subject::Count);
+            }
+        }
+        if let Some([value]) = expression.call_of(TEXT_CALL) {
+            return self.subject(value).filter(Subject::is_variable);
+        }
+        self.json_path(expression)
+            .and_then(JsonPath::writable)
+            .map(Subject::Json)
     }
 
     pub(super) fn json_path(&self, expression: &Expr) -> Option<JsonPath> {
         match expression.ungrouped() {
-            Expr::Name(name) => self.aliases.get(name).cloned(),
+            Expr::Name(name) => match self.aliases.subject(name)? {
+                Subject::Json(path) => Some(path.clone()),
+                _ => None,
+            },
             Expr::Member(_, field) if field == LENGTH => None,
             Expr::Member(object, field) => Some(self.json_path(object)?.with_key(field)),
             Expr::Index(object, index) => {
@@ -69,16 +91,29 @@ impl Recognizer {
         }
     }
 
+    pub(super) fn literal(&self, expression: &Expr) -> Option<Value> {
+        match expression.ungrouped() {
+            Expr::Name(name) => self.aliases.literal(name).cloned(),
+            _ => None,
+        }
+        .or_else(|| literal(expression))
+    }
+
     pub(super) fn operand(&self, expression: &Expr) -> Option<Operand> {
         if let Some(variable) = variable_ref(expression, &VARIABLE_CALLS) {
             return Some(Operand::Variable(variable));
         }
-        literal(expression).map(Operand::Literal)
+        if let Expr::Name(name) = expression {
+            if let Some(Subject::Variable(variable)) = self.aliases.subject(name) {
+                return Some(Operand::Variable(variable.clone()));
+            }
+        }
+        self.literal(expression).map(Operand::Literal)
     }
 
     pub(super) fn operand_for(&self, subject: &Subject, expression: &Expr) -> Option<Operand> {
         let operand = self.operand(expression)?;
-        let numeric = matches!(subject, Subject::Status | Subject::Time);
+        let numeric = matches!(subject, Subject::Status | Subject::Time | Subject::Count(_));
         match &operand {
             Operand::Literal(value) if numeric && !value.is_number() => None,
             _ => Some(operand),
@@ -117,7 +152,7 @@ pub(super) fn variable_ref(
     })
 }
 
-pub(super) fn literal(expression: &Expr) -> Option<Value> {
+fn literal(expression: &Expr) -> Option<Value> {
     match expression.ungrouped() {
         Expr::Text(text) => Some(Value::String(text.clone())),
         Expr::Number(number) => Some(Value::Number(number.clone())),

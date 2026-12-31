@@ -3,6 +3,7 @@ use serde_json::Value;
 use super::compare::text_of;
 use super::Runner;
 use crate::response::HttpResponse;
+use crate::script::path::LENGTH;
 use crate::script::{Subject, VariableRef, VariableTarget};
 
 const NO_RESPONSE: &str = "there is no response yet";
@@ -25,6 +26,7 @@ impl Runner<'_, '_> {
                 .header(name)
                 .map(|value| Value::String(value.to_string())),
             Subject::Json(path) => path.find(self.json(response)?).cloned(),
+            Subject::Count(path) => path.find(self.json(response)?).and_then(count_of),
             Subject::Variable(_) => None,
         })
     }
@@ -61,6 +63,15 @@ impl Runner<'_, '_> {
             serde_json::from_slice(&response.body).map_err(|_| NOT_JSON.to_string())
         });
         parsed.as_ref().map_err(Clone::clone)
+    }
+}
+
+fn count_of(value: &Value) -> Option<Value> {
+    match value {
+        Value::Array(items) => Some(Value::from(items.len())),
+        Value::String(text) => Some(Value::from(text.encode_utf16().count())),
+        Value::Object(fields) => fields.get(LENGTH).cloned(),
+        _ => None,
     }
 }
 

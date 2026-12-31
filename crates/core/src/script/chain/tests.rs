@@ -58,16 +58,20 @@ fn an_unconverted_script_that_could_stop_the_request_holds_it() {
         "await check(() => pm.execution.skipRequest());",
         "if (!CryptoJS) { throw new TypeError('no'); }",
         "[1].forEach(() => pm.expect.fail('no'));",
-        "/* note */ pm.execution.skipRequest();",
+        "console.log(run(() => pm.execution.skipRequest()));",
+        "pm.test('x', () => { pm.execution.skipRequest(); });",
         "pm.expect(pm.environment.get('env')).to.eql('dev');",
         "if (pm.environment.get('allow') !== true) { pm.execution.skipRequest(); }",
         "if (pm.environment.get('allow') === null) { pm.execution.skipRequest(); }",
     ] {
         let scripts = chain(guard, "", "");
-        assert!(matches!(
-            verdict(&scripts, UnconvertedGuards::Hold),
-            Verdict::Held(held) if held[0].owner == shop()
-        ));
+        assert!(
+            matches!(
+                verdict(&scripts, UnconvertedGuards::Hold),
+                Verdict::Held(held) if held[0].owner == shop()
+            ),
+            "{guard}"
+        );
         assert_eq!(verdict(&scripts, UnconvertedGuards::Ignore), Verdict::Send);
     }
 }
@@ -81,7 +85,7 @@ fn an_unconverted_script_without_a_guard_only_warns() {
 
 #[test]
 fn a_skip_wins_over_a_later_unconverted_guard() {
-    let scripts = chain(SKIP, "/* x */ throw 1;", "");
+    let scripts = chain(SKIP, "throw 1;", "");
     assert_eq!(
         verdict(&scripts, UnconvertedGuards::Hold),
         Verdict::Skipped(shop())

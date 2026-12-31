@@ -1,8 +1,9 @@
+mod condition;
+
 use super::super::literal::quote;
 use crate::script::dynamic::MILLIS_PER_SECOND;
-use crate::script::{
-    Comparison, Condition, Conditional, Dynamic, Operand, Script, SetValue, Statement, Subject,
-};
+use crate::script::path::LENGTH;
+use crate::script::{Conditional, Dynamic, Operand, Script, SetValue, Statement, Subject};
 
 const INDENT: &str = "    ";
 const GET: &str = "get";
@@ -120,6 +121,9 @@ impl Subject {
             Subject::Body => "pm.response.text()".to_string(),
             Subject::Header(name) => format!("pm.response.headers.get({})", quote(name)),
             Subject::Json(path) => format!("pm.response.json(){}", path.accessor()),
+            Subject::Count(path) => {
+                format!("pm.response.json(){}.{LENGTH}", path.accessor())
+            }
             Subject::Variable(variable) => variable.javascript(GET),
         }
     }
@@ -139,104 +143,5 @@ impl Operand {
             Operand::Literal(value) => value.to_string(),
             Operand::Variable(variable) => variable.javascript(GET),
         }
-    }
-}
-
-impl Condition {
-    fn javascript(&self) -> String {
-        match self {
-            Condition::Compare {
-                subject,
-                comparison,
-                operand,
-            } => expression(
-                subject,
-                *comparison,
-                operand.as_ref().map(Operand::javascript),
-            ),
-            Condition::Not(inner) => format!("!({})", inner.javascript()),
-            Condition::All(parts) => joined(parts, " && "),
-            Condition::Any(parts) => joined(parts, " || "),
-        }
-    }
-
-    fn assertion(&self) -> String {
-        match self {
-            Condition::Compare {
-                subject,
-                comparison,
-                operand,
-            } => chai(
-                subject,
-                *comparison,
-                operand.as_ref().map(Operand::javascript),
-            ),
-            other => format!("pm.expect({}).to.be.true", other.javascript()),
-        }
-    }
-}
-
-fn joined(parts: &[Condition], separator: &str) -> String {
-    parts
-        .iter()
-        .map(|part| match part {
-            Condition::All(_) | Condition::Any(_) => format!("({})", part.javascript()),
-            other => other.javascript(),
-        })
-        .collect::<Vec<_>>()
-        .join(separator)
-}
-
-fn expression(subject: &Subject, comparison: Comparison, operand: Option<String>) -> String {
-    let value = subject.javascript();
-    let operand = operand.unwrap_or_default();
-    match (comparison, subject.presence()) {
-        (Comparison::Exists, Some(presence)) => presence,
-        (Comparison::NotExists, Some(presence)) => format!("!{presence}"),
-        (Comparison::Exists, None) => format!("{value} !== undefined"),
-        (Comparison::NotExists, None) => format!("{value} === undefined"),
-        (Comparison::Is, _) => format!("{value} == {operand}"),
-        (Comparison::IsNot, _) => format!("{value} != {operand}"),
-        (Comparison::Contains, _) => format!("{value}.includes({operand})"),
-        (Comparison::NotContains, _) => format!("!{value}.includes({operand})"),
-        (Comparison::Above, _) => format!("{value} > {operand}"),
-        (Comparison::Below, _) => format!("{value} < {operand}"),
-        (Comparison::IsEmpty, _) => format!("_.isEmpty({value})"),
-        (Comparison::IsNotEmpty, _) => format!("!_.isEmpty({value})"),
-    }
-}
-
-fn chai(subject: &Subject, comparison: Comparison, operand: Option<String>) -> String {
-    let operand = operand.unwrap_or_default();
-    match (subject, comparison) {
-        (Subject::Status, Comparison::Is) if operand.parse::<u16>().is_ok() => {
-            format!("pm.response.to.have.status({operand})")
-        }
-        (Subject::Header(name), Comparison::Exists) => {
-            format!("pm.response.to.have.header({})", quote(name))
-        }
-        (Subject::Header(name), Comparison::NotExists) => {
-            format!("pm.response.to.not.have.header({})", quote(name))
-        }
-        _ => format!(
-            "pm.expect({}).to.{}",
-            subject.javascript(),
-            chain(comparison, &operand)
-        ),
-    }
-}
-
-fn chain(comparison: Comparison, operand: &str) -> String {
-    match comparison {
-        Comparison::Is => format!("eql({operand})"),
-        Comparison::IsNot => format!("not.eql({operand})"),
-        Comparison::Contains => format!("include({operand})"),
-        Comparison::NotContains => format!("not.include({operand})"),
-        Comparison::Above => format!("be.above({operand})"),
-        Comparison::Below => format!("be.below({operand})"),
-        Comparison::Exists => "not.be.undefined".to_string(),
-        Comparison::NotExists => "be.undefined".to_string(),
-        Comparison::IsEmpty => "be.empty".to_string(),
-        Comparison::IsNotEmpty => "not.be.empty".to_string(),
     }
 }
