@@ -3,13 +3,20 @@ use std::collections::HashMap;
 use super::error::DecodeError;
 use super::wire::{WireReader, WireValue};
 
+pub const MAX_VALUES: usize = 1_000_000;
+
 pub struct Records<'a>(HashMap<u32, Vec<WireValue<'a>>>);
 
 impl<'a> Records<'a> {
     pub fn read(bytes: &'a [u8]) -> Result<Self, DecodeError> {
         let mut reader = WireReader::new(bytes);
         let mut records: HashMap<u32, Vec<WireValue>> = HashMap::new();
+        let mut count = 0;
         while !reader.is_finished() {
+            count += 1;
+            if count > MAX_VALUES {
+                return Err(DecodeError::TooManyValues);
+            }
             let (number, value) = reader.record()?;
             records.entry(number).or_default().push(value);
         }

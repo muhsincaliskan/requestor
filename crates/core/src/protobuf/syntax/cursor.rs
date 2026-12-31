@@ -2,6 +2,9 @@ use super::lexer::{Lexeme, Token};
 use crate::protobuf::error::SyntaxProblem;
 
 const END_OF_FILE: &str = "the end of the file";
+const MAX_NESTING: usize = 64;
+const VISIBILITY_KEYWORDS: [&str; 2] = ["export", "local"];
+const DEFINITION_KEYWORDS: [&str; 2] = ["message", "enum"];
 const NAME: &str = "a name";
 const NUMBER: &str = "a number";
 const TEXT: &str = "quoted text";
@@ -15,6 +18,7 @@ const NAME_SEPARATOR: char = '.';
 pub struct Cursor {
     lexemes: Vec<Lexeme>,
     position: usize,
+    depth: usize,
 }
 
 impl SyntaxProblem {
@@ -32,6 +36,7 @@ impl Cursor {
         Ok(Cursor {
             lexemes: Lexeme::read_all(text)?,
             position: 0,
+            depth: 0,
         })
     }
 
@@ -62,9 +67,32 @@ impl Cursor {
         found
     }
 
+    pub fn open_block(&mut self) -> Result<(), SyntaxProblem> {
+        if self.depth >= MAX_NESTING {
+            return Err(self.problem(format!("at most {MAX_NESTING} nested messages")));
+        }
+        self.expect('{')?;
+        self.depth += 1;
+        Ok(())
+    }
+
+    pub fn skip_visibility(&mut self) {
+        let is_visibility = self
+            .peek_word()
+            .is_some_and(|word| VISIBILITY_KEYWORDS.contains(&word));
+        let next = self.lexemes.get(self.position + 1);
+        let defines = next.is_some_and(|lexeme| match &lexeme.token {
+            Token::Word(word) => DEFINITION_KEYWORDS.contains(&word.as_str()),
+            _ => false,
+        });
+        self.position += usize::from(is_visibility && defines);
+    }
+
     pub fn closes_block(&mut self) -> bool {
         self.skip_empty_statements();
-        self.accept('}')
+        let closes = self.accept('}');
+        self.depth -= usize::from(closes);
+        closes
     }
 
     pub fn reaches_end(&mut self) -> bool {
@@ -114,14 +142,12 @@ impl Cursor {
     }
 
     pub fn text(&mut self) -> Result<String, SyntaxProblem> {
-        match self.peek() {
-            Some(Token::Text(text)) => {
-                let text = text.clone();
-                self.position += 1;
-                Ok(text)
-            }
-            _ => Err(self.problem(TEXT)),
+        let mut whole: Option<String> = None;
+        while let Some(Token::Text(part)) = self.peek() {
+            whole = Some(whole.unwrap_or_default() + part);
+            self.position += 1;
         }
+        whole.ok_or_else(|| self.problem(TEXT))
     }
 
     pub fn integer<T: TryFrom<i64>>(&mut self) -> Result<T, SyntaxProblem> {
@@ -147,6 +173,13 @@ impl Cursor {
         Ok(())
     }
 
+    pub fn skip_option(&mut self) -> Result<(), SyntaxProblem> {
+        while !matches!(self.peek(), Some(Token::Symbol(',' | ']'))) {
+            self.skip_one(']')?;
+        }
+        Ok(())
+    }
+
     pub fn skip_block(&mut self) -> Result<(), SyntaxProblem> {
         while self.peek() != Some(&Token::Symbol('{')) {
             self.skip_one('{')?;
@@ -154,7 +187,7 @@ impl Cursor {
         self.skip_one('}')
     }
 
-    pub fn skip_one(&mut self, awaited: char) -> Result<(), SyntaxProblem> {
+    fn skip_one(&mut self, awaited: char) -> Result<(), SyntaxProblem> {
         let mut depth = 0_usize;
         loop {
             match self.peek() {

@@ -249,3 +249,74 @@ fn damaged_bodies_never_panic() {
         }
     }
 }
+
+#[test]
+fn schemas_nested_without_end_are_refused() {
+    let depth = 50_000;
+    let text = format!("{}{}", "message A{".repeat(depth), "}".repeat(depth));
+    assert!(load_error(&text).contains("expected at most"));
+}
+
+#[test]
+fn a_body_with_too_many_values_is_refused() {
+    let schema = load_text("message A { repeated int32 a = 1; }").unwrap();
+    let values = 2_000_000_u32;
+    let mut packed = vec![0x0a, 0x80, 0x89, 0x7a];
+    packed.resize(packed.len() + values as usize, 0x01);
+    let unpacked = [0x08, 0x01].repeat(values as usize);
+    for body in [packed, unpacked] {
+        assert!(decode_error(&schema, "A", &body).contains("too many to show"));
+    }
+}
+
+#[test]
+fn a_well_known_type_inside_any_goes_under_value() {
+    let schema =
+        load_text("import \"google/protobuf/any.proto\"; message A { google.protobuf.Any d = 1; }")
+            .unwrap();
+    let address = b"t/google.protobuf.Duration";
+    let mut any = vec![0x0a, address.len() as u8];
+    any.extend(address);
+    any.extend([0x12, 0x02, 0x08, 0x05]);
+    let mut nested = vec![0x0a, 21];
+    nested.extend(b"t/google.protobuf.Any");
+    nested.extend([0x12, any.len() as u8]);
+    nested.extend(&any);
+    let mut body = vec![0x0a, nested.len() as u8];
+    body.extend(&nested);
+    assert_eq!(
+        schema.decode("A", &body).unwrap().json.to_text(false),
+        r#"{"d":{"@type":"t/google.protobuf.Any","value":{"@type":"t/google.protobuf.Duration","value":"5s"}}}"#
+    );
+}
+
+#[test]
+fn edition_2024_visibility_is_accepted() {
+    let schema = load_text(
+        "edition = \"2024\"; export message M { local enum E { Z = 0; } E e = 1; } local enum F { Y = 0; }",
+    )
+    .unwrap();
+    assert_eq!(schema.message_names(), ["M"]);
+}
+
+#[test]
+fn a_well_known_file_can_be_the_schema_itself() {
+    let schema = load_text(
+        "package google.protobuf; message Duration { int64 seconds = 1; int32 nanos = 2; }",
+    )
+    .unwrap();
+    let decoded = schema
+        .decode("google.protobuf.Duration", &[0x08, 0x05])
+        .unwrap();
+    assert_eq!(decoded.json.to_text(false), "\"5s\"");
+}
+
+#[test]
+fn only_the_own_json_name_option_renames_a_field() {
+    let schema = load_text(
+        "message A { int32 a = 1 [(o).json_name = \"x\", deprecated = true]; int32 b = 2 [json_name = \"c\" 'd']; }",
+    )
+    .unwrap();
+    let decoded = schema.decode("A", &[0x08, 0x01, 0x10, 0x02]).unwrap();
+    assert_eq!(decoded.json.to_text(false), r#"{"a":1,"cd":2}"#);
+}

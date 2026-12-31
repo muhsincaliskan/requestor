@@ -1,5 +1,6 @@
 use std::fmt;
 
+use super::records::MAX_VALUES;
 use super::wire::WireProblem;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,9 +45,16 @@ pub enum DecodeError {
     Mismatch { field: String },
     NotText { field: String },
     TooDeep { field: String },
+    TooManyValues,
 }
 
 impl DecodeError {
+    pub(super) fn mismatch() -> Self {
+        DecodeError::Mismatch {
+            field: String::new(),
+        }
+    }
+
     pub(super) fn inside(self, parent: &str) -> Self {
         let nested = |field: String| match field.as_str() {
             "" => parent.to_string(),
@@ -123,6 +131,10 @@ impl fmt::Display for DecodeError {
             DecodeError::NotText { field } => {
                 write!(formatter, "{field} is not valid UTF-8 text")
             }
+            DecodeError::TooManyValues => write!(
+                formatter,
+                "the body holds more than {MAX_VALUES} values, too many to show"
+            ),
             DecodeError::TooDeep { field } => write!(formatter, "{field} is nested too deeply"),
         }
     }

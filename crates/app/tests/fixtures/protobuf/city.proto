@@ -9,3 +9,7 @@ message City {
 message Country {
   int64 population = 1;
 }
+
+message Point {
+  int32 x = 1;
+}

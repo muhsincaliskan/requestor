@@ -1,6 +1,7 @@
 use requestor_core::response::ResponseFormat;
 use requestor_core::text_diff::LineDiff;
 
+use super::protobuf::ProtobufBody;
 use super::{ResponseView, BYTES_PER_MEGABYTE};
 
 const MAX_COMPARED_BYTES: usize = 2 * BYTES_PER_MEGABYTE;
@@ -8,6 +9,7 @@ const MAX_COMPARED_BYTES: usize = 2 * BYTES_PER_MEGABYTE;
 pub struct ComparisonBase {
     body: Vec<u8>,
     format: ResponseFormat,
+    is_protobuf: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,12 +19,11 @@ pub enum ChangesUnavailable {
 }
 
 impl ComparisonBase {
-    pub(super) fn new(body: Vec<u8>, format: ResponseFormat) -> Self {
-        ComparisonBase { body, format }
-    }
-
-    pub(super) fn text(&self) -> String {
-        comparable_text(&self.body, self.format)
+    fn text(&self, protobuf: &ProtobufBody) -> Option<String> {
+        if self.is_protobuf {
+            return protobuf.selection.json_of(&self.body);
+        }
+        Some(comparable_text(&self.body, self.format))
     }
 }
 
@@ -54,15 +55,15 @@ impl ResponseView {
     }
 
     fn is_comparable(&self) -> bool {
-        !self.body_dropped && self.format != ResponseFormat::Binary && self.is_small_enough()
+        let is_readable = self.is_protobuf || self.format != ResponseFormat::Binary;
+        !self.body_dropped && is_readable && self.is_small_enough()
     }
 
     pub fn into_comparison_base(self) -> Option<ComparisonBase> {
-        self.is_comparable().then(|| {
-            ComparisonBase::new(
-                self.protobuf.into_decoded().unwrap_or(self.body),
-                self.format,
-            )
+        self.is_comparable().then_some(ComparisonBase {
+            body: self.body,
+            format: self.format,
+            is_protobuf: self.is_protobuf,
         })
     }
 
@@ -72,7 +73,10 @@ impl ResponseView {
         }
         if self.changes.is_none() {
             let previous = self.previous.take();
-            self.changes = previous.map(|previous| self.compared_with(&previous));
+            self.changes = previous
+                .as_ref()
+                .map(|previous| self.compared_with(previous));
+            self.previous = previous.filter(|_| self.is_protobuf);
         }
         match &self.changes {
             Some(Ok(diff)) => Ok(diff),
@@ -86,7 +90,10 @@ impl ResponseView {
             return Err(ChangesUnavailable::TooLarge);
         }
         let current = comparable_text(self.shown_body(), self.format);
-        LineDiff::between(&previous.text(), &current).ok_or(ChangesUnavailable::TooLarge)
+        let previous = previous
+            .text(&self.protobuf)
+            .ok_or(ChangesUnavailable::Binary)?;
+        LineDiff::between(&previous, &current).ok_or(ChangesUnavailable::TooLarge)
     }
 
     fn is_small_enough(&self) -> bool {

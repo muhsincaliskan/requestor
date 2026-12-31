@@ -58,6 +58,7 @@ impl FileDeclaration {
     }
 
     fn definition(&mut self, cursor: &mut Cursor) -> Result<(), SyntaxProblem> {
+        cursor.skip_visibility();
         match cursor.peek_word() {
             Some("message") => self.messages.push(MessageDeclaration::parse(cursor)?),
             Some("enum") => self.enums.push(EnumDeclaration::parse(cursor)?),
@@ -80,7 +81,7 @@ impl EnumDeclaration {
         cursor.word()?;
         let name = cursor.word()?;
         let mut values = Vec::new();
-        cursor.expect('{')?;
+        cursor.open_block()?;
         while !cursor.closes_block() {
             match cursor.peek_word() {
                 Some("option" | "reserved") if !cursor.is_followed_by('=') => {

@@ -9,12 +9,19 @@ use crate::encoding::base64_encode;
 use crate::json_tree::JsonNode;
 
 const PACKAGE: &str = "google.protobuf.";
+const EMPTY: &str = "Empty";
 const NULL_ENUM: &str = "google.protobuf.NullValue";
 const WRAPPER_SUFFIX: &str = "Value";
 const NOT_A_NUMBER: &str = "NaN";
 const INFINITY: &str = "Infinity";
 const NEGATIVE_INFINITY: &str = "-Infinity";
 const PATH_SEPARATOR: &str = ",";
+
+pub fn is_special(message: &str) -> bool {
+    message
+        .strip_prefix(PACKAGE)
+        .is_some_and(|known| known != EMPTY)
+}
 
 pub fn canonical(
     message: &str,

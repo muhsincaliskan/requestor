@@ -21,7 +21,7 @@ impl MessageDeclaration {
             name,
             ..MessageDeclaration::default()
         };
-        cursor.expect('{')?;
+        cursor.open_block()?;
         while !cursor.closes_block() {
             message.member(cursor)?;
         }
@@ -29,6 +29,7 @@ impl MessageDeclaration {
     }
 
     fn member(&mut self, cursor: &mut Cursor) -> Result<(), SyntaxProblem> {
+        cursor.skip_visibility();
         match cursor.peek_word() {
             Some("message") => self.messages.push(MessageDeclaration::parse(cursor)?),
             Some("enum") => self.enums.push(EnumDeclaration::parse(cursor)?),
@@ -44,7 +45,7 @@ impl MessageDeclaration {
     fn one_of(&mut self, cursor: &mut Cursor) -> Result<(), SyntaxProblem> {
         cursor.word()?;
         cursor.word()?;
-        cursor.expect('{')?;
+        cursor.open_block()?;
         while !cursor.closes_block() {
             match cursor.peek_word() {
                 Some("option") => cursor.skip_statement()?,
@@ -116,8 +117,9 @@ fn numbered(cursor: &mut Cursor) -> Result<(u32, Option<String>), SyntaxProblem>
                 cursor.expect('=')?;
                 json_name = Some(cursor.text()?);
             } else {
-                cursor.skip_one(']')?;
+                cursor.skip_option()?;
             }
+            cursor.accept(',');
         }
     }
     Ok((number, json_name))

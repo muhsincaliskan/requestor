@@ -151,3 +151,15 @@ fn other_responses_are_not_treated_as_protobuf() {
     view.use_proto_file(&schema_file("single.proto"));
     assert_eq!(view.display().text(), "{}");
 }
+
+#[test]
+fn both_responses_are_compared_with_the_message_chosen_last() {
+    let mut second =
+        protobuf(b"\x10\x06").with_previous(protobuf(b"\x10\x05").into_comparison_base());
+    second.use_proto_file(&schema_file("city.proto"));
+    second.choose_message(CITY);
+    assert_eq!(second.changes().unwrap().removed, 1);
+    second.choose_message("geo.Point");
+    assert!(second.has_previous());
+    assert!(second.changes().unwrap().is_unchanged());
+}

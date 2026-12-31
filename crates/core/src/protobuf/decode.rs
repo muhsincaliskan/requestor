@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use super::error::DecodeError;
 use super::json_form;
-use super::records::{merged, Records};
+use super::records::{merged, Records, MAX_VALUES};
 use super::schema::{Cardinality, Field, FieldType, ProtoSchema};
 use super::wire::{WireReader, WireValue};
 use crate::json_tree::JsonNode;
@@ -24,6 +24,7 @@ struct Decoder<'s> {
     schema: &'s ProtoSchema,
     unknown_fields: usize,
     depth: usize,
+    values: usize,
 }
 
 impl ProtoSchema {
@@ -35,6 +36,7 @@ impl ProtoSchema {
             schema: self,
             unknown_fields: 0,
             depth: 0,
+            values: 0,
         };
         let json = decoder.message(index, body)?;
         Ok(Decoded {
@@ -87,7 +89,7 @@ impl Decoder<'_> {
         let Some(WireValue::Delimited(address)) = records.last(ANY_TYPE_NUMBER) else {
             return Ok(None);
         };
-        let address = String::from_utf8_lossy(address).into_owned();
+        let address = String::from_utf8_lossy(address);
         let name = address.rsplit('/').next().unwrap_or_default();
         let Some(index) = self.schema.message_index(name) else {
             return Ok(None);
@@ -96,9 +98,12 @@ impl Decoder<'_> {
             Some(WireValue::Delimited(content)) => content,
             _ => &[],
         };
-        let mut entries = vec![(ANY_TYPE_KEY.to_string(), JsonNode::String(address))];
+        let mut entries = vec![(
+            ANY_TYPE_KEY.to_string(),
+            JsonNode::String(address.to_string()),
+        )];
         match self.message(index, content)? {
-            JsonNode::Object(fields) => entries.extend(fields),
+            JsonNode::Object(fields) if !json_form::is_special(name) => entries.extend(fields),
             other => entries.push((ANY_VALUE_KEY.to_string(), other)),
         }
         Ok(Some(JsonNode::Object(entries)))
@@ -187,6 +192,10 @@ impl Decoder<'_> {
     }
 
     fn value(&mut self, field_type: FieldType, value: WireValue) -> Result<JsonNode, DecodeError> {
+        self.values += 1;
+        if self.values > MAX_VALUES {
+            return Err(DecodeError::TooManyValues);
+        }
         match (field_type, value) {
             (FieldType::Message(index), WireValue::Delimited(bytes) | WireValue::Group(bytes)) => {
                 self.message(index, bytes)
@@ -208,14 +217,6 @@ impl Decoder<'_> {
                 json_form::enum_value(enumeration, enumeration.default_number())
             }
             FieldType::Message(_) => JsonNode::Null,
-        }
-    }
-}
-
-impl DecodeError {
-    pub(super) fn mismatch() -> Self {
-        DecodeError::Mismatch {
-            field: String::new(),
         }
     }
 }

@@ -52,6 +52,12 @@ impl ProtobufSelection {
         self.schema.as_ref()?.as_ref().ok()
     }
 
+    pub(super) fn json_of(&self, body: &[u8]) -> Option<String> {
+        let message = self.message.as_deref()?;
+        let decoded = self.usable_schema()?.decode(message, body).ok()?;
+        Some(decoded.json.to_text(true))
+    }
+
     fn use_file(&mut self, path: &Path) {
         self.file_name = path
             .file_name()
@@ -108,10 +114,6 @@ impl ProtobufBody {
             Some(Ok(decoded)) => Some(&decoded.json),
             _ => None,
         }
-    }
-
-    pub fn into_decoded(self) -> Option<Vec<u8>> {
-        self.outcome?.ok().map(|decoded| decoded.json)
     }
 
     pub fn forget_decoded(&mut self) {

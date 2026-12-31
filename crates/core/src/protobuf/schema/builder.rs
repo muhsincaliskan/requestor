@@ -31,7 +31,7 @@ impl SchemaBuilder {
         }
         let offered = builder.schema.messages.iter();
         builder.schema.offered = offered.map(|message| message.name.clone()).collect();
-        builder.declare_file(sources.well_known)?;
+        builder.declare_missing(sources.well_known)?;
         for (index, fields) in std::mem::take(&mut builder.declared)
             .into_iter()
             .enumerate()
@@ -44,6 +44,17 @@ impl SchemaBuilder {
     fn declare_file(&mut self, file: FileDeclaration) -> Result<(), SchemaError> {
         self.declare_enums(file.enums, &file.package)?;
         self.declare_messages(file.messages, &file.package)
+    }
+
+    fn declare_missing(&mut self, mut file: FileDeclaration) -> Result<(), SchemaError> {
+        let is_missing = |name: &str| {
+            let name = qualified(&file.package, name);
+            !self.schema.names.contains_key(&name)
+        };
+        file.messages.retain(|message| is_missing(&message.name));
+        file.enums
+            .retain(|declaration| is_missing(&declaration.name));
+        self.declare_file(file)
     }
 
     fn declare_messages(
