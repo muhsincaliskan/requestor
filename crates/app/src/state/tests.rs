@@ -521,6 +521,7 @@ mod layout;
 mod migration;
 mod postman_migration;
 mod protected_send;
+mod protobuf;
 mod request_settings;
 mod response_files;
 mod response_presentation;

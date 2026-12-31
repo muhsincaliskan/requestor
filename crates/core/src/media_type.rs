@@ -6,11 +6,18 @@ pub const HTML: &str = "text/html";
 pub const JAVASCRIPT: &str = "application/javascript";
 pub const PLAIN_TEXT: &str = "text/plain";
 pub const OCTET_STREAM: &str = "application/octet-stream";
+pub const PROTOBUF: &str = "application/x-protobuf";
 pub const FORM_URLENCODED: &str = "application/x-www-form-urlencoded";
 pub const MULTIPART_PREFIX: &str = "multipart/";
 pub const MULTIPART_FORM_DATA: &str = "multipart/form-data";
 pub const BOUNDARY_PARAMETER: &str = "boundary";
 
+const PROTOBUF_TYPES: [&str; 4] = [
+    PROTOBUF,
+    "application/protobuf",
+    "application/x-google-protobuf",
+    "application/vnd.google.protobuf",
+];
 const PARAMETER_SEPARATOR: char = ';';
 const VALUE_SEPARATOR: char = '=';
 const VALUE_QUOTE: char = '"';
@@ -21,6 +28,13 @@ pub fn segments(text: &str) -> impl Iterator<Item = &str> {
 
 pub fn base(content_type: &str) -> &str {
     segments(content_type).next().unwrap_or(content_type).trim()
+}
+
+pub fn is_protobuf(content_type: &str) -> bool {
+    let declared = base(content_type);
+    PROTOBUF_TYPES
+        .iter()
+        .any(|kind| declared.eq_ignore_ascii_case(kind))
 }
 
 pub fn parameter<'a>(content_type: &'a str, name: &str) -> Option<&'a str> {
@@ -34,12 +48,25 @@ pub fn parameter<'a>(content_type: &'a str, name: &str) -> Option<&'a str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{base, parameter};
+    use super::{base, is_protobuf, parameter};
 
     #[test]
     fn base_drops_parameters() {
         assert_eq!(base("application/json; charset=utf-8"), "application/json");
         assert_eq!(base("text/plain"), "text/plain");
+    }
+
+    #[test]
+    fn protobuf_is_known_under_its_common_names() {
+        for content_type in [
+            "application/x-protobuf",
+            "Application/Protobuf; messageType=\"shop.Order\"",
+            "application/vnd.google.protobuf",
+        ] {
+            assert!(is_protobuf(content_type), "{content_type}");
+        }
+        assert!(!is_protobuf("application/json"));
+        assert!(!is_protobuf("application/x-protobuffer"));
     }
 
     #[test]

@@ -6,6 +6,7 @@ mod inspection;
 mod json_value;
 mod lookup;
 mod presentation;
+mod protobuf;
 mod search;
 mod selection;
 mod word;
@@ -17,6 +18,7 @@ pub use inspection::{BodyLayout, JsonInspection, JsonTreeView};
 
 pub use folding::BodyFolds;
 pub use presentation::BodyPresentation;
+pub use protobuf::ProtobufStage;
 pub use search::BodySearch;
 pub use selection::BodySelection;
 
@@ -27,6 +29,8 @@ use requestor_core::header::Header;
 use requestor_core::response::{HttpResponse, ResponseFormat, ResponseTiming, StatusClass};
 use requestor_core::script::ScriptReport;
 use requestor_core::text_diff::LineDiff;
+
+use protobuf::ProtobufBody;
 
 const BINARY_NOTICE: &str = "Binary response body";
 const SET_COOKIE: &str = "set-cookie";
@@ -51,6 +55,8 @@ pub struct ResponseView {
     layout: BodyLayout,
     inspection: JsonInspection,
     body: Vec<u8>,
+    is_protobuf: bool,
+    protobuf: ProtobufBody,
     body_dropped: bool,
     display: Option<ResponseBuffer>,
     search: BodySearch,
@@ -71,6 +77,7 @@ impl ResponseView {
         let events = response
             .is_event_stream()
             .then(|| EventLog::from_body(&response.body));
+        let is_protobuf = detect_format && response.is_protobuf();
         ResponseView {
             status: response.status,
             reason: response.reason,
@@ -84,6 +91,8 @@ impl ResponseView {
             layout: BodyLayout::Pretty,
             inspection: JsonInspection::default(),
             body: response.body,
+            is_protobuf,
+            protobuf: ProtobufBody::default(),
             body_dropped: false,
             display: None,
             search: BodySearch::default(),
@@ -97,6 +106,7 @@ impl ResponseView {
 
     pub fn is_storable_as_text(&self) -> bool {
         !self.truncated
+            && !self.is_protobuf
             && self.format != ResponseFormat::Binary
             && std::str::from_utf8(&self.body).is_ok()
     }
@@ -153,26 +163,8 @@ impl ResponseView {
         self.layout = layout;
     }
 
-    pub fn is_inspectable(&self) -> bool {
-        self.format == ResponseFormat::Json
-    }
-
-    pub fn inspection(&self) -> &JsonInspection {
-        &self.inspection
-    }
-
-    pub fn set_filter(&mut self, text: String) {
-        if self.inspection.set_filter(text) {
-            self.forget_display();
-        }
-    }
-
-    pub fn filter_result_count(&mut self) -> Option<usize> {
-        self.inspection.result_count(&self.body)
-    }
-
-    pub fn json_tree(&mut self) -> Option<JsonTreeView<'_>> {
-        self.inspection.tree(&self.body)
+    fn shown_body(&self) -> &[u8] {
+        self.protobuf.decoded().unwrap_or(&self.body)
     }
 
     fn forget_display(&mut self) {
@@ -224,18 +216,19 @@ impl ResponseView {
     }
 
     fn display_text(&mut self) -> String {
-        let pretty = self.layout.is_pretty();
+        let pretty = self.layout.is_pretty() || self.protobuf.decoded().is_some();
+        let body = self.protobuf.decoded().unwrap_or(&self.body);
         if self.is_inspectable() && self.inspection.is_filtering() {
-            if let Some(text) = self.inspection.filtered_text(&self.body, pretty) {
+            if let Some(text) = self.inspection.filtered_text(body, pretty) {
                 return text;
             }
         }
         match self.format {
             ResponseFormat::Binary => BINARY_NOTICE.to_string(),
             format if pretty && format.has_layout() => {
-                format.laid_out(&String::from_utf8_lossy(&self.body))
+                format.laid_out(&String::from_utf8_lossy(body))
             }
-            _ => String::from_utf8_lossy(&self.body).into_owned(),
+            _ => String::from_utf8_lossy(body).into_owned(),
         }
     }
 }

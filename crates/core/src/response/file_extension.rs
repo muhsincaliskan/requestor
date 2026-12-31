@@ -1,6 +1,7 @@
 use super::ResponseFormat;
 use crate::media_type;
 
+const PROTOBUF_EXTENSION: &str = "pb";
 const DECLARED_EXTENSIONS: [(&str, &str); 14] = [
     ("image/png", "png"),
     ("image/jpeg", "jpg"),
@@ -46,6 +47,9 @@ impl ResponseFormat {
 }
 
 fn declared_extension(content_type: &str) -> Option<&'static str> {
+    if media_type::is_protobuf(content_type) {
+        return Some(PROTOBUF_EXTENSION);
+    }
     let declared = media_type::base(content_type);
     DECLARED_EXTENSIONS
         .iter()

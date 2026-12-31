@@ -1,8 +1,10 @@
+use super::protobuf::ProtobufSelection;
 use super::{BodyLayout, JsonInspection, ResponseView};
 
 pub struct BodyPresentation {
     layout: BodyLayout,
     inspection: JsonInspection,
+    protobuf: ProtobufSelection,
 }
 
 impl ResponseView {
@@ -12,6 +14,7 @@ impl ResponseView {
         BodyPresentation {
             layout: self.layout,
             inspection,
+            protobuf: std::mem::take(&mut self.protobuf.selection),
         }
     }
 
@@ -19,6 +22,8 @@ impl ResponseView {
         if let Some(presentation) = presentation {
             self.layout = presentation.layout;
             self.inspection = presentation.inspection;
+            self.protobuf.selection = presentation.protobuf;
+            self.decode_protobuf();
         }
         self
     }

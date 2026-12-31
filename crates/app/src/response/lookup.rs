@@ -1,9 +1,35 @@
-use super::ResponseView;
+use requestor_core::response::ResponseFormat;
+
+use super::{JsonInspection, JsonTreeView, ResponseView};
 
 const PATH_ROOT: char = '$';
 const PATH_CONTINUATIONS: [char; 2] = ['.', '['];
 
 impl ResponseView {
+    pub fn is_inspectable(&self) -> bool {
+        self.format == ResponseFormat::Json
+    }
+
+    pub fn inspection(&self) -> &JsonInspection {
+        &self.inspection
+    }
+
+    pub fn set_filter(&mut self, text: String) {
+        if self.inspection.set_filter(text) {
+            self.forget_display();
+        }
+    }
+
+    pub fn filter_result_count(&mut self) -> Option<usize> {
+        self.inspection
+            .result_count(self.protobuf.decoded().unwrap_or(&self.body))
+    }
+
+    pub fn json_tree(&mut self) -> Option<JsonTreeView<'_>> {
+        self.inspection
+            .tree(self.protobuf.decoded().unwrap_or(&self.body))
+    }
+
     pub fn lookup_text(&self) -> &str {
         if self.is_filtering_by_path() {
             self.inspection.filter_text()

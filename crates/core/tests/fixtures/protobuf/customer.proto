@@ -1,0 +1,65 @@
+// Müşteri servisi
+syntax = "proto3";
+package shop.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/any.proto";
+import "google/protobuf/field_mask.proto";
+
+option java_package = "shop.v1";
+
+/* Üyelik durumu */
+enum Tier {
+  TIER_UNKNOWN = 0;
+  TIER_GOLD = 1 [deprecated = true];
+  TIER_LOST = -1;
+}
+
+message Customer {
+  reserved 90 to 99;
+  reserved "old_name";
+  message Address {
+    string city = 1;
+    string full_line = 2 [json_name = "line"];
+  }
+  int32 id = 1;
+  string full_name = 2;
+  bool active = 3;
+  double balance = 4;
+  float rate = 5;
+  int64 big = 6;
+  uint64 huge = 7;
+  sint32 delta = 8;
+  fixed32 f32 = 9;
+  sfixed64 sf64 = 10;
+  bytes avatar = 11;
+  Tier tier = 12;
+  repeated string tags = 13;
+  repeated int32 scores = 14;
+  repeated int32 loose = 15 [packed = false];
+  Address address = 16;
+  repeated Address others = 17;
+  map<string, int32> stock = 18;
+  map<int32, Address> branches = 19;
+  oneof contact {
+    string email = 20;
+    string phone = 21;
+  }
+  google.protobuf.Timestamp created_at = 22;
+  google.protobuf.Duration ttl = 23;
+  google.protobuf.StringValue note = 24;
+  google.protobuf.Struct extra = 25;
+  google.protobuf.Any detail = 26;
+  google.protobuf.FieldMask mask = 27;
+  google.protobuf.Int64Value zero = 28;
+  repeated Tier tiers = 29;
+  sint64 sbig = 30;
+  Customer parent = 31;
+}
+
+service Customers {
+  rpc Get(Customer) returns (Customer) { option deprecated = true; }
+}

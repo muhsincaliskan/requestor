@@ -1,3 +1,4 @@
+mod calendar;
 pub mod collection;
 pub mod curl_command;
 pub mod draft;
@@ -19,6 +20,7 @@ pub mod method;
 pub mod migration;
 pub mod postman_cloud;
 pub mod prepared;
+pub mod protobuf;
 pub mod response;
 pub mod script;
 pub mod secret;

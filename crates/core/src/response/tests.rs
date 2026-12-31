@@ -100,3 +100,13 @@ fn sniffs_body_when_type_is_missing_or_generic() {
     );
     assert_eq!(ResponseFormat::detect(None, b"hello"), ResponseFormat::Text);
 }
+
+#[test]
+fn a_protobuf_body_is_binary_even_when_its_bytes_are_readable() {
+    let content_type = Some("application/x-protobuf");
+    assert_eq!(
+        ResponseFormat::detect(content_type, b"\n\x05Ankara"),
+        ResponseFormat::Binary
+    );
+    assert_eq!(ResponseFormat::file_extension(content_type, b"x"), "pb");
+}

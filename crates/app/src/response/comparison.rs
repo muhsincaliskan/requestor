@@ -48,6 +48,7 @@ impl ResponseView {
         self.release_display();
         if !self.is_comparable() {
             self.body = Vec::new();
+            self.protobuf.forget_decoded();
             self.body_dropped = true;
         }
     }
@@ -57,11 +58,18 @@ impl ResponseView {
     }
 
     pub fn into_comparison_base(self) -> Option<ComparisonBase> {
-        self.is_comparable()
-            .then(|| ComparisonBase::new(self.body, self.format))
+        self.is_comparable().then(|| {
+            ComparisonBase::new(
+                self.protobuf.into_decoded().unwrap_or(self.body),
+                self.format,
+            )
+        })
     }
 
     pub fn changes(&mut self) -> Result<&LineDiff, ChangesUnavailable> {
+        if self.format == ResponseFormat::Binary {
+            return Err(ChangesUnavailable::Binary);
+        }
         if self.changes.is_none() {
             let previous = self.previous.take();
             self.changes = previous.map(|previous| self.compared_with(&previous));
@@ -74,17 +82,14 @@ impl ResponseView {
     }
 
     fn compared_with(&self, previous: &ComparisonBase) -> Result<LineDiff, ChangesUnavailable> {
-        if self.format == ResponseFormat::Binary {
-            return Err(ChangesUnavailable::Binary);
-        }
         if !self.is_small_enough() {
             return Err(ChangesUnavailable::TooLarge);
         }
-        let current = comparable_text(&self.body, self.format);
+        let current = comparable_text(self.shown_body(), self.format);
         LineDiff::between(&previous.text(), &current).ok_or(ChangesUnavailable::TooLarge)
     }
 
     fn is_small_enough(&self) -> bool {
-        self.size_bytes() <= MAX_COMPARED_BYTES
+        self.shown_body().len() <= MAX_COMPARED_BYTES
     }
 }
