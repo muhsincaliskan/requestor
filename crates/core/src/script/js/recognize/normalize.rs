@@ -73,6 +73,14 @@ pub(super) fn negated(condition: Condition) -> Condition {
     }
 }
 
+pub(super) fn negated_parts(condition: Condition) -> Condition {
+    match condition {
+        Condition::Any(parts) => Condition::All(parts.into_iter().map(negated).collect()),
+        Condition::All(parts) => Condition::Any(parts.into_iter().map(negated).collect()),
+        other => negated(other),
+    }
+}
+
 impl Comparison {
     fn opposite(self) -> Option<Comparison> {
         Some(match self {
@@ -84,7 +92,13 @@ impl Comparison {
             Comparison::NotExists => Comparison::Exists,
             Comparison::IsEmpty => Comparison::IsNotEmpty,
             Comparison::IsNotEmpty => Comparison::IsEmpty,
-            Comparison::Above | Comparison::Below => return None,
+            Comparison::IsKind(kind) => Comparison::IsNotKind(kind),
+            Comparison::IsNotKind(kind) => Comparison::IsKind(kind),
+            Comparison::IsTruthy => Comparison::IsNotTruthy,
+            Comparison::IsNotTruthy => Comparison::IsTruthy,
+            Comparison::Above | Comparison::Below | Comparison::AtLeast | Comparison::AtMost => {
+                return None
+            }
         })
     }
 }

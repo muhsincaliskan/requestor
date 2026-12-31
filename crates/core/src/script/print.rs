@@ -161,8 +161,9 @@ impl Subject {
     pub fn text(&self) -> String {
         match self {
             Subject::Header(name) => format!("header {name}"),
-            Subject::Json(path) if path.is_root() => "json".to_string(),
-            Subject::Json(path) => format!("json {}", path.text()),
+            Subject::Json(path) | Subject::Count(path) if !path.is_root() => {
+                format!("{} {}", self.keyword(), path.text())
+            }
             Subject::Variable(variable) => variable.text(),
             other => other.keyword().to_string(),
         }

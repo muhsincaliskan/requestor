@@ -1,4 +1,5 @@
 mod export;
+mod kinds;
 mod lexer;
 mod parser;
 mod recognize;
@@ -9,6 +10,8 @@ use parser::Parser;
 use recognize::Recognizer;
 
 use super::{Phase, Script};
+
+const TEXT_CALL: &str = "String";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnconvertedLine {

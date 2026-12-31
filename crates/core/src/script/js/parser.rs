@@ -108,6 +108,9 @@ impl Parser {
     }
 
     fn declaration(&mut self) -> Result<JsStatement, Failure> {
+        if self.eat("{") {
+            return self.unpacking();
+        }
         let name = self.name()?;
         self.expect("=")?;
         let value = self.expression()?;
@@ -115,11 +118,52 @@ impl Parser {
         Ok(JsStatement::Declare { name, value })
     }
 
+    fn unpacking(&mut self) -> Result<JsStatement, Failure> {
+        let mut fields = Vec::new();
+        while !self.eat("}") {
+            let key = self.name()?;
+            let name = if self.eat(":") {
+                self.name()?
+            } else {
+                key.clone()
+            };
+            fields.push((key, name));
+            if !self.eat(",") {
+                self.expect("}")?;
+                break;
+            }
+        }
+        self.expect("=")?;
+        let value = self.expression()?;
+        self.eat(";");
+        Ok(JsStatement::Unpack { fields, value })
+    }
+
+    fn branch(&mut self) -> Result<Vec<Located>, Failure> {
+        if self.at("{") {
+            return self.block();
+        }
+        let mut found = Vec::new();
+        loop {
+            let first_line = self.peek().map_or(1, |token| token.line);
+            let statement = self.statement()?;
+            let is_comment = matches!(statement, JsStatement::Comment(_));
+            found.push(Located {
+                statement,
+                first_line,
+                last_line: self.previous_line(),
+            });
+            if !is_comment {
+                return Ok(found);
+            }
+        }
+    }
+
     fn if_statement(&mut self) -> Result<JsStatement, Failure> {
         self.expect("(")?;
         let condition = self.expression()?;
         self.expect(")")?;
-        let then = self.block()?;
+        let then = self.branch()?;
         let otherwise = if !self.eat_name("else") {
             None
         } else if self.eat_name("if") {
@@ -131,7 +175,7 @@ impl Parser {
                 last_line: self.previous_line(),
             }])
         } else {
-            Some(self.block()?)
+            Some(self.branch()?)
         };
         Ok(JsStatement::If {
             condition,

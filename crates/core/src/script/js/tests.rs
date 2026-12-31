@@ -1,3 +1,5 @@
+mod patterns;
+
 use crate::script::{Phase, Script};
 
 fn lines(source: &str) -> Vec<String> {
@@ -64,16 +66,9 @@ tests["Body ok"] = responseCode.code === 200;
 if (pm.response.code === 401) {
     pm.environment.unset('token');
 }"#;
-    let failure = Script::from_javascript(&lines(source), Phase::AfterResponse).unwrap_err();
-    assert_eq!(failure.lines.len(), 1);
-    assert_eq!(failure.lines[0].line, 6);
-    let supported = source.replace(
-        "    pm.expect(data.items.length).to.be.above(0);\n",
-        "    pm.expect(data.items).to.not.be.empty;\n",
-    );
     assert_eq!(
-        converted(&supported),
-        "expect status is 200 named \"Status code is 200\"\nexpect json token exists and json data.items is not empty named \"Has token\"\nsave json token as token\nexpect status is 200 named \"Body ok\"\nif status is 401\n  clear token\nend"
+        converted(source),
+        "expect status is 200 named \"Status code is 200\"\nexpect json token exists and count data.items above 0 named \"Has token\"\nsave json token as token\nexpect status is 200 named \"Body ok\"\nif status is 401\n  clear token\nend"
     );
 }
 
@@ -114,7 +109,7 @@ fn empty_javascript_is_an_empty_script() {
 #[test]
 fn status_compared_with_text_stays_unconverted() {
     for source in [
-        "pm.test(\"ok\", () => pm.response.to.have.status(\"OK\"));",
+        "pm.test(\"ok\", () => pm.response.to.have.status(\"Fine\"));",
         "if (pm.response.code === \"200\") {\n}",
         "pm.expect(pm.response.code).to.eql(\"200\");",
     ] {
@@ -126,12 +121,12 @@ fn status_compared_with_text_stays_unconverted() {
 }
 
 #[test]
-fn truthy_guards_become_exists_checks() {
+fn truthy_guards_become_truthy_checks() {
     let source = "var data = JSON.parse(responseBody);\nif(data && data.result && data.result.result=='SUCCESS'){\n    postman.setEnvironmentVariable(\"sid\", data.session.sessionId);\n}";
     let found = Script::from_javascript(&lines(source), Phase::AfterResponse);
     assert_eq!(
         found.map(|script| script.text()).map_err(|failure| format!("{failure:?}")),
-        Ok("if json exists and json result exists and json result.result is \"SUCCESS\"\n  save json session.sessionId as sid\nend".to_string())
+        Ok("if json is truthy and json result is truthy and json result.result is \"SUCCESS\"\n  save json session.sessionId as sid\nend".to_string())
     );
     round_trip("if json exists and json result exists and not json error exists\n  save json session.sessionId as sid\nend");
 }
@@ -141,7 +136,7 @@ fn or_guards_convert_too() {
     let source = "var data = pm.response.json();\nif (data.error || data.result.result != 'SUCCESS' || !data.session) {\n    pm.environment.unset(\"sid\");\n}";
     assert_eq!(
         converted(source),
-        "if json error exists or json result.result is not \"SUCCESS\" or json session not exists\n  clear sid\nend"
+        "if json error is truthy or json result.result is not \"SUCCESS\" or json session is not truthy\n  clear sid\nend"
     );
 }
 

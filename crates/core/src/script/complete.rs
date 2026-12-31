@@ -18,7 +18,7 @@ const SET_VALUES: [&str; 5] = [
 ];
 const AFTER_CONDITION: [&str; 3] = ["and", "or", "named"];
 const WORD_GAP: char = ' ';
-const SUBJECTS_WITH_NAME: [&str; 2] = ["header", "json"];
+const SUBJECTS_WITH_NAME: [&str; 3] = ["header", "json", "count"];
 
 pub struct Completion<'a> {
     pub phase: Phase,

@@ -155,8 +155,8 @@ end
 | `if` / `else if` / `else` / `end` | Branches, nested as deep as needed. Indentation is only for reading. |
 | `# text` | A comment. |
 
-- Subjects: `status`, `time` (ms), `body`, `header NAME`, `json PATH` (for example `data.items[0].id`; `json` alone is the whole body) and `{{variable}}`. Response subjects work only in **After response**. `{{variable}}` uses the value a request would use; `{{variable}} in collection` or `{{variable}} in environment` reads that place only.
-- Comparisons: `is`, `is not`, `contains`, `not contains`, `above`, `below`, `exists`, `not exists`, `is empty`, `is not empty`.
+- Subjects: `status`, `time` (ms), `body`, `header NAME`, `json PATH` (for example `data.items[0].id`; `json` alone is the whole body), `count PATH` (the length of a list or text in the body) and `{{variable}}`. Response subjects work only in **After response**. `{{variable}}` uses the value a request would use; `{{variable}} in collection` or `{{variable}} in environment` reads that place only.
+- Comparisons: `is`, `is not`, `contains`, `not contains`, `above`, `below`, `at least`, `at most`, `is a list` (also `is an object`, `is text`, `is a number`, `is a boolean`, each with `is not`), `is truthy`, `is not truthy`, `exists`, `not exists`, `is empty`, `is not empty`.
 - Conditions combine with `not`, `and` and `or`, in that order of binding, without parentheses.
 - Values: numbers, `true`, `false`, `null`, `"text"` (with `{{variables}}` inside), or `{{variable}}`.
 - Generated values for `set`: `new uuid`, `timestamp`, `timestamp ms`, `random number 1 100`, `now iso`.
@@ -168,7 +168,8 @@ Scripts are stored as Postman JavaScript (`pm.test`, `pm.expect`, `pm.environmen
 
 - **Convert to JavaScript →** shows the JavaScript for the current script.
 - You can edit the JavaScript and press **← Convert to script**. Requestor never runs JavaScript, and edits that are not converted are not saved.
-- Imported Postman scripts are converted when every line is recognized, including common styles such as `pm.test(...)` with chai assertions, `var jsonData = pm.response.json()`, `postman.setEnvironmentVariable` and `tests["name"] = ...`.
+- Imported Postman scripts are converted when every line is recognized, including common styles such as `pm.test(...)` with chai assertions (`oneOf`, `property`, `lengthOf`, `an("array")`, `pm.response.to.be.ok`, …), `var jsonData = pm.response.json()`, `const { id } = pm.response.json()`, `postman.setEnvironmentVariable` and `tests["name"] = ...`.
+- Loops, functions, regular expressions, JSON schemas, `pm.sendRequest` and `pm.globals` are not converted. `console.log` becomes a comment.
 - When a line is not recognized, the script does not run. The Scripts tab lists the lines it could not convert, and the original JavaScript is kept unchanged on save and export.
 - When such a script could have stopped the request (it contains `skipRequest`, `throw` or `expect` and runs before the request, or a later script that can skip the request may depend on it), the request is not sent. The app asks whether to send it without the script; the CLI and the collection runner report it as failed.
 - Collection and folder scripts run too, before the request's own script, in Postman's order: collection, folders, request. Requestor has no editor for them yet. A request skipped by a script is shown as skipped, runs no After response script, and does not fail a run.

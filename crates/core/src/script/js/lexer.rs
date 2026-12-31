@@ -1,11 +1,12 @@
 use serde_json::Number;
 
-const PUNCTUATION: [&str; 26] = [
+const PUNCTUATION: [&str; 27] = [
     "===", "!==", "=>", "==", "!=", ">=", "<=", "&&", "||", "?.", "(", ")", "{", "}", "[", "]",
-    ".", ",", ";", "!", ">", "<", "=", "+", "-", "/",
+    ".", ",", ";", "!", ">", "<", "=", "+", "-", "/", ":",
 ];
 const LINE_COMMENT: &str = "//";
 const BLOCK_COMMENT_OPEN: &str = "/*";
+const BLOCK_COMMENT_CLOSE: &str = "*/";
 const STAR: &str = "*";
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,8 +57,8 @@ impl Lexer {
             self.push(Kind::Comment(comment[..end].trim().to_string()));
             return Ok(&comment[end..]);
         }
-        if rest.starts_with(BLOCK_COMMENT_OPEN) {
-            return Err("block comments are not supported".to_string());
+        if let Some(comment) = rest.strip_prefix(BLOCK_COMMENT_OPEN) {
+            return self.block_comment(comment);
         }
         if matches!(next, '"' | '\'' | '`') {
             return self.text(rest, next);
@@ -69,6 +70,21 @@ impl Lexer {
             return Ok(self.name(rest));
         }
         self.punct(rest)
+    }
+
+    fn block_comment<'a>(&mut self, comment: &'a str) -> Result<&'a str, String> {
+        let (text, rest) = comment
+            .split_once(BLOCK_COMMENT_CLOSE)
+            .ok_or("a comment is missing its closing */")?;
+        for (index, line) in text.lines().enumerate() {
+            self.line += usize::from(index > 0);
+            let line = line.trim().trim_start_matches(STAR).trim();
+            if !line.is_empty() {
+                self.push(Kind::Comment(line.to_string()));
+            }
+        }
+        self.line += usize::from(text.ends_with('\n'));
+        Ok(rest)
     }
 
     fn push(&mut self, kind: Kind) {
@@ -183,6 +199,9 @@ mod tests {
         assert_eq!(found[0].kind, Kind::Comment("hello".into()));
         assert_eq!(found[1].line, 3);
         assert!(tokens("`a ${b}`").is_err());
-        assert!(tokens("/* x */").is_err());
+        let block = tokens("/* a\n * b\n */ x").unwrap();
+        assert_eq!(block[1].kind, Kind::Comment("b".into()));
+        assert_eq!(block[2].line, 3);
+        assert!(tokens("/* x").is_err());
     }
 }

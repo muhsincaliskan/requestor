@@ -8,7 +8,7 @@ fn events(json: &str) -> Option<Vec<Event>> {
 
 #[test]
 fn unchanged_foreign_scripts_are_written_back_untouched() {
-    let original = events(r#"[{"listen":"test","script":{"exec":["console.log(1);"]}}]"#);
+    let original = events(r#"[{"listen":"test","script":{"exec":["eval(1);"]}}]"#);
     let draft = ScriptsDraft::from_events(original.as_ref());
     assert!(draft.after.unconverted().is_some());
     assert!(draft.after.runnable().is_none());
