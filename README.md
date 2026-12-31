@@ -55,17 +55,13 @@ On macOS, install or update with one command:
 curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scripts/install.sh | sh
 ```
 
-It puts Requestor in Applications and opens without the "could not verify" warning, because files `curl` downloads are not marked as coming from the internet.
+It puts Requestor in Applications.
 
 Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or `Requestor-windows.exe` for Windows (the `.zip` also holds the command-line binary, `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
 
 On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose file does nothing, but you can still drop files onto the window or paste text and addresses into Import.
 
-The macOS app is only ad-hoc signed, so when it comes from a browser download macOS says it "could not verify" Requestor. Click Done, then open System Settings › Privacy & Security and click **Open Anyway** next to the message about Requestor. Or run:
-
-```
-xattr -dr com.apple.quarantine /Applications/Requestor.app
-```
+The macOS app and command-line binary are signed with a Developer ID and notarized by Apple, so they open without a warning, also when downloaded in a browser.
 
 The `requestor` command-line binary is attached to the same release; run `requestor --help` for usage.
 
