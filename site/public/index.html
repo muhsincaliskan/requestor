@@ -199,16 +199,18 @@ Orders/Get order: GET http://127.0.0.1:8099/orders/ord_1042 -&gt; 200 82 ms 637 
         <li data-platform="macos">
           <h3>macOS</h3>
           <div>
-            <p>Apple silicon and Intel. Install or update from the terminal:</p>
+            <p>Apple silicon and Intel. Open the .dmg and drag Requestor to Applications, or install and update from the terminal:</p>
             <div class="command"><code data-command>curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scripts/install.sh | sh</code><button type="button" data-copy aria-live="polite">Copy</button></div>
-            <p class="fine">If you download the app in a browser, macOS may say it could not verify it. Open System Settings, then Privacy &amp; Security, and click Open Anyway.</p>
           </div>
-          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/Requestor-macos.zip">Download .zip</a>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/Requestor-macos.dmg">Download .dmg</a>
         </li>
         <li data-platform="windows">
           <h3>Windows</h3>
-          <p>64-bit. Unzip and open requestor-app.exe. The command-line binary, requestor.exe, is next to it.</p>
-          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/requestor-windows-x86_64.zip">Download .zip</a>
+          <div>
+            <p>64-bit. One file, nothing to install. The command-line version is on the <a href="https://github.com/muhsincaliskan/requestor/releases/latest">release page</a>.</p>
+            <p class="fine">Windows may show a SmartScreen warning, because the app is not signed yet. Click More info, then Run anyway.</p>
+          </div>
+          <a class="button outline" href="https://github.com/muhsincaliskan/requestor/releases/latest/download/Requestor-windows.exe">Download .exe</a>
         </li>
         <li data-platform="linux">
           <h3>Linux</h3>
