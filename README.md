@@ -291,4 +291,4 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-Requestor is released under the [MIT License](LICENSE).
+Requestor is released under the [MIT License](LICENSE). The licenses of the libraries and fonts it includes are in `THIRD-PARTY-LICENSES.txt`, inside every download package and on the release page.
