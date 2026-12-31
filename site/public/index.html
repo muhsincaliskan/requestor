@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Requestor: a lightweight HTTP client that opens Postman collections</title>
-  <meta name="description" content="A small, native HTTP client for macOS, Windows and Linux. It opens your Postman collections, needs no account and idles at about 37 MB of memory.">
+  <title>Requestor: lightweight Postman alternative, no account needed</title>
+  <meta name="description" content="A free, open source Postman alternative for macOS, Windows and Linux. It opens Postman collections, needs no account and idles at about 37 MB of memory.">
   <link rel="canonical" href="https://requestor.layernaut.com/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Requestor">
   <meta property="og:title" content="Requestor: send requests, keep your RAM">
   <meta property="og:description" content="A small, native HTTP client that opens your Postman collections. No account, about 37 MB of memory.">
   <meta property="og:url" content="https://requestor.layernaut.com/">
@@ -17,6 +18,35 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/hero.css">
   <link rel="stylesheet" href="css/sections.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Requestor",
+      "url": "https://requestor.layernaut.com/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Requestor",
+      "description": "A free, open source Postman alternative for macOS, Windows and Linux. It opens Postman collections, needs no account and idles at about 37 MB of memory.",
+      "url": "https://requestor.layernaut.com/",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Windows, Linux",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://github.com/muhsincaliskan/requestor/blob/main/LICENSE",
+      "downloadUrl": "https://requestor.layernaut.com/#download",
+      "screenshot": "https://requestor.layernaut.com/images/app-light.webp",
+      "sameAs": "https://github.com/muhsincaliskan/requestor"
+    }
+  ]
+}
+  </script>
   <script src="js/first-theme.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
@@ -92,7 +122,7 @@
         <p><strong>641 MB</strong>Postman 11.99</p>
         <p class="ours"><strong>37 MB</strong>Requestor</p>
       </div>
-      <p class="fine">Measured on macOS as physical footprint, the number Activity Monitor shows. Postman's main, renderer and GPU processes are added together. With eight tabs and a 5 MB response, Requestor uses about 57 MB. <a href="https://github.com/muhsincaliskan/requestor#memory">See the method and run it yourself</a>.</p>
+      <p class="fine">Measured on macOS as physical footprint, the number Activity Monitor shows. Postman's main, renderer and GPU processes are added together. With eight tabs and a 5 MB response, Requestor uses about 57 MB. <a href="https://github.com/muhsincaliskan/requestor#memory">See the method and run it yourself</a>, or read <a href="postman-alternative/">how Requestor compares with Postman</a>.</p>
     </section>
 
     <section class="themes" aria-labelledby="themes-title">
@@ -119,7 +149,7 @@
     <section class="wrap split" aria-labelledby="files-title">
       <div>
         <h2 id="files-title">Your collections stay plain files.</h2>
-        <p>Import from Postman, OpenAPI, WSDL, cURL or raw HTTP. Collections and environments keep the Postman v2.1 format, so you can export and go back whenever you like. Fields Requestor doesn't know come out the way they went in.</p>
+        <p>Import from Postman, OpenAPI, WSDL, cURL or raw HTTP. Collections and environments keep the Postman v2.1 format, so you can export and go back whenever you like. Fields Requestor doesn't know come out the way they went in. You can also <a href="openapi-to-postman/">convert OpenAPI to a Postman collection</a> from the terminal.</p>
         <p>Save a collection as a folder and each request becomes its own small JSON file. Commit it next to your code and review API changes like any other diff.</p>
         <p>There is no sign-in, no cloud workspace and no telemetry. Secret values in environments go to your system keychain.</p>
       </div>
@@ -165,7 +195,7 @@ if (pm.response.json().data.token !== undefined) {
         <h2 id="cli-title">The same collections run in CI.</h2>
         <div>
         <p>The <code>requestor</code> command is a separate binary. It runs a collection with its checks, sends a single cURL command, and converts OpenAPI or WSDL files to Postman format.</p>
-        <p>A failed check exits with code 1, so your pipeline stops where it should.</p>
+        <p>A failed check exits with code 1, so your pipeline stops where it should. See <a href="newman-alternative/">how to replace Newman</a>.</p>
         </div>
       </div>
       <figure class="code terminal">
@@ -226,6 +256,9 @@ Orders/Get order: GET http://127.0.0.1:8099/orders/ord_1042 -&gt; 200 82 ms 637 
     <div class="wrap">
       <p>Postman is a trademark of Postman, Inc. Requestor is an independent project.</p>
       <nav aria-label="Project">
+        <a href="postman-alternative/">Postman alternative</a>
+        <a href="newman-alternative/">Newman alternative</a>
+        <a href="openapi-to-postman/">OpenAPI to Postman</a>
         <a href="https://github.com/muhsincaliskan/requestor#readme">Documentation</a>
         <a href="https://github.com/muhsincaliskan/requestor/releases">All releases</a>
         <a href="https://github.com/muhsincaliskan/requestor/issues">Report a problem</a>

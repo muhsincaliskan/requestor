@@ -1,0 +1,21 @@
+.article-head { padding-block: clamp(2rem, 5vw, 4.5rem) clamp(2.5rem, 6vw, 5rem); }
+.article-head h1 { max-width: 16ch; font-size: clamp(2.2rem, 6.4vw, 5.25rem); line-height: 1; text-wrap: balance; }
+.article-head p { max-width: 60ch; margin-top: 1.5rem; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.5; color: var(--stage-soft); }
+.article-head .button { margin-top: 2rem; }
+.article { padding-block: clamp(1rem, 3vw, 2rem) clamp(4rem, 8vw, 7rem); }
+.article > * { max-width: 54rem; }
+.article h2 { margin-top: clamp(2.75rem, 5vw, 4rem); font-size: clamp(1.6rem, 2.8vw, 2.2rem); line-height: 1.12; }
+.article p, .article ul, .article ol { max-width: 68ch; margin-top: 1.1rem; }
+.article ul, .article ol { padding-left: 1.4rem; }
+.article ul { list-style: disc; }
+.article li + li { margin-top: 0.5rem; }
+.article .code { margin-top: 1.4rem; }
+.article :not(pre) > code { padding: 0.1em 0.35em; border-radius: 5px; background: var(--widget); font-size: 0.875em; }
+.table { margin-top: 1.5rem; overflow-x: auto; }
+.table table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 0.85rem 1.25rem 0.85rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.table tbody th { font-weight: 650; }
+.table thead th { font-weight: 750; }
+.article-get { padding-bottom: 1rem; }
+.article-get .button { margin-top: 2rem; }
+.missing .stage { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; }
