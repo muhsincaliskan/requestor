@@ -11,6 +11,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   RELEASE_TAG: ${{ github.ref_name }}
+  THIRD_PARTY_LICENSES: THIRD-PARTY-LICENSES.txt
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
@@ -77,7 +78,8 @@ jobs:
         run: |
           cp target/bundle/Requestor-*.dmg target/bundle/Requestor-macos.dmg
           ditto -c -k --keepParent target/bundle/Requestor.app target/bundle/Requestor-macos.zip
-          tar -czf target/bundle/requestor-cli-macos-universal.tar.gz -C target/bundle requestor
+          cp LICENSE target/bundle/
+          tar -czf target/bundle/requestor-cli-macos-universal.tar.gz -C target/bundle requestor LICENSE "$THIRD_PARTY_LICENSES"
       - uses: actions/upload-artifact@v4
         with:
           name: macos
@@ -104,7 +106,9 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p requestor-app -p requestor-cli
       - name: Package
-        run: tar -czf requestor-linux-x86_64.tar.gz -C target/release requestor requestor-app
+        run: |
+          python3 scripts/third-party-licenses.py "$THIRD_PARTY_LICENSES"
+          tar -czf requestor-linux-x86_64.tar.gz LICENSE "$THIRD_PARTY_LICENSES" -C target/release requestor requestor-app
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -112,7 +116,7 @@ jobs:
       - name: Publish to release
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          gh release upload "$RELEASE_TAG" requestor-linux-x86_64.tar.gz --clobber
+          gh release upload "$RELEASE_TAG" requestor-linux-x86_64.tar.gz "$THIRD_PARTY_LICENSES" --clobber
 
   windows:
     needs: draft
@@ -161,7 +165,9 @@ jobs:
       - name: Package
         shell: pwsh
         run: |
-          Compress-Archive -Path target/release/requestor.exe, target/release/requestor-app.exe -DestinationPath requestor-windows-x86_64.zip
+          python3 scripts/third-party-licenses.py $env:THIRD_PARTY_LICENSES
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path target/release/requestor.exe, target/release/requestor-app.exe, LICENSE, $env:THIRD_PARTY_LICENSES -DestinationPath requestor-windows-x86_64.zip
           Copy-Item target/release/requestor-app.exe Requestor-windows.exe
       - uses: actions/upload-artifact@v4
         with:

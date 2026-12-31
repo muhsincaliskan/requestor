@@ -28,6 +28,8 @@ HOST_TARGET=""
 DMG_VOLUME_NAME="$APP_NAME"
 ICON_SOURCE="assets/icon/requestor.icns"
 ICON_FILE="Requestor.icns"
+LICENSE_FILE="LICENSE"
+THIRD_PARTY_LICENSES="THIRD-PARTY-LICENSES.txt"
 
 fail() {
   echo "error: $*" >&2
@@ -119,6 +121,7 @@ assemble_app() {
   mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Resources"
   cp "$source_dir/$APP_BINARY" "$app_dir/Contents/MacOS/$BUNDLE_EXECUTABLE"
   cp "$ICON_SOURCE" "$app_dir/Contents/Resources/$ICON_FILE"
+  cp "$LICENSE_FILE" "$BUNDLE_DIR/$THIRD_PARTY_LICENSES" "$app_dir/Contents/Resources/"
   write_info_plist "$app_dir/Contents/Info.plist" "$version"
 }
 
@@ -148,6 +151,7 @@ select_source_dir() {
 
 main() {
   require_tool cargo
+  require_tool python3
   [ -f "$ROOT_MANIFEST" ] || fail "run this script from the repository root"
 
   local targets=("$@")
@@ -165,6 +169,7 @@ main() {
   version="$(resolve_version)"
   app_dir="$BUNDLE_DIR/$APP_NAME.app"
   mkdir -p "$BUNDLE_DIR"
+  python3 scripts/third-party-licenses.py "$BUNDLE_DIR/$THIRD_PARTY_LICENSES"
   assemble_app "$app_dir" "$version" "$source_dir"
   cp "$source_dir/$CLI_BINARY" "$BUNDLE_DIR/$CLI_BINARY"
   sign_code "$BUNDLE_DIR/$CLI_BINARY"
