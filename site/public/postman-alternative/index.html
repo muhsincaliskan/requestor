@@ -76,6 +76,7 @@
         </table>
       </div>
       <p>Memory was measured on macOS as physical footprint, with one collection open in both apps and all of Postman's processes added together. <a href="https://github.com/muhsincaliskan/requestor#memory">The method and the script are in the repository</a>.</p>
+      <p>On a Windows PC with both apps in use, Task Manager showed 31 MB for Requestor and 760 MB for Postman. That is a single reading, not a controlled test: Requestor had more than 20 tabs open, Postman three to five, and Postman was busy at that moment.</p>
 
       <h2>When Postman is the better choice</h2>
       <p>Stay with Postman if you rely on shared cloud workspaces, mock servers, monitors, gRPC or MQTT, or scripts that need full JavaScript. Requestor applies Basic, Bearer and API key auth. It keeps other auth settings, such as OAuth 2.0, in the file, but does not run them.</p>

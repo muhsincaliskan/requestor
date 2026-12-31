@@ -264,6 +264,17 @@ Unlike the CI scenarios, these numbers come from a long-running session used for
 
 Eight more tabs added about 7 MB. The session's lifetime peak footprint was 185 MB. These are point-in-time measurements, so not all of the 7 MB can be attributed to the new tabs.
 
+### One reading on Windows
+
+Task Manager on a Windows PC with both apps in use, on 2026-12-31. Requestor had more than 20 tabs open, Postman three to five.
+
+| App | Memory in Task Manager |
+| --- | --- |
+| Requestor | 30.8 MB |
+| Postman, 7 processes | 759.9 MB |
+
+This is a snapshot, not a controlled test. Postman was using the processor at that moment; an earlier reading showed 624.9 MB. Task Manager and the macOS footprint count memory differently, so do not compare the numbers across systems.
+
 ### Measuring it yourself
 
 ```
