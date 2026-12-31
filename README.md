@@ -7,7 +7,7 @@
   Postman-compatible collections in a fraction of the memory, with no account.
 </p>
 
-<p align="center"><a href="https://muhsincaliskan.github.io/requestor/">Website</a></p>
+<p align="center"><a href="https://requestor.layernaut.com/">Website</a></p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
