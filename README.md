@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/muhsincaliskan/requestor/main/scrip
 
 It puts Requestor in Applications and opens without the "could not verify" warning, because files `curl` downloads are not marked as coming from the internet.
 
-Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or a `.zip` for Windows (the app is `requestor-app.exe`, the command-line binary is `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
+Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or `Requestor-windows.exe` for Windows (the `.zip` also holds the command-line binary, `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
 
 On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose file does nothing, but you can still drop files onto the window or paste text and addresses into Import.
 

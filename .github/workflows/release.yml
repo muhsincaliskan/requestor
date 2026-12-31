@@ -61,8 +61,9 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
         run: scripts/bundle-macos.sh aarch64-apple-darwin x86_64-apple-darwin
-      - name: Zip the app and the CLI
+      - name: Package for the website, the updater and the CLI
         run: |
+          cp target/bundle/Requestor-*.dmg target/bundle/Requestor-macos.dmg
           ditto -c -k --keepParent target/bundle/Requestor.app target/bundle/Requestor-macos.zip
           tar -czf target/bundle/requestor-cli-macos-universal.tar.gz -C target/bundle requestor
       - uses: actions/upload-artifact@v4
@@ -147,17 +148,21 @@ jobs:
         run: Copy-Item -Force "$env:SIGNED_DIR/requestor-app.exe" target/release/requestor-app.exe
       - name: Package
         shell: pwsh
-        run: Compress-Archive -Path target/release/requestor.exe, target/release/requestor-app.exe -DestinationPath requestor-windows-x86_64.zip
+        run: |
+          Compress-Archive -Path target/release/requestor.exe, target/release/requestor-app.exe -DestinationPath requestor-windows-x86_64.zip
+          Copy-Item target/release/requestor-app.exe Requestor-windows.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: requestor-windows-x86_64.zip
+          path: |
+            requestor-windows-x86_64.zip
+            Requestor-windows.exe
       - name: Publish to release
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash
         run: |
           gh release view "$RELEASE_TAG" >/dev/null 2>&1 || gh release create "$RELEASE_TAG" --title "$RELEASE_TAG" --generate-notes
-          gh release upload "$RELEASE_TAG" requestor-windows-x86_64.zip --clobber
+          gh release upload "$RELEASE_TAG" requestor-windows-x86_64.zip Requestor-windows.exe --clobber
 
   checksums:
     if: ${{ always() && startsWith(github.ref, 'refs/tags/') }}

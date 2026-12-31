@@ -12,8 +12,11 @@ const PLATFORMS = [
 function setUpDownload() {
   const platform = PLATFORMS.find(({ pattern }) => pattern.test(navigator.userAgent));
   if (!platform) return;
-  document.querySelector(`[data-platform="${platform.id}"]`).dataset.current = "";
-  document.querySelector("[data-download]").textContent = `Download for ${platform.name}`;
+  const row = document.querySelector(`[data-platform="${platform.id}"]`);
+  row.dataset.current = "";
+  const download = document.querySelector("[data-download]");
+  download.textContent = `Download for ${platform.name}`;
+  download.href = row.querySelector("a.button").href;
 }
 
 function setUpCopy() {
