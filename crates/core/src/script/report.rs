@@ -27,6 +27,7 @@ pub struct ScriptReport {
     pub checks: Vec<CheckOutcome>,
     pub writes: Vec<VariableWrite>,
     pub failure: Option<String>,
+    pub skipped: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -61,13 +62,14 @@ impl ScriptReport {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.checks.is_empty() && self.writes.is_empty() && self.failure.is_none()
+        self.checks.is_empty() && self.writes.is_empty() && self.failure.is_none() && !self.skipped
     }
 
     pub fn absorb(&mut self, other: ScriptReport) {
         self.checks.extend(other.checks);
         self.writes.extend(other.writes);
         self.failure = self.failure.take().or(other.failure);
+        self.skipped |= other.skipped;
     }
 
     pub fn request_variables(&self) -> Vec<(String, String)> {

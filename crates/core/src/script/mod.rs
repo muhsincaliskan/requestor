@@ -1,3 +1,4 @@
+mod chain;
 mod complete;
 mod dynamic;
 mod js;
@@ -8,9 +9,11 @@ mod print;
 mod report;
 mod run;
 mod stored;
+mod variable_ref;
 
 use serde_json::Value;
 
+pub use chain::{BeforeRun, HeldScript, ScriptChain, ScriptOwner, UnconvertedGuards, Verdict};
 pub use complete::Completion;
 pub use dynamic::Dynamic;
 pub use js::{Unconverted, UnconvertedLine};
@@ -19,6 +22,7 @@ pub use path::JsonPath;
 pub use report::{CheckOutcome, ScriptReport, VariableWrite, Written};
 pub use run::ScriptContext;
 pub use stored::{RequestScripts, StoredScript};
+pub use variable_ref::VariableRef;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -26,7 +30,7 @@ pub enum Phase {
     AfterResponse,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum VariableTarget {
     #[default]
     Environment,
@@ -41,13 +45,13 @@ pub enum Subject {
     Body,
     Header(String),
     Json(JsonPath),
-    Variable(String),
+    Variable(VariableRef),
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Operand {
     Literal(Value),
-    Variable(String),
+    Variable(VariableRef),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,6 +109,7 @@ pub enum Statement {
         target: VariableTarget,
     },
     Fail(String),
+    Skip,
     If(Conditional),
 }
 
@@ -130,6 +135,32 @@ impl Script {
         self.statements
             .iter()
             .all(|statement| matches!(statement, Statement::Blank))
+    }
+}
+
+impl Statement {
+    fn can_stop(&self) -> bool {
+        match self {
+            Statement::Fail(_) | Statement::Skip => true,
+            Statement::If(conditional) => conditional.can_stop(),
+            _ => false,
+        }
+    }
+}
+
+impl Conditional {
+    fn can_stop(&self) -> bool {
+        self.branches
+            .iter()
+            .flat_map(|branch| &branch.body)
+            .chain(self.otherwise.iter().flatten())
+            .any(Statement::can_stop)
+    }
+}
+
+impl Script {
+    fn can_stop(&self) -> bool {
+        self.statements.iter().any(Statement::can_stop)
     }
 }
 

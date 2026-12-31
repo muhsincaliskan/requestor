@@ -16,6 +16,7 @@ use crate::response::HttpResponse;
 use crate::variables::VariableScope;
 
 const CONDITION_FALSE: &str = "condition was false";
+const UNDECIDED_GUARD: &str = "a condition that can stop the request could not be checked: ";
 const SCRIPT_STOPPED: &str = "script stopped here";
 
 pub struct ScriptContext<'a> {
@@ -29,7 +30,9 @@ impl Script {
             context,
             json: None,
             written: HashMap::new(),
+            written_in: HashMap::new(),
             report: ScriptReport::default(),
+            guarding: false,
         };
         let _ = runner.block(&self.statements);
         runner.report
@@ -40,7 +43,9 @@ struct Runner<'a, 'b> {
     context: &'a ScriptContext<'b>,
     json: Option<Result<Value, String>>,
     written: HashMap<String, Option<String>>,
+    written_in: HashMap<(String, VariableTarget), Option<String>>,
     report: ScriptReport,
+    guarding: bool,
 }
 
 impl Runner<'_, '_> {
@@ -74,19 +79,35 @@ impl Runner<'_, '_> {
                 self.write(variable, *target, value);
             }
             Statement::Fail(message) => return self.fail(message),
+            Statement::Skip => return self.skip(),
             Statement::If(conditional) => return self.conditional(conditional),
         }
         ControlFlow::Continue(())
     }
 
     fn conditional(&mut self, conditional: &Conditional) -> ControlFlow<()> {
-        let chosen = conditional
-            .branches
-            .iter()
-            .find(|branch| self.evaluate(&branch.condition).unwrap_or(false))
-            .map(|branch| branch.body.as_slice())
-            .or(conditional.otherwise.as_deref());
-        chosen.map_or(ControlFlow::Continue(()), |body| self.block(body))
+        let guards_request = self.context.response.is_none() && conditional.can_stop();
+        for branch in &conditional.branches {
+            self.guarding = guards_request;
+            let decided = self.evaluate(&branch.condition);
+            self.guarding = false;
+            match decided {
+                Ok(true) => return self.block(&branch.body),
+                Err(reason) if guards_request => {
+                    return self.fail(&format!("{UNDECIDED_GUARD}{reason}"))
+                }
+                Ok(false) | Err(_) => {}
+            }
+        }
+        match &conditional.otherwise {
+            Some(body) => self.block(body),
+            None => ControlFlow::Continue(()),
+        }
+    }
+
+    fn skip(&mut self) -> ControlFlow<()> {
+        self.report.skipped = true;
+        ControlFlow::Break(())
     }
 
     fn expect(&mut self, condition: &Condition, name: Option<&str>) {
@@ -111,11 +132,14 @@ impl Runner<'_, '_> {
     }
 
     fn write(&mut self, variable: &str, target: VariableTarget, value: Result<Written, String>) {
-        if let Ok(written) = &value {
-            let text = match written {
-                Written::Value(text) => Some(text.clone()),
-                Written::Removed => None,
-            };
+        let visible = match &value {
+            Ok(Written::Value(text)) => Some(Some(text.clone())),
+            Ok(Written::Removed) => Some(None),
+            Err(_) => self.context.response.is_none().then_some(None),
+        };
+        if let Some(text) = visible {
+            self.written_in
+                .insert((variable.to_string(), target), text.clone());
             self.written.insert(variable.to_string(), text);
         }
         self.report.writes.push(VariableWrite {
@@ -179,10 +203,10 @@ impl Runner<'_, '_> {
     fn operand(&self, operand: &Operand) -> Result<Value, String> {
         match operand {
             Operand::Literal(value) => Ok(value.clone()),
-            Operand::Variable(name) => self
-                .variable(name)
+            Operand::Variable(variable) => self
+                .variable(variable)
                 .map(Value::String)
-                .ok_or_else(|| format!("{{{{{name}}}}} is not defined")),
+                .ok_or_else(|| format!("{} is not defined", variable.text())),
         }
     }
 }

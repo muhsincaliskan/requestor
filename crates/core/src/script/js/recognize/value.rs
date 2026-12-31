@@ -3,17 +3,20 @@ use serde_json::{Number, Value};
 use super::super::syntax::Expr;
 use super::Recognizer;
 use crate::script::dynamic::MILLIS_PER_SECOND;
-use crate::script::{Dynamic, JsonPath, Operand, Subject};
+use crate::script::{Dynamic, JsonPath, Operand, Subject, VariableRef, VariableTarget};
 
 const STATUS_PATHS: [&str; 2] = ["pm.response.code", "responseCode.code"];
 const TIME_PATHS: [&str; 2] = ["pm.response.responseTime", "responseTime"];
 const LEGACY_BODY: &str = "responseBody";
 const HEADER_CALLS: [&str; 2] = ["pm.response.headers.get", "postman.getResponseHeader"];
-const VARIABLE_CALLS: [&str; 4] = [
-    "pm.variables.get",
-    "pm.environment.get",
-    "pm.collectionVariables.get",
-    "postman.getEnvironmentVariable",
+const VARIABLE_CALLS: [(&str, VariableTarget); 4] = [
+    ("pm.variables.get", VariableTarget::Request),
+    ("pm.environment.get", VariableTarget::Environment),
+    ("pm.collectionVariables.get", VariableTarget::Collection),
+    (
+        "postman.getEnvironmentVariable",
+        VariableTarget::Environment,
+    ),
 ];
 const LENGTH: &str = "length";
 
@@ -41,8 +44,8 @@ impl Recognizer {
         if let Some(name) = single_text(expression, &HEADER_CALLS) {
             return Some(Subject::Header(name));
         }
-        if let Some(name) = single_text(expression, &VARIABLE_CALLS) {
-            return Some(Subject::Variable(name));
+        if let Some(variable) = variable_ref(expression, &VARIABLE_CALLS) {
+            return Some(Subject::Variable(variable));
         }
         self.json_path(expression).map(Subject::Json)
     }
@@ -67,8 +70,8 @@ impl Recognizer {
     }
 
     pub(super) fn operand(&self, expression: &Expr) -> Option<Operand> {
-        if let Some(name) = single_text(expression, &VARIABLE_CALLS) {
-            return Some(Operand::Variable(name));
+        if let Some(variable) = variable_ref(expression, &VARIABLE_CALLS) {
+            return Some(Operand::Variable(variable));
         }
         literal(expression).map(Operand::Literal)
     }
@@ -103,6 +106,15 @@ fn single_text(expression: &Expr, calls: &[&str]) -> Option<String> {
             [Expr::Text(name)] => Some(name.clone()),
             _ => None,
         })
+}
+
+pub(super) fn variable_ref(
+    expression: &Expr,
+    calls: &[(&str, VariableTarget)],
+) -> Option<VariableRef> {
+    calls.iter().find_map(|(call, target)| {
+        single_text(expression, &[call]).map(|name| VariableRef::within(name, *target))
+    })
 }
 
 pub(super) fn literal(expression: &Expr) -> Option<Value> {

@@ -6,6 +6,7 @@ use super::{
 };
 
 const INDENT: &str = "  ";
+const SKIP: &str = "skip";
 const MILLISECONDS: &str = " ms";
 
 impl Script {
@@ -75,6 +76,7 @@ impl Statement {
                 )
             }
             Statement::Fail(message) => format!("fail {}", quoted(message)),
+            Statement::Skip => SKIP.to_string(),
         }
     }
 }
@@ -150,7 +152,7 @@ impl Operand {
     pub fn text(&self) -> String {
         match self {
             Operand::Literal(value) => value.to_string(),
-            Operand::Variable(name) => format!("{{{{{name}}}}}"),
+            Operand::Variable(variable) => variable.text(),
         }
     }
 }
@@ -161,7 +163,7 @@ impl Subject {
             Subject::Header(name) => format!("header {name}"),
             Subject::Json(path) if path.is_root() => "json".to_string(),
             Subject::Json(path) => format!("json {}", path.text()),
-            Subject::Variable(name) => format!("{{{{{name}}}}}"),
+            Subject::Variable(variable) => variable.text(),
             other => other.keyword().to_string(),
         }
     }

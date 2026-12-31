@@ -39,6 +39,7 @@ use crate::collection::{Collection, Request, Variable};
 use crate::environment::Environment;
 use crate::history::History;
 use crate::identity::random_uuid;
+use crate::script::ScriptChain;
 use crate::variables::VariableScope;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -132,6 +133,18 @@ impl Workspace {
             .cloned()
             .collect();
         VariableScope::layered(&inherited, &[], self.active_environment(), &[])
+    }
+
+    pub fn inherited_scripts(
+        &self,
+        collection_id: Option<&str>,
+        item_id: Option<&str>,
+    ) -> ScriptChain {
+        collection_id
+            .and_then(|id| self.collection(id))
+            .zip(item_id)
+            .map(|(collection, item)| collection.inherited_scripts(item))
+            .unwrap_or_default()
     }
 
     pub fn variable_names(

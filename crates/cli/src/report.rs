@@ -18,6 +18,7 @@ enum Outcome {
         bytes: usize,
     },
     Failed(String),
+    Skipped(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,15 +80,22 @@ impl RequestReport {
         }
     }
 
+    pub fn skipped(name: &str, reason: impl ToString) -> Self {
+        RequestReport {
+            outcome: Outcome::Skipped(reason.to_string()),
+            ..RequestReport::failed(name, None, "")
+        }
+    }
+
     pub fn is_success(&self) -> bool {
-        let responded = matches!(
+        let acceptable = matches!(
             self.outcome,
             Outcome::Responded {
                 is_error: false,
                 ..
-            }
+            } | Outcome::Skipped(_)
         );
-        responded && self.checks.iter().all(CheckOutcome::passed)
+        acceptable && self.checks.iter().all(CheckOutcome::passed)
     }
 
     fn check_lines(&self) -> String {
@@ -123,6 +131,7 @@ impl RequestReport {
                 self.check_lines()
             ),
             Outcome::Failed(reason) => format!("{head} -> FAILED {reason}"),
+            Outcome::Skipped(reason) => format!("{}: SKIPPED {reason}", self.name),
         }
     }
 
@@ -143,6 +152,7 @@ impl RequestReport {
                 .raw("elapsed_ms", elapsed_ms)
                 .raw("bytes", bytes),
             Outcome::Failed(reason) => line.text("error", reason),
+            Outcome::Skipped(reason) => line.raw("skipped", true).text("reason", reason),
         };
         if self.checks.is_empty() {
             return line.render();

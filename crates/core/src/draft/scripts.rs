@@ -42,6 +42,13 @@ impl ScriptsDraft {
         }
     }
 
+    pub fn effective(&self) -> RequestScripts {
+        RequestScripts {
+            before: self.before.effective(),
+            after: self.after.effective(),
+        }
+    }
+
     pub fn write_into(&self, events: &mut Option<Vec<Event>>) {
         self.before.write_into(events);
         self.after.write_into(events);
@@ -97,13 +104,20 @@ impl ScriptDraft {
         Script::parse(&self.text, self.phase)
     }
 
-    pub fn runnable(&self) -> Option<Script> {
-        if self.is_edited() {
-            if let Ok(script) = self.parsed() {
-                return (!script.is_empty()).then_some(script);
-            }
+    pub fn effective(&self) -> StoredScript {
+        match self.parsed() {
+            Ok(script) if self.is_edited() => StoredScript::Converted(script),
+            _ => self.saved.clone(),
         }
-        self.saved.runnable().cloned()
+    }
+
+    pub fn runnable(&self) -> Option<Script> {
+        self.effective().runnable().cloned()
+    }
+
+    pub fn holds_request(&self) -> bool {
+        let script = self.effective();
+        self.phase == Phase::BeforeRequest && script.is_left_out() && script.may_stop_request()
     }
 
     pub fn unconverted(&self) -> Option<&Unconverted> {
@@ -129,7 +143,7 @@ impl ScriptDraft {
 
     pub fn convert_to_script(&mut self) -> Result<(), Unconverted> {
         let lines: Vec<String> = self.javascript.lines().map(str::to_string).collect();
-        let script = Script::from_javascript(&lines)?;
+        let script = Script::from_javascript(&lines, self.phase)?;
         self.text = script.text();
         if !self.is_edited() {
             self.javascript = self.current_javascript().join("\n");

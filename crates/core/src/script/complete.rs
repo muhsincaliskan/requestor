@@ -4,6 +4,9 @@ use super::Phase;
 const COMMANDS: [&str; 9] = [
     "set", "clear", "expect", "save", "fail", "if", "else if", "else", "end",
 ];
+const BEFORE_REQUEST_COMMANDS: [&str; 1] = ["skip"];
+const PLACE_WORD: &str = "in";
+const CONDITION_COMMANDS: [&str; 3] = ["expect", "if", "else"];
 const CONDITION_STARTERS: [&str; 6] = ["expect", "if", "and", "or", "not", "save"];
 const TARGETS: [&str; 3] = ["environment", "collection", "request"];
 const SET_VALUES: [&str; 5] = [
@@ -40,13 +43,16 @@ impl Completion<'_> {
 
     fn candidates(&self, words: &[&str]) -> Vec<String> {
         let Some(last) = words.last() else {
-            return owned(&COMMANDS);
+            return self.commands();
         };
         let previous = words.len().checked_sub(2).map(|index| words[index]);
         match (previous, *last) {
             (_, "in") => owned(&TARGETS),
             (_, "to") => owned(&SET_VALUES),
             (_, "set" | "clear" | "as") => self.variable_names(),
+            (Some(PLACE_WORD), _) if CONDITION_COMMANDS.contains(&words[0]) => {
+                self.after_subject(words)
+            }
             (_, word) if CONDITION_STARTERS.contains(&word) => self.subjects(),
             (Some(word), _) if SUBJECTS_WITH_NAME.contains(&word) => self.after_subject(words),
             (_, word) if is_subject(word) && !SUBJECTS_WITH_NAME.contains(&word) => {
@@ -56,6 +62,14 @@ impl Completion<'_> {
             _ if words.first() != Some(&"set") => owned(&AFTER_CONDITION),
             _ => vec!["in".to_string()],
         }
+    }
+
+    fn commands(&self) -> Vec<String> {
+        let mut found = owned(&COMMANDS);
+        if self.phase == Phase::BeforeRequest {
+            found.extend(owned(&BEFORE_REQUEST_COMMANDS));
+        }
+        found
     }
 
     fn subjects(&self) -> Vec<String> {

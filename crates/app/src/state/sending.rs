@@ -3,11 +3,11 @@ use requestor_core::environment::Environment;
 use requestor_core::error::CoreError;
 use requestor_core::prepared::PreparedRequest;
 use requestor_core::response::HttpResponse;
+use requestor_core::script::{BeforeRun, UnconvertedGuards, Verdict};
 use requestor_core::settings::RequestSettings;
 use requestor_core::variables::VariableScope;
 
 use super::exchange::Exchange;
-use super::scripting::with_locals;
 use super::tab::{RequestTab, TabId};
 use super::{Action, AppState, Effect, Overlay};
 use crate::failure::SendFailure;
@@ -17,7 +17,8 @@ impl AppState {
     pub(super) fn dispatch_sending_action(&mut self, action: Action, effects: &mut Vec<Effect>) {
         match action {
             Action::Send(tab) => self.send_guarded(tab, effects),
-            Action::SendConfirmed(tab) => self.send(tab, effects),
+            Action::SendConfirmed(tab) => self.send(tab, UnconvertedGuards::Hold, effects),
+            Action::SendDespiteScript(tab) => self.send(tab, UnconvertedGuards::Ignore, effects),
             Action::CancelSend(tab) => self.cancel_send(tab),
             Action::StreamProgress { tab, job, update } => self.stream_progress(tab, job, update),
             Action::SendFinished { tab, job, result } => self.finish_send(tab, job, result),
@@ -64,7 +65,7 @@ impl AppState {
         locals: &[(String, String)],
     ) -> Option<Result<PreparedRequest, CoreError>> {
         let (request, scope) = self.sendable(id)?;
-        let scope = with_locals(scope, locals);
+        let scope = scope.with_request_variables(locals);
         Some(PreparedRequest::from_request(
             &request,
             &scope,
@@ -96,16 +97,22 @@ impl AppState {
             }
             return;
         }
-        self.send(id, effects);
+        self.send(id, UnconvertedGuards::Hold, effects);
     }
 
-    fn send(&mut self, id: TabId, effects: &mut Vec<Effect>) {
+    fn send(&mut self, id: TabId, guards: UnconvertedGuards, effects: &mut Vec<Effect>) {
         if self.tab(id).is_some_and(RequestTab::is_connected) {
             return self.send_socket_message(id, effects);
         }
-        let before = self.run_before_script(id);
-        if let Some(failure) = &before.failure {
-            return self.fail_send(id, SendFailure::stopped_by_script(failure.to_string()));
+        let BeforeRun {
+            report: before,
+            verdict,
+        } = self.run_before_scripts(id, guards);
+        if let Some(failure) = SendFailure::from_verdict(&verdict) {
+            if matches!(verdict, Verdict::Held(_)) {
+                self.overlay = Some(Overlay::ConfirmUnconvertedScript(id));
+            }
+            return self.fail_send(id, failure);
         }
         let Some(prepared) = self.prepare_with(id, &before.request_variables()) else {
             return;
@@ -163,11 +170,8 @@ impl AppState {
         let Some(tab) = self.tab(id).filter(|tab| tab.is_waiting_for(job)) else {
             return;
         };
-        let after = tab.draft.scripts.after.runnable();
-        let collection_id = tab
-            .binding
-            .as_ref()
-            .map(|bound| bound.collection_id.clone());
+        let collection_id = tab.scope().map(|scope| scope.collection_id.clone());
+        let scripts = self.script_chain(id);
         self.remember_body_presentation(id);
         let previous = self
             .tab_mut(id)
@@ -179,9 +183,9 @@ impl AppState {
         self.remember_sent(record.map(|record| record.finished(status)));
         let exchange = match result {
             Ok(response) => {
-                let report = self.run_after_script(
+                let report = self.run_after_scripts(
                     id,
-                    after.as_ref(),
+                    &scripts,
                     before,
                     &response,
                     collection_id.as_deref(),

@@ -8,6 +8,7 @@ use crate::widgets::{method_color, status_color};
 
 const RESULTS_LABEL: &str = "Results";
 const FAILED_TEXT: &str = "Failed";
+const SKIPPED_TEXT: &str = "Skipped";
 const NO_TIME_TEXT: &str = "–";
 const RESULT_COLUMNS: [&str; 6] = ["#", "Method", "Request", "Status", "Time", "Tests"];
 const COLUMN_WIDTHS: [f32; 6] = [34.0, 62.0, 210.0, 62.0, 84.0, 56.0];
@@ -18,8 +19,9 @@ pub(super) fn show(ui: &mut Ui, form: &RunnerForm) {
     ui.horizontal(|ui| {
         ui.strong(RESULTS_LABEL);
         ui.weak(format!(
-            "{done}/{total} · {} passed · {failed} failed",
-            form.passed_count()
+            "{done}/{total} · {} passed · {failed} failed · {} skipped",
+            form.passed_count(),
+            form.skipped_count()
         ));
     });
     let height = ui.spacing().interact_size.y;
@@ -51,15 +53,14 @@ fn row(ui: &mut Ui, result: &RunStepResult, height: f32) {
         let method = RichText::new(&result.method)
             .color(method_color(ui, &result.method))
             .small();
-        let (status, color) = result.status.map_or_else(
-            || (FAILED_TEXT.to_string(), ui.visuals().error_fg_color),
-            |status| {
-                (
-                    status.to_string(),
-                    status_color(ui, StatusClass::of(status)),
-                )
-            },
-        );
+        let (status, color) = match result.status {
+            Some(status) => (
+                status.to_string(),
+                status_color(ui, StatusClass::of(status)),
+            ),
+            None if result.skipped => (SKIPPED_TEXT.to_string(), ui.visuals().weak_text_color()),
+            None => (FAILED_TEXT.to_string(), ui.visuals().error_fg_color),
+        };
         let time = result.status.map_or_else(
             || RichText::new(NO_TIME_TEXT).weak(),
             |_| RichText::new(format!("{} ms", result.elapsed.as_millis())),

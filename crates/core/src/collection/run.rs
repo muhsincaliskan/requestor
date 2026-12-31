@@ -1,5 +1,5 @@
 use super::{Auth, Collection, Item, Param, Request, Variable};
-use crate::script::RequestScripts;
+use crate::script::{RequestScripts, ScriptChain, ScriptOwner};
 
 const PATH_SEPARATOR: &str = "/";
 
@@ -9,7 +9,7 @@ pub struct RunnableRequest {
     pub name: String,
     pub request: Request,
     pub variables: Vec<Variable>,
-    pub scripts: RequestScripts,
+    pub scripts: ScriptChain,
 }
 
 impl RunnableRequest {
@@ -28,13 +28,43 @@ impl Collection {
             auth: self.auth.clone(),
             variables: Vec::new(),
             headers: self.shared_headers(),
+            scripts: self.own_scripts(),
         };
         root.collect(&self.item, &mut found);
         found
     }
 
+    pub fn inherited_scripts(&self, id: &str) -> ScriptChain {
+        self.ancestors_of(id)
+            .unwrap_or_default()
+            .into_iter()
+            .fold(self.own_scripts(), |chain, folder| {
+                chain.with(folder.script_owner(), folder.stored_scripts())
+            })
+    }
+
+    fn own_scripts(&self) -> ScriptChain {
+        ScriptChain::default().with(
+            ScriptOwner::Collection(self.info.name.clone()),
+            RequestScripts::of_events(self.event.as_ref()),
+        )
+    }
+
     pub fn has_folder_named(&self, name: &str) -> bool {
         folder_named(&self.item, name)
+    }
+}
+
+impl Item {
+    pub fn stored_scripts(&self) -> RequestScripts {
+        RequestScripts::of_events(self.event.as_ref())
+    }
+
+    fn script_owner(&self) -> ScriptOwner {
+        match self.item {
+            Some(_) => ScriptOwner::Folder(self.display_name().to_string()),
+            None => ScriptOwner::Request,
+        }
     }
 }
 
@@ -52,6 +82,7 @@ struct Scope {
     auth: Option<Auth>,
     variables: Vec<Variable>,
     headers: Vec<Param>,
+    scripts: ScriptChain,
 }
 
 impl Scope {
@@ -77,6 +108,10 @@ impl Scope {
             auth: folder.auth.clone().or_else(|| self.auth.clone()),
             variables,
             headers,
+            scripts: self
+                .scripts
+                .clone()
+                .with(folder.script_owner(), folder.stored_scripts()),
         }
     }
 
@@ -90,7 +125,10 @@ impl Scope {
             name: item.name.clone().unwrap_or_default(),
             request,
             variables: self.variables.clone(),
-            scripts: RequestScripts::of_events(item.event.as_ref()),
+            scripts: self
+                .scripts
+                .clone()
+                .with(item.script_owner(), item.stored_scripts()),
         }
     }
 }

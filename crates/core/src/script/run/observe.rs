@@ -3,7 +3,7 @@ use serde_json::Value;
 use super::compare::text_of;
 use super::Runner;
 use crate::response::HttpResponse;
-use crate::script::Subject;
+use crate::script::{Subject, VariableRef, VariableTarget};
 
 const NO_RESPONSE: &str = "there is no response yet";
 const NOT_JSON: &str = "body is not JSON";
@@ -13,8 +13,8 @@ const MISSING_VARIABLE: &str = "variable is not defined";
 
 impl Runner<'_, '_> {
     pub(super) fn observe(&mut self, subject: &Subject) -> Result<Option<Value>, String> {
-        if let Subject::Variable(name) = subject {
-            return Ok(self.variable(name).map(Value::String));
+        if let Subject::Variable(variable) = subject {
+            return Ok(self.variable(variable).map(Value::String));
         }
         let response = self.context.response.ok_or(NO_RESPONSE)?;
         Ok(match subject {
@@ -29,11 +29,30 @@ impl Runner<'_, '_> {
         })
     }
 
-    pub(super) fn variable(&self, name: &str) -> Option<String> {
+    pub(super) fn variable(&self, variable: &VariableRef) -> Option<String> {
         let scope = self.context.variables;
-        match self.written.get(name) {
+        let name = &variable.name;
+        let (written, stored) = match variable.within {
+            Some(target) => (
+                self.written_in.get(&(name.clone(), target)),
+                self.stored_within(target, name),
+            ),
+            None => (self.written.get(name), scope.lookup(name)),
+        };
+        match written {
             Some(written) => written.clone(),
-            None => scope.lookup(name).map(|raw| scope.resolve(raw).text),
+            None => stored.map(|raw| scope.resolve(raw).text),
+        }
+    }
+
+    fn stored_within(&self, target: VariableTarget, name: &str) -> Option<&str> {
+        let scope = self.context.variables;
+        let borrows_collection =
+            target == VariableTarget::Environment && !scope.has_environment() && !self.guarding;
+        if borrows_collection {
+            scope.lookup(name)
+        } else {
+            scope.lookup_within(target, name)
         }
     }
 

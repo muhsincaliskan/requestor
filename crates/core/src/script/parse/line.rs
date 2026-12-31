@@ -3,9 +3,11 @@ use super::cursor::Cursor;
 use super::lexer::{tokens, Token};
 use crate::script::{Condition, Dynamic, Phase, SetValue, Statement};
 
+const SKIP_IS_TOO_LATE: &str =
+    "\"skip\" stops the request from being sent; use it in Before request";
 const COMMENT_MARK: &str = "#";
-pub(crate) const COMMANDS: [&str; 9] = [
-    "set", "clear", "expect", "save", "fail", "if", "else", "end", "#",
+pub(crate) const COMMANDS: [&str; 10] = [
+    "set", "clear", "expect", "save", "fail", "skip", "if", "else", "end", "#",
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +58,7 @@ impl LineParser<'_> {
                 .cursor
                 .text("a message")
                 .map(|message| Line::Statement(Statement::Fail(message))),
+            "skip" => self.skip().map(Line::Statement),
             "if" => self.condition().map(Line::If),
             "else" if self.cursor.eat("if") => self.condition().map(Line::ElseIf),
             "else" => Ok(Line::Else),
@@ -70,6 +73,13 @@ impl LineParser<'_> {
             phase: self.phase,
         }
         .condition()
+    }
+
+    fn skip(&self) -> Result<Statement, String> {
+        match self.phase {
+            Phase::BeforeRequest => Ok(Statement::Skip),
+            Phase::AfterResponse => Err(SKIP_IS_TOO_LATE.to_string()),
+        }
     }
 
     fn set(&mut self) -> Result<Statement, String> {
@@ -164,7 +174,9 @@ fn unknown_command(command: &str) -> String {
         Some(suggestion) => {
             format!("unknown command \"{command}\" (did you mean \"{suggestion}\"?)")
         }
-        None => format!("unknown command \"{command}\": use set, clear, expect, save, fail or if"),
+        None => {
+            format!("unknown command \"{command}\": use set, clear, expect, save, fail, skip or if")
+        }
     }
 }
 

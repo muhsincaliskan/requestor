@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use crate::collection::Variable;
+use crate::environment::Environment;
 use crate::header::Header;
 use crate::response::HttpResponse;
 use crate::script::{Phase, Script, ScriptContext, ScriptReport, VariableTarget, Written};
@@ -122,4 +124,61 @@ fn dynamic_values_are_generated_when_the_script_runs() {
     };
     assert_eq!(id.len(), 36);
     assert_eq!(report.writes[1].value, Ok(Written::Value("5".into())));
+}
+
+fn guard(text: &str, scope: &VariableScope) -> ScriptReport {
+    Script::parse(text, Phase::BeforeRequest)
+        .unwrap()
+        .run(&ScriptContext {
+            response: None,
+            variables: scope,
+        })
+}
+
+#[test]
+fn skip_ends_the_script() {
+    let report = guard("skip\nset a to 1", &VariableScope::new());
+    assert!(report.skipped);
+    assert!(report.writes.is_empty());
+}
+
+#[test]
+fn a_guard_that_cannot_be_decided_stops_the_request() {
+    let report = guard("if {{a}} is not {{b}}\n  skip\nend", &VariableScope::new());
+    assert!(report.failure.unwrap().contains("{{b}} is not defined"));
+    let harmless = guard(
+        "if {{a}} is not {{b}}\n  set c to 1\nend",
+        &VariableScope::new(),
+    );
+    assert_eq!(harmless.failure, None);
+}
+
+#[test]
+fn a_guard_reads_the_variable_from_the_place_it_names() {
+    let environment = Environment::from_json(
+        r#"{"name":"e","values":[{"key":"allow","value":"true","enabled":true}]}"#,
+    )
+    .unwrap();
+    let collection = [Variable::text("allow", "false")];
+    let scope = VariableScope::layered(&collection, &[], Some(&environment), &[]);
+    let skips = |place: &str, scope: &VariableScope| {
+        let text = format!("if {{{{allow}}}}{place} is not \"true\"\n  skip\nend");
+        guard(&text, scope).skipped
+    };
+    assert!(skips(" in collection", &scope));
+    assert!(!skips(" in environment", &scope));
+    assert!(!skips("", &scope));
+    let locals = [("allow".to_string(), "true".to_string())];
+    assert!(skips(
+        " in collection",
+        &scope.with_request_variables(&locals)
+    ));
+    let without_environment =
+        VariableScope::layered(&[Variable::text("allow", "true")], &[], None, &[]);
+    assert!(skips(" in environment", &without_environment));
+    let overridden = VariableScope::layered(&collection, &[], None, &locals);
+    assert!(!skips(" in collection", &overridden));
+    let written =
+        "set allow to \"true\" in collection\nif {{allow}} in collection is \"false\"\n  skip\nend";
+    assert!(!guard(written, &VariableScope::new()).skipped);
 }
