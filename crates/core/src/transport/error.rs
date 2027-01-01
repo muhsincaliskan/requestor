@@ -20,6 +20,7 @@ pub enum TransportError {
     Tls(String),
     TooManyRedirects,
     NotUpgraded(String),
+    UnreadableReply(String),
     Other(String),
 }
 
@@ -42,7 +43,9 @@ impl fmt::Display for TransportError {
             TransportError::Proxy(reason) => write!(formatter, "proxy error: {reason}"),
             TransportError::Tls(reason) => write!(formatter, "TLS error: {reason}"),
             TransportError::TooManyRedirects => write!(formatter, "too many redirects"),
-            TransportError::NotUpgraded(reason) | TransportError::Other(reason) => {
+            TransportError::NotUpgraded(reason)
+            | TransportError::UnreadableReply(reason)
+            | TransportError::Other(reason) => {
                 write!(formatter, "{reason}")
             }
         }
@@ -72,11 +75,15 @@ impl TransportError {
         }
     }
 
-    pub(super) fn through_proxy(self) -> Self {
+    pub(super) fn through_proxy_if(self, proxied: bool) -> Self {
         match self {
             TransportError::HostNotFound(reason)
             | TransportError::ConnectionRefused(reason)
-            | TransportError::ConnectionFailed(reason) => TransportError::Proxy(reason),
+            | TransportError::ConnectionFailed(reason)
+                if proxied =>
+            {
+                TransportError::Proxy(reason)
+            }
             other => other,
         }
     }

@@ -5,7 +5,7 @@ impl BodyDraft {
     pub fn can_beautify(&self) -> bool {
         matches!(
             self.kind,
-            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf
+            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf | BodyKind::Grpc
         ) && matches!(self.raw_language(), RawLanguage::Json | RawLanguage::Xml)
     }
 

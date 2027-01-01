@@ -24,6 +24,7 @@ fn a_fresh_connection_has_dns_and_connect_timings_and_a_reused_one_does_not() {
     };
     let transport = ReqwestTransport::new(&settings).unwrap();
     let request = PreparedRequest {
+        grpc: None,
         method: HttpMethod::Get,
         url: format!("http://localhost:{port}/"),
         headers: Vec::new(),

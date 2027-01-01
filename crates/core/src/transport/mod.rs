@@ -2,6 +2,7 @@ mod cancellation;
 mod certified;
 mod document;
 mod error;
+mod grpc;
 mod pac;
 mod reading;
 mod reqwest_transport;
@@ -23,6 +24,7 @@ use crate::response::HttpResponse;
 pub enum StreamProgress<'a> {
     Opened(&'a HttpResponse),
     Received(&'a [u8]),
+    Message(&'a str),
 }
 
 pub trait HttpTransport {

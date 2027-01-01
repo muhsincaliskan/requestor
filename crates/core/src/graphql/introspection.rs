@@ -46,6 +46,7 @@ impl PreparedRequest {
             headers,
             body: Some(body.into_bytes()),
             body_source: BodySource::Inline,
+            grpc: None,
         }
     }
 }

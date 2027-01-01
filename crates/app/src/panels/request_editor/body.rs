@@ -29,7 +29,7 @@ pub fn show(
     actions: &mut Vec<Action>,
 ) -> bool {
     let draft = &mut open.draft;
-    let changed = kind_selector(ui, &mut draft.body);
+    let changed = kind_selector(ui, draft);
     ui.add_space(ui.spacing().item_spacing.y);
     changed
         | match draft.body.kind {
@@ -50,7 +50,7 @@ pub fn show(
                 actions,
             ),
             BodyKind::Soap => soap_editor(ui, draft, hints, room),
-            BodyKind::Protobuf => protobuf::show(
+            BodyKind::Protobuf | BodyKind::Grpc => protobuf::show(
                 ui,
                 &mut draft.body,
                 &mut open.proto_schema,
@@ -62,16 +62,16 @@ pub fn show(
         }
 }
 
-fn kind_selector(ui: &mut Ui, body: &mut BodyDraft) -> bool {
-    let mut chosen = body.kind;
+fn kind_selector(ui: &mut Ui, draft: &mut RequestDraft) -> bool {
+    let mut chosen = draft.body.kind;
     ui.horizontal_wrapped(|ui| {
         for kind in BodyKind::ALL {
             ui.selectable_value(&mut chosen, kind, kind.label());
         }
     });
-    let changed = chosen != body.kind;
+    let changed = chosen != draft.body.kind;
     if changed {
-        body.switch_to(chosen);
+        draft.body.switch_to(chosen);
     }
     changed
 }

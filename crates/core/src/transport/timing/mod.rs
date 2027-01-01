@@ -4,15 +4,15 @@ mod resolver;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use reqwest::blocking::{Client, ClientBuilder};
+use reqwest::{blocking, Client, ClientBuilder};
 
 use self::connector::TimingLayer;
 use self::resolver::SystemResolver;
 use super::TransportError;
 use crate::response::ResponseTiming;
 
-pub(super) struct MeasuredClient {
-    pub(super) client: Client,
+pub(super) struct MeasuredClient<C = blocking::Client> {
+    pub(super) client: C,
     timings: Arc<ConnectionTimings>,
 }
 
@@ -42,22 +42,44 @@ pub(super) struct RequestTiming<'a> {
 }
 
 impl MeasuredClient {
-    pub(super) fn build(builder: ClientBuilder) -> Result<Self, TransportError> {
+    pub(super) fn build(
+        builder: ClientBuilder,
+        timeout: Option<Duration>,
+    ) -> Result<Self, TransportError> {
         let timings = Arc::new(ConnectionTimings::default());
-        let client = builder
-            .dns_resolver(Arc::new(SystemResolver))
-            .connector_layer(TimingLayer(Arc::clone(&timings)))
+        let client = blocking::ClientBuilder::from(timings.observe(builder))
+            .timeout(timeout)
             .build()
-            .map_err(|error| TransportError::InvalidSettings(error.without_url().to_string()))?;
+            .map_err(invalid_client)?;
         Ok(MeasuredClient { client, timings })
     }
+}
 
+impl MeasuredClient<Client> {
+    pub(super) fn build_async(builder: ClientBuilder) -> Result<Self, TransportError> {
+        let timings = Arc::new(ConnectionTimings::default());
+        let client = timings.observe(builder).build().map_err(invalid_client)?;
+        Ok(MeasuredClient { client, timings })
+    }
+}
+
+impl<C> MeasuredClient<C> {
     pub(super) fn measure(&self, started: Instant) -> RequestTiming<'_> {
         self.timings.begin(started)
     }
 }
 
+fn invalid_client(error: reqwest::Error) -> TransportError {
+    TransportError::InvalidSettings(error.without_url().to_string())
+}
+
 impl ConnectionTimings {
+    fn observe(self: &Arc<Self>, builder: ClientBuilder) -> ClientBuilder {
+        builder
+            .dns_resolver(Arc::new(SystemResolver))
+            .connector_layer(TimingLayer(Arc::clone(self)))
+    }
+
     fn begin(&self, started: Instant) -> RequestTiming<'_> {
         let mut pending = self.pending.lock().unwrap();
         pending.count += 1;

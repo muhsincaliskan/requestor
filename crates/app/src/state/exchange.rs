@@ -136,6 +136,12 @@ impl Exchange {
                 }
                 true
             }
+            StreamUpdate::Message(message) => {
+                if let Some(live) = live {
+                    live.receive_message(&message);
+                }
+                false
+            }
             StreamUpdate::Received(bytes) => {
                 if let Some(live) = live {
                     live.receive(&bytes);

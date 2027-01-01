@@ -23,6 +23,7 @@ const WAIT: Duration = Duration::from_secs(5);
 
 fn request(url: String, headers: Vec<Header>) -> PreparedRequest {
     PreparedRequest {
+        grpc: None,
         method: HttpMethod::Get,
         url,
         headers,

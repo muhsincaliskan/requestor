@@ -76,14 +76,14 @@ impl BodyDraft {
         body.formdata = non_empty_rows(&self.formdata);
         body.file = self.file_value(body.file.take());
         body.graphql = self.graphql_value(body.graphql.take());
-        body.set_protobuf_source(self.stored_protobuf());
+        body.set_protobuf_source(self.stored_protobuf().as_ref());
         Some(body)
     }
 
     pub fn active_count(&self) -> usize {
         match self.kind {
             BodyKind::None => 0,
-            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf => {
+            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf | BodyKind::Grpc => {
                 usize::from(!self.raw.is_empty())
             }
             BodyKind::Urlencoded => KeyValueRow::active_count(&self.urlencoded),
@@ -123,7 +123,7 @@ impl BodyDraft {
     pub fn raw_language(&self) -> RawLanguage {
         match self.kind {
             BodyKind::Soap => RawLanguage::Xml,
-            BodyKind::Protobuf => RawLanguage::Json,
+            BodyKind::Protobuf | BodyKind::Grpc => RawLanguage::Json,
             _ => self.language,
         }
     }
@@ -186,5 +186,6 @@ mod graphql;
 mod kind;
 mod protobuf;
 mod soap;
+mod switching;
 #[cfg(test)]
 mod tests;

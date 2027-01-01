@@ -162,6 +162,7 @@ fn unusable_answers_explain_what_went_wrong() {
 #[test]
 fn the_schema_request_reuses_the_url_and_headers_with_a_json_body() {
     let request = PreparedRequest {
+        grpc: None,
         method: HttpMethod::Get,
         url: "https://api.example.com/graphql".to_string(),
         headers: vec![

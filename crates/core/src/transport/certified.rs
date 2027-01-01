@@ -1,6 +1,5 @@
-use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::redirect::{Attempt, Policy};
-use reqwest::{Identity, Url};
+use reqwest::{Client, ClientBuilder, Identity, Url};
 
 use super::reqwest_transport::configure;
 use super::timing::MeasuredClient;
@@ -10,8 +9,10 @@ use crate::settings::{ClientCertificate, HttpVersion, RequestSettings};
 const SECURE_SCHEME: &str = "https";
 const TOO_MANY_REDIRECTS: &str = "too many redirects";
 
+type CertifiedEntry = (ClientCertificate, Result<MeasuredClient, TransportError>);
+
 pub struct CertifiedClients {
-    entries: Vec<(ClientCertificate, Result<MeasuredClient, TransportError>)>,
+    entries: Vec<CertifiedEntry>,
 }
 
 impl CertifiedClients {
@@ -21,8 +22,8 @@ impl CertifiedClients {
             .iter()
             .filter(|certificate| certificate.is_complete())
             .map(|certificate| {
-                let client =
-                    certified_builder(settings, certificate).and_then(MeasuredClient::build);
+                let client = certified_builder(settings, certificate)
+                    .and_then(|builder| MeasuredClient::build(builder, settings.request_timeout()));
                 (certificate.clone(), client)
             })
             .collect();
@@ -30,14 +31,20 @@ impl CertifiedClients {
     }
 
     pub fn client_for(&self, url: &str) -> Option<Result<&MeasuredClient, TransportError>> {
-        if self.entries.is_empty() {
-            return None;
-        }
+        self.entry_for(url)
+            .map(|(_, client)| client.as_ref().map_err(TransportError::clone))
+    }
+
+    pub fn identity_for(&self, url: &str) -> Option<Result<Identity, TransportError>> {
+        self.entry_for(url)
+            .map(|(certificate, _)| identity(certificate))
+    }
+
+    fn entry_for(&self, url: &str) -> Option<&CertifiedEntry> {
         let url = Url::parse(url).ok()?;
         self.entries
             .iter()
             .find(|(certificate, _)| presents_to(certificate, &url))
-            .map(|(_, client)| client.as_ref().map_err(TransportError::clone))
     }
 }
 

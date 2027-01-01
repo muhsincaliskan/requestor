@@ -1,15 +1,16 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use reqwest::blocking::{Client, ClientBuilder};
 use reqwest::redirect::Policy;
-use reqwest::{Method, NoProxy, Proxy};
+use reqwest::{Client, ClientBuilder, Method, NoProxy, Proxy};
 
 use super::certified::CertifiedClients;
+use super::grpc::GrpcExchange;
 use super::pac::{PacResolver, PacTarget};
 use super::reading::{read_response, ReadWatch};
 use super::timing::MeasuredClient;
 use super::{Cancellation, HttpTransport, StreamProgress, TransportError};
+use crate::grpc::GrpcCall;
 use crate::prepared::PreparedRequest;
 use crate::response::HttpResponse;
 use crate::settings::{HttpVersion, ProxySettings, RequestSettings};
@@ -84,11 +85,14 @@ impl ReqwestTransport {
 
     pub fn send_within(
         &self,
-        request: PreparedRequest,
+        mut request: PreparedRequest,
         timeout: Option<Duration>,
         cancellation: &Cancellation,
         on_stream: &mut dyn FnMut(StreamProgress<'_>),
     ) -> Result<HttpResponse, TransportError> {
+        if let Some(call) = request.grpc.take() {
+            return self.call(request, call, timeout, cancellation, on_stream);
+        }
         let method = Method::from_bytes(request.method.as_str().as_bytes())
             .map_err(|error| TransportError::InvalidRequest(error.to_string()))?;
         let client = self.client_for(&request.url)?;
@@ -105,14 +109,9 @@ impl ReqwestTransport {
         let proxied = self.uses_configured_proxy(&request.url);
         let started = Instant::now();
         let measurement = client.measure(started);
-        let response = builder.send().map_err(|error| {
-            let error = TransportError::from_reqwest(error);
-            if proxied {
-                error.through_proxy()
-            } else {
-                error
-            }
-        })?;
+        let response = builder
+            .send()
+            .map_err(|error| TransportError::from_reqwest(error).through_proxy_if(proxied))?;
         let timing = measurement.received_headers(Instant::now());
         let watch = ReadWatch {
             deadline: timeout.map(|timeout| started + timeout),
@@ -120,13 +119,51 @@ impl ReqwestTransport {
         };
         read_response(response, &self.settings, started, watch, timing, on_stream)
     }
+
+    fn call(
+        &self,
+        request: PreparedRequest,
+        call: GrpcCall,
+        timeout: Option<Duration>,
+        cancellation: &Cancellation,
+        on_stream: &mut dyn FnMut(StreamProgress<'_>),
+    ) -> Result<HttpResponse, TransportError> {
+        let proxied = self.uses_configured_proxy(&request.url);
+        let started = Instant::now();
+        let exchange = GrpcExchange {
+            client: &self.grpc_client(&request.url)?,
+            call,
+            limit: self.settings.response_limit(),
+            started,
+            watch: ReadWatch {
+                deadline: timeout.map(|timeout| started + timeout),
+                cancellation,
+            },
+        };
+        exchange
+            .run(request, on_stream)
+            .map_err(|error| error.through_proxy_if(proxied))
+    }
+
+    fn grpc_client(&self, url: &str) -> Result<MeasuredClient<Client>, TransportError> {
+        let mut builder = configure(Client::builder(), &self.settings)?
+            .redirect(Policy::none())
+            .http2_prior_knowledge();
+        if let Some(identity) = self.certified_clients.identity_for(url) {
+            builder = builder.identity(identity?);
+        }
+        MeasuredClient::build_async(builder)
+    }
 }
 
 fn build(
     settings: &RequestSettings,
     version: impl FnOnce(ClientBuilder) -> ClientBuilder,
 ) -> Result<MeasuredClient, TransportError> {
-    MeasuredClient::build(version(configure(Client::builder(), settings)?))
+    MeasuredClient::build(
+        version(configure(Client::builder(), settings)?),
+        settings.request_timeout(),
+    )
 }
 
 pub(super) fn configure(
@@ -137,8 +174,7 @@ pub(super) fn configure(
         .user_agent(USER_AGENT)
         .danger_accept_invalid_certs(!settings.verify_ssl)
         .cookie_store(settings.cookies_enabled)
-        .redirect(redirect_policy(settings))
-        .timeout(settings.request_timeout());
+        .redirect(redirect_policy(settings));
     if let Some(connect_timeout) = settings.connect_timeout() {
         builder = builder.connect_timeout(connect_timeout);
     }

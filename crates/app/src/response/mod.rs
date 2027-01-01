@@ -25,6 +25,7 @@ pub use selection::BodySelection;
 use std::time::Duration;
 
 use requestor_core::event_stream::EventLog;
+use requestor_core::grpc::GrpcStatus;
 use requestor_core::header::Header;
 use requestor_core::response::{HttpResponse, ResponseFormat, ResponseTiming, StatusClass};
 use requestor_core::script::ScriptReport;
@@ -52,6 +53,8 @@ pub struct ResponseView {
     pub format: ResponseFormat,
     pub truncated: bool,
     pub report: Option<ScriptReport>,
+    pub grpc: Option<GrpcStatus>,
+    status_class: StatusClass,
     layout: BodyLayout,
     inspection: JsonInspection,
     body: Vec<u8>,
@@ -78,6 +81,8 @@ impl ResponseView {
             .is_event_stream()
             .then(|| EventLog::from_body(&response.body));
         let is_protobuf = detect_format && response.is_protobuf();
+        let grpc = response.grpc_status();
+        let status_class = response.status_class();
         ResponseView {
             status: response.status,
             reason: response.reason,
@@ -88,6 +93,8 @@ impl ResponseView {
             format,
             truncated: response.truncated,
             report: None,
+            grpc,
+            status_class,
             layout: BodyLayout::Pretty,
             inspection: JsonInspection::default(),
             body: response.body,
@@ -140,7 +147,7 @@ impl ResponseView {
     }
 
     pub fn status_class(&self) -> StatusClass {
-        StatusClass::of(self.status)
+        self.status_class
     }
 
     #[cfg(test)]

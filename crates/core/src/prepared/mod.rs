@@ -4,11 +4,13 @@ mod body_source;
 mod code;
 mod curl;
 mod exposure;
+mod grpc;
 mod multipart;
 mod protobuf;
 
 use crate::collection::{Request, Url};
 use crate::error::CoreError;
+use crate::grpc::GrpcCall;
 use crate::header::{find_header, Header, CONTENT_TYPE};
 use crate::identity::random_uuid;
 use crate::method::HttpMethod;
@@ -33,6 +35,7 @@ pub struct PreparedRequest {
     pub headers: Vec<Header>,
     pub body: Option<Vec<u8>>,
     pub body_source: BodySource,
+    pub grpc: Option<GrpcCall>,
 }
 
 impl std::fmt::Debug for PreparedRequest {
@@ -85,9 +88,14 @@ impl PreparedRequest {
                 .collect(),
             body: None,
             body_source: BodySource::Inline,
+            grpc: None,
         };
         if let Some(body) = request.body.as_ref().filter(|body| body.is_enabled()) {
-            prepared.apply_body(EncodedBody::from_body(body, scope, files)?);
+            let encoded = EncodedBody::from_body(body, scope, files)?;
+            match (body.grpc_method(), encoded) {
+                (Some(method), Some(encoded)) => prepared.apply_grpc(&method, encoded),
+                (_, encoded) => prepared.apply_body(encoded),
+            }
         }
         if let Some(authentication) = &request.auth {
             prepared.apply_auth(authentication, scope);
@@ -103,6 +111,7 @@ impl PreparedRequest {
             headers,
             body: None,
             body_source: BodySource::Inline,
+            grpc: None,
         }
     }
 

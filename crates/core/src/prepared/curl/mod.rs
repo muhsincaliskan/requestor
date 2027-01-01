@@ -12,6 +12,7 @@ use crate::secret::Redactor;
 const CONTINUATION: &str = " \\\n";
 const FOLLOW_FLAG: &str = "--location";
 const HEAD_FLAG: &str = "--head";
+const PLAIN_HTTP2_FLAG: &str = "--http2-prior-knowledge";
 const METHOD_FLAG: &str = "--request";
 const HEADER_FLAG: &str = "--header";
 const RAW_DATA_FLAG: &str = "--data-raw";
@@ -29,6 +30,10 @@ impl PreparedRequest {
 
     pub(super) fn curl_command(&self, exposure: SecretExposure) -> String {
         let mut command = vec![COMMAND_NAME.to_string(), FOLLOW_FLAG.to_string()];
+        command.extend(
+            self.speaks_plain_http2()
+                .then(|| PLAIN_HTTP2_FLAG.to_string()),
+        );
         command.extend(self.method_flag());
         command.push(shell_quote(&exposure.url(&self.url)));
         let mut parts = vec![command.join(" ")];

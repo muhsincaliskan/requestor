@@ -10,6 +10,7 @@ const JSON_BODY: &str = "{\n  \"name\": \"Rex\"\n}";
 
 pub(super) fn json_post() -> PreparedRequest {
     PreparedRequest {
+        grpc: None,
         method: HttpMethod::Post,
         url: "https://api.test/pets?page=2".to_string(),
         headers: vec![
@@ -23,6 +24,7 @@ pub(super) fn json_post() -> PreparedRequest {
 
 fn form_post() -> PreparedRequest {
     PreparedRequest {
+        grpc: None,
         method: HttpMethod::Post,
         url: "https://api.test/upload".to_string(),
         headers: vec![Header::new(

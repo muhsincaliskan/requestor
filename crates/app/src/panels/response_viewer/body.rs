@@ -1,4 +1,4 @@
-use eframe::egui::{vec2, Align, Label, Layout, TextStyle, Ui};
+use eframe::egui::{vec2, Align, Label, Layout, RichText, TextStyle, Ui};
 use requestor_core::response::ResponseFormat;
 
 use super::{lookup, protobuf, rows, tree};
@@ -19,6 +19,7 @@ pub struct BodySource {
 }
 
 pub fn show(ui: &mut Ui, view: &mut ResponseView, source: BodySource, actions: &mut Vec<Action>) {
+    grpc_message(ui, view);
     let tree = shows_tree(view) && view.json_tree().is_some();
     if !view.is_protobuf() || view.is_inspectable() {
         toolbar(ui, view, source, tree, actions);
@@ -45,6 +46,16 @@ pub fn show(ui: &mut Ui, view: &mut ResponseView, source: BodySource, actions: &
         }
     }
     rows::show(ui, view.searched_display(), format);
+}
+
+fn grpc_message(ui: &mut Ui, view: &ResponseView) {
+    let Some(status) = view.grpc.as_ref().filter(|status| !status.is_ok()) else {
+        return;
+    };
+    if !status.message.is_empty() {
+        let text = RichText::new(&status.message).color(ui.visuals().error_fg_color);
+        ui.add(Label::new(text).wrap().selectable(true));
+    }
 }
 
 fn shows_tree(view: &ResponseView) -> bool {

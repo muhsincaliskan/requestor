@@ -49,6 +49,7 @@ impl Writer<'_> {
         let closing = format!("--{}--{LINE_BREAK}", self.boundary);
         self.data.extend_from_slice(closing.as_bytes());
         EncodedBody {
+            grpc: None,
             content_type: Some(format!(
                 "{}; {}={}",
                 media_type::MULTIPART_FORM_DATA,

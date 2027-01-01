@@ -1,14 +1,7 @@
-use super::{BodyDraft, BodyKind};
+use super::BodyDraft;
 use crate::soap::SoapVersion;
 
 impl BodyDraft {
-    pub fn switch_to(&mut self, kind: BodyKind) {
-        self.kind = kind;
-        if kind == BodyKind::Soap && self.raw.trim().is_empty() {
-            self.raw = SoapVersion::default().envelope("");
-        }
-    }
-
     pub fn soap_version(&self) -> Option<SoapVersion> {
         SoapVersion::of_envelope(&self.raw)
     }

@@ -6,12 +6,13 @@ use super::tab::TabId;
 use super::AppState;
 use crate::failure::SendFailure;
 
-const STREAM_ENDED: &str = "The event stream stopped:";
+const STREAM_ENDED: &str = "The stream stopped:";
 
 impl AppState {
     pub(super) fn stream_progress(&mut self, id: TabId, job: u64, update: StreamUpdate) {
+        let has_events = matches!(&update, StreamUpdate::Opened(head) if head.is_event_stream());
         if let Some(tab) = self.tab_mut(id) {
-            if tab.exchange.stream(job, update) {
+            if tab.exchange.stream(job, update) && has_events {
                 tab.response_section = ResponseSection::Events;
             }
         }
@@ -48,7 +49,9 @@ impl AppState {
         let live = self.tab_mut(id).and_then(|tab| tab.exchange.stop_live());
         match live {
             Some((job, stream)) => {
-                self.send_finished(id, job, Ok(stream.into_response()));
+                let mut response = stream.into_response();
+                response.stop_by_hand();
+                self.send_finished(id, job, Ok(response));
                 self.abandoned_jobs.push(job);
             }
             None => self.abandon_send(id),

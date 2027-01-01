@@ -7,7 +7,7 @@ use super::{events, IDLE_TOP_SHARE};
 use crate::state::{Action, TabId};
 
 const SENDING_LABEL: &str = "Sending…";
-const RECEIVING_LABEL: &str = "Events received:";
+const RECEIVING_LABEL: &str = "Messages received:";
 const STARTED_ID: &str = "response-send-started";
 const REPAINT: Duration = Duration::from_millis(33);
 const NOTICEABLE_SECONDS: f64 = 0.2;

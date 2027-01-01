@@ -61,6 +61,7 @@ impl RunStepResult {
         runnable: &RunnableRequest,
         response: &HttpResponse,
         report: &ScriptReport,
+        refusal: Option<String>,
     ) -> Self {
         RunStepResult {
             iteration,
@@ -70,7 +71,7 @@ impl RunStepResult {
             elapsed: response.elapsed,
             checks_passed: report.passed_count(),
             checks_total: report.checks.len(),
-            error: None,
+            error: refusal,
             skipped: false,
         }
     }
@@ -195,12 +196,17 @@ impl RunSession {
         runnable: &RunnableRequest,
         transport: &dyn HttpTransport,
     ) -> RunStepOutcome {
-        let outcome = self
-            .prepare(runnable)
-            .and_then(|step| self.send(runnable, step, transport));
+        let outcome = self.prepare(runnable).and_then(|step| {
+            let redactor = step.redactor.clone();
+            let (response, report) = self.send(runnable, step, transport)?;
+            let refusal = response
+                .grpc_failure()
+                .map(|status| redactor.redact_text(&status.summary()));
+            Ok((response, report, refusal))
+        });
         match outcome {
-            Ok((response, report)) => RunStepOutcome {
-                result: RunStepResult::responded(iteration, runnable, &response, &report),
+            Ok((response, report, refusal)) => RunStepOutcome {
+                result: RunStepResult::responded(iteration, runnable, &response, &report, refusal),
                 report,
             },
             Err(failure) => RunStepOutcome {

@@ -1,10 +1,11 @@
 use serde_json::{json, Map, Value};
 
 use super::body_source::BodySource;
-use super::multipart;
+use super::{multipart, ProtobufBodyError};
 use crate::collection::{Body, BodyMode, Param, ProtobufSource};
 use crate::encoding::FORM_PAIR_SEPARATOR;
 use crate::error::CoreError;
+use crate::grpc::GrpcCall;
 use crate::media_type;
 use crate::variables::VariableScope;
 
@@ -18,6 +19,7 @@ pub(super) struct EncodedBody {
     pub content_type: Option<String>,
     pub data: Vec<u8>,
     pub source: BodySource,
+    pub grpc: Option<GrpcCall>,
 }
 
 impl EncodedBody {
@@ -26,6 +28,7 @@ impl EncodedBody {
             content_type: Some(content_type.to_string()),
             data,
             source: BodySource::Inline,
+            grpc: None,
         }
     }
 
@@ -66,15 +69,21 @@ impl EncodedBody {
         scope: &VariableScope,
         files: FileContents,
     ) -> Result<Self, CoreError> {
-        let data = match files {
-            FileContents::Read => {
-                let text = scope.resolve(body.raw.as_deref().unwrap_or_default()).text;
-                source.encode(&text)?
+        let text = || scope.resolve(body.raw.as_deref().unwrap_or_default()).text;
+        if source.is_grpc() && source.chosen_method().is_none() {
+            return Err(ProtobufBodyError::NoMethod.into());
+        }
+        let (data, grpc) = match (files, source.is_grpc()) {
+            (FileContents::Read, true) => {
+                let (data, call) = source.encode_call(&text())?;
+                (data, Some(call))
             }
-            FileContents::Referenced => Vec::new(),
+            (FileContents::Read, false) => (source.encode(&text())?, None),
+            (FileContents::Referenced, _) => (Vec::new(), None),
         };
         Ok(EncodedBody {
             source: BodySource::Protobuf(source.file_name()),
+            grpc,
             ..EncodedBody::inline(media_type::PROTOBUF, data)
         })
     }

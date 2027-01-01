@@ -149,7 +149,10 @@ impl HttpResponse {
     }
 
     pub fn status_class(&self) -> StatusClass {
-        StatusClass::of(self.status)
+        match self.grpc_failure() {
+            Some(_) => StatusClass::ServerError,
+            None => StatusClass::of(self.status),
+        }
     }
 
     pub fn is_success(&self) -> bool {
@@ -157,7 +160,7 @@ impl HttpResponse {
     }
 
     pub fn is_client_or_server_error(&self) -> bool {
-        self.status >= ERROR_STATUS_FLOOR
+        self.status >= ERROR_STATUS_FLOOR || self.grpc_failure().is_some()
     }
 
     pub fn body_text(&self) -> Cow<'_, str> {

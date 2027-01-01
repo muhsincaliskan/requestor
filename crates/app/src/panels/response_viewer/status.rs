@@ -43,9 +43,12 @@ pub fn width(ui: &Ui, view: &ResponseView) -> f32 {
 }
 
 fn status_text(view: &ResponseView) -> String {
-    format!("{} {}", view.status, view.reason)
-        .trim()
-        .to_string()
+    match &view.grpc {
+        Some(status) => status.to_string(),
+        None => format!("{} {}", view.status, view.reason)
+            .trim()
+            .to_string(),
+    }
 }
 
 pub(super) fn badge(ui: &mut Ui, text: &str, color: Color32) {

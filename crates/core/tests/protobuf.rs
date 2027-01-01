@@ -111,7 +111,7 @@ fn a_faulty_schema_names_the_file_and_line() {
     );
     assert_eq!(
         load_error("{\"not\": \"proto\"}"),
-        "schema.proto, line 1: expected a message, enum or import, found \"{\""
+        "schema.proto, line 1: expected a message, enum, service or import, found \"{\""
     );
 }
 

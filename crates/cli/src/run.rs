@@ -70,7 +70,9 @@ fn report_step(
                 .into_iter()
                 .map(|outcome| outcome.redacted(&redactor))
                 .collect();
-            RequestReport::from_response(&name, &line, &response).with_checks(checks)
+            RequestReport::from_response(&name, &line, &response)
+                .with_checks(checks)
+                .redacted(&redactor)
         }
         Err(failure) => RequestReport::failed(&name, Some(&line), failure.reason),
     }

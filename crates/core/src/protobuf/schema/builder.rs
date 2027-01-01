@@ -7,7 +7,7 @@ use crate::protobuf::syntax::{
     EnumDeclaration, FieldDeclaration, FileDeclaration, MessageDeclaration, TypeDeclaration,
 };
 
-const SEPARATOR: char = '.';
+pub(super) const SEPARATOR: char = '.';
 const MAP_KEY: &str = "key";
 const MAP_VALUE: &str = "value";
 const MAP_KEY_NUMBER: u32 = 1;
@@ -15,7 +15,7 @@ const MAP_VALUE_NUMBER: u32 = 2;
 
 #[derive(Default)]
 pub struct SchemaBuilder {
-    schema: ProtoSchema,
+    pub(super) schema: ProtoSchema,
     declared: Vec<Vec<FieldDeclaration>>,
     missing_imports: Vec<String>,
 }
@@ -26,7 +26,10 @@ impl SchemaBuilder {
             missing_imports: sources.missing_imports,
             ..SchemaBuilder::default()
         };
-        for file in sources.files {
+        let mut services = Vec::new();
+        for mut file in sources.files {
+            let declared = std::mem::take(&mut file.services);
+            services.push((file.package.clone(), declared));
             builder.declare_file(file)?;
         }
         let offered = builder.schema.messages.iter();
@@ -37,6 +40,9 @@ impl SchemaBuilder {
             .enumerate()
         {
             builder.link(index, fields)?;
+        }
+        for (package, declared) in services {
+            builder.link_services(&package, declared);
         }
         Ok(builder.schema)
     }
@@ -164,17 +170,22 @@ impl SchemaBuilder {
         if let Some(scalar) = Scalar::named(name) {
             return Ok(FieldType::Scalar(scalar));
         }
+        self.find(name, scope)
+            .ok_or_else(|| SchemaError::UnknownType {
+                field: field.to_string(),
+                type_name: name.trim_start_matches(SEPARATOR).to_string(),
+                missing_imports: self.missing_imports.clone(),
+            })
+    }
+
+    pub(super) fn find(&self, name: &str, scope: &str) -> Option<FieldType> {
         let found = match name.strip_prefix(SEPARATOR) {
             Some(absolute) => self.schema.names.get(absolute),
             None => {
                 enclosing(scope).find_map(|outer| self.schema.names.get(&qualified(outer, name)))
             }
         };
-        found.copied().ok_or_else(|| SchemaError::UnknownType {
-            field: field.to_string(),
-            type_name: name.trim_start_matches(SEPARATOR).to_string(),
-            missing_imports: self.missing_imports.clone(),
-        })
+        found.copied()
     }
 }
 
@@ -199,7 +210,7 @@ fn enclosing(scope: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-fn qualified(scope: &str, name: &str) -> String {
+pub(super) fn qualified(scope: &str, name: &str) -> String {
     match scope {
         "" => name.to_string(),
         _ => format!("{scope}{SEPARATOR}{name}"),

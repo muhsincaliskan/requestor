@@ -7,6 +7,7 @@ pub const JAVASCRIPT: &str = "application/javascript";
 pub const PLAIN_TEXT: &str = "text/plain";
 pub const OCTET_STREAM: &str = "application/octet-stream";
 pub const PROTOBUF: &str = "application/x-protobuf";
+pub const GRPC: &str = "application/grpc";
 pub const FORM_URLENCODED: &str = "application/x-www-form-urlencoded";
 pub const MULTIPART_PREFIX: &str = "multipart/";
 pub const MULTIPART_FORM_DATA: &str = "multipart/form-data";
@@ -18,6 +19,7 @@ const PROTOBUF_TYPES: [&str; 4] = [
     "application/x-google-protobuf",
     "application/vnd.google.protobuf",
 ];
+const SUFFIX_SEPARATOR: char = '+';
 const PARAMETER_SEPARATOR: char = ';';
 const VALUE_SEPARATOR: char = '=';
 const VALUE_QUOTE: char = '"';
@@ -35,6 +37,13 @@ pub fn is_protobuf(content_type: &str) -> bool {
     PROTOBUF_TYPES
         .iter()
         .any(|kind| declared.eq_ignore_ascii_case(kind))
+}
+
+pub fn is_grpc(content_type: &str) -> bool {
+    base(content_type)
+        .split(SUFFIX_SEPARATOR)
+        .next()
+        .is_some_and(|kind| kind.eq_ignore_ascii_case(GRPC))
 }
 
 pub fn parameter<'a>(content_type: &'a str, name: &str) -> Option<&'a str> {

@@ -2,6 +2,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::collection::ProtobufSource;
+use crate::grpc::{frame, GrpcCall};
 use crate::json_problem::JsonProblem;
 use crate::json_tree::JsonNode;
 use crate::protobuf::{EncodeError, ProtoSchema, SchemaError};
@@ -9,11 +10,14 @@ use crate::variables::placeholder_names;
 
 const UNNAMED: &str = "body";
 const FILE_EXTENSION: &str = "pb";
+const CALL_EXTENSION: &str = "grpc";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProtobufBodyError {
     NoSchema,
     NoMessage,
+    NoMethod,
+    UnknownMethod(String),
     Schema(SchemaError),
     Undefined(Vec<String>),
     InvalidJson(Option<JsonProblem>),
@@ -26,25 +30,49 @@ impl ProtobufSource {
             Some(name) if !name.is_empty() => name,
             _ => UNNAMED,
         };
-        format!("{name}.{FILE_EXTENSION}")
+        let extension = match self.is_grpc() {
+            true => CALL_EXTENSION,
+            false => FILE_EXTENSION,
+        };
+        format!("{name}.{extension}")
     }
 
     pub(super) fn encode(&self, text: &str) -> Result<Vec<u8>, ProtobufBodyError> {
-        if self.schema_path.is_empty() {
-            return Err(ProtobufBodyError::NoSchema);
-        }
+        let schema = self.schema()?;
         if self.message.is_empty() {
             return Err(ProtobufBodyError::NoMessage);
         }
-        let schema =
-            ProtoSchema::load(Path::new(&self.schema_path)).map_err(ProtobufBodyError::Schema)?;
-        let json = match text.trim() {
-            "" => JsonNode::Object(Vec::new()),
-            _ => JsonNode::parse(text).ok_or_else(|| ProtobufBodyError::of_invalid(text))?,
-        };
         schema
-            .encode(&self.message, json)
+            .encode(&self.message, written_json(text)?)
             .map_err(ProtobufBodyError::Encode)
+    }
+
+    pub(super) fn encode_call(&self, text: &str) -> Result<(Vec<u8>, GrpcCall), ProtobufBodyError> {
+        let schema = self.schema()?;
+        let path = self.chosen_method().ok_or(ProtobufBodyError::NoMethod)?;
+        let method = schema
+            .method(path)
+            .cloned()
+            .ok_or_else(|| ProtobufBodyError::UnknownMethod(path.to_string()))?;
+        let messages = schema
+            .encode_input(&method, written_json(text)?)
+            .map_err(ProtobufBodyError::Encode)?;
+        let data = messages.iter().flat_map(|message| frame(message)).collect();
+        Ok((data, GrpcCall::new(schema, method)))
+    }
+
+    fn schema(&self) -> Result<ProtoSchema, ProtobufBodyError> {
+        if self.schema_path.is_empty() {
+            return Err(ProtobufBodyError::NoSchema);
+        }
+        ProtoSchema::load(Path::new(&self.schema_path)).map_err(ProtobufBodyError::Schema)
+    }
+}
+
+fn written_json(text: &str) -> Result<JsonNode, ProtobufBodyError> {
+    match text.trim() {
+        "" => Ok(JsonNode::Object(Vec::new())),
+        _ => JsonNode::parse(text).ok_or_else(|| ProtobufBodyError::of_invalid(text)),
     }
 }
 
@@ -66,6 +94,10 @@ impl fmt::Display for ProtobufBodyError {
             }
             ProtobufBodyError::NoMessage => {
                 write!(formatter, "choose the message type of the protobuf body")
+            }
+            ProtobufBodyError::NoMethod => write!(formatter, "choose the gRPC method to call"),
+            ProtobufBodyError::UnknownMethod(path) => {
+                write!(formatter, "the .proto file has no gRPC method {path}")
             }
             ProtobufBodyError::Schema(error) => write!(formatter, "protobuf schema: {error}"),
             ProtobufBodyError::Undefined(names) => write!(

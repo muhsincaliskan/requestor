@@ -108,6 +108,11 @@ impl From<TransportError> for SendFailure {
             TransportError::NotUpgraded(reason) => {
                 SendFailure::new("The server did not open a WebSocket", reason)
             }
+            TransportError::UnreadableReply(reason) => SendFailure::new(
+                "The gRPC reply could not be read",
+                "Check that the .proto file is the one the server uses.",
+            )
+            .with_detail(reason),
             TransportError::Other(reason) => SendFailure::new(
                 "The connection was interrupted",
                 "The server closed the connection or sent something that could not be read. Try again.",

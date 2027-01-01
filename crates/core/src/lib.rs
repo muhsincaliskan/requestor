@@ -7,6 +7,7 @@ pub mod environment;
 pub mod error;
 pub mod event_stream;
 pub mod graphql;
+pub mod grpc;
 pub mod header;
 pub mod history;
 pub mod identity;

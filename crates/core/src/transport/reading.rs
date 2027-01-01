@@ -2,6 +2,8 @@ use std::io::Read;
 use std::time::Instant;
 
 use reqwest::blocking::Response;
+use reqwest::header::HeaderMap;
+use reqwest::{StatusCode, Version};
 
 use super::{Cancellation, StreamProgress, TransportError};
 use crate::header::Header;
@@ -18,7 +20,7 @@ pub(super) struct ReadWatch<'a> {
 }
 
 impl ReadWatch<'_> {
-    fn check(&self) -> Result<(), TransportError> {
+    pub(super) fn check(&self) -> Result<(), TransportError> {
         if self.cancellation.is_cancelled() {
             return Err(TransportError::Cancelled);
         }
@@ -32,6 +34,30 @@ impl ReadWatch<'_> {
     }
 }
 
+pub(super) fn response_head(
+    status: StatusCode,
+    version: Version,
+    headers: &HeaderMap,
+    timing: ResponseTiming,
+) -> HttpResponse {
+    HttpResponse {
+        status: status.as_u16(),
+        reason: status.canonical_reason().unwrap_or_default().to_string(),
+        version: format!("{version:?}"),
+        headers: shown_headers(headers).collect(),
+        body: Vec::new(),
+        truncated: false,
+        elapsed: timing.first_byte,
+        timing: Some(timing),
+    }
+}
+
+pub(super) fn shown_headers(headers: &HeaderMap) -> impl Iterator<Item = Header> + '_ {
+    headers
+        .iter()
+        .map(|(name, value)| Header::new(name.as_str(), String::from_utf8_lossy(value.as_bytes())))
+}
+
 pub(super) fn read_response(
     response: Response,
     settings: &RequestSettings,
@@ -40,23 +66,12 @@ pub(super) fn read_response(
     timing: ResponseTiming,
     on_stream: &mut dyn FnMut(StreamProgress<'_>),
 ) -> Result<HttpResponse, TransportError> {
-    let status = response.status();
-    let mut head = HttpResponse {
-        status: status.as_u16(),
-        reason: status.canonical_reason().unwrap_or_default().to_string(),
-        version: format!("{:?}", response.version()),
-        headers: response
-            .headers()
-            .iter()
-            .map(|(name, value)| {
-                Header::new(name.as_str(), String::from_utf8_lossy(value.as_bytes()))
-            })
-            .collect(),
-        body: Vec::new(),
-        truncated: false,
-        elapsed: timing.first_byte,
-        timing: Some(timing),
-    };
+    let mut head = response_head(
+        response.status(),
+        response.version(),
+        response.headers(),
+        timing,
+    );
     let (body, truncated) = if head.is_event_stream() {
         on_stream(StreamProgress::Opened(&head));
         let endless = ReadWatch {

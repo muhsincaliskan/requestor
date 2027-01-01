@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package hello.v1;
+
+import "google/protobuf/empty.proto";
+
+service Greeter {
+  option deprecated = false;
+
+  rpc SayHello (HelloRequest) returns (HelloReply);
+  rpc Watch (HelloRequest) returns (stream HelloReply) {
+    option deprecated = true;
+  }
+  rpc Collect (stream .hello.v1.HelloRequest) returns (HelloReply) {}
+  rpc Chat (stream hello.v1.HelloRequest) returns (stream HelloReply);
+  rpc Ping (google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+
+message HelloRequest {
+  string name = 1;
+}
+
+message HelloReply {
+  string text = 1;
+  int64 count = 2;
+}
