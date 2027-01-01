@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::decode::{ANY, ANY_TYPE_KEY, ANY_TYPE_NUMBER, ANY_VALUE_KEY, ANY_VALUE_NUMBER};
 use super::error::{EncodeError, EncodeProblem};
@@ -42,8 +42,11 @@ impl ProtoSchema {
             );
         };
         let name = address.rsplit('/').next().unwrap_or_default();
-        let content = if json_form::is_special(name) {
-            let value = entries.into_iter().find(|(key, _)| key == ANY_VALUE_KEY);
+        let value = entries.iter().position(|(key, _)| key == ANY_VALUE_KEY);
+        let holds_value =
+            json_form::is_special(name) || (json_form::is_empty(name) && value.is_some());
+        let content = if holds_value {
+            let value = value.map(|position| entries.swap_remove(position));
             value.map_or(JsonNode::Null, |(_, value)| value)
         } else {
             JsonNode::Object(entries)
@@ -60,6 +63,7 @@ impl ProtoSchema {
 
     fn encoded_fields(&self, message: &Message, entries: Entries) -> Result<Vec<u8>, EncodeError> {
         let mut chosen = HashMap::new();
+        let mut written = HashSet::new();
         let mut parts = Vec::with_capacity(entries.len());
         for (name, value) in entries {
             let field = message.field(&name).ok_or_else(|| {
@@ -67,6 +71,9 @@ impl ProtoSchema {
             })?;
             if value == JsonNode::Null && !self.accepts_null(field) {
                 continue;
+            }
+            if !written.insert(field.number) {
+                return Err(EncodeError::from(EncodeProblem::Repeated).inside(&name));
             }
             let sibling = field
                 .one_of

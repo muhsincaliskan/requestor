@@ -173,6 +173,9 @@ fn the_schema_of_the_request_is_used_until_another_one_is_chosen() {
         view.protobuf_stage(),
         ProtobufStage::Decoded { unknown_fields: 0 }
     );
+    let city = schema_file("city.proto");
+    let view = view.with_request_proto_file(Some(&city));
+    assert_eq!(view.protobuf_selection().file_name(), Some("city.proto"));
     let view = decoded().with_request_proto_file(Some(&single));
     assert_eq!(view.protobuf_selection().file_name(), Some("city.proto"));
 }

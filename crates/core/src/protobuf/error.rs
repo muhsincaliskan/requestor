@@ -60,6 +60,7 @@ pub enum EncodeProblem {
     UnknownField(String),
     UnknownValue { value: String, enumeration: String },
     SameOneOf(String),
+    Repeated,
     Expected(&'static str),
 }
 
@@ -203,6 +204,7 @@ impl fmt::Display for EncodeProblem {
             EncodeProblem::SameOneOf(other) => {
                 write!(formatter, "only one of this and {other} can be set")
             }
+            EncodeProblem::Repeated => write!(formatter, "the same field is set twice"),
             EncodeProblem::Expected(expected) => write!(formatter, "expected {expected}"),
         }
     }

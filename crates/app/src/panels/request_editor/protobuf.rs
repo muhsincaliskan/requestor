@@ -5,15 +5,13 @@ use super::body::BEAUTIFY_LABEL;
 use super::code_editor::{CodeEditor, Room};
 use super::json_problem;
 use crate::state::{Action, ProtoSchemaView, RequestFile, TabId};
-use crate::widgets::message_picker;
+use crate::widgets::message_picker::{self, CHANGE_FILE_HINT, CHOOSE_FILE_LABEL};
 use crate::widgets::variable_text_edit::VariableHints;
 
 const EDITOR_SALT: &str = "body-protobuf";
 const MESSAGE_PICKER_ID: &str = "body-protobuf-message";
-const CHOOSE_FILE_LABEL: &str = "Choose .proto file…";
 const CHOOSE_FILE_HINT: &str =
     "The body is written as JSON and sent as protobuf. Files the schema imports are found from its folder and the folders above it.";
-const CHANGE_FILE_HINT: &str = "Choose another .proto file, or the same one again after editing it";
 const SAMPLE_LABEL: &str = "Insert sample";
 const SAMPLE_HINT: &str = "Write every field of the message with an empty value";
 const SAVE_LABEL: &str = "Save encoded body…";

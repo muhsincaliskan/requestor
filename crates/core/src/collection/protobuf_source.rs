@@ -13,16 +13,10 @@ pub struct ProtobufSource {
 impl ProtobufSource {
     pub(super) fn from_extra(extra: &Map<String, Value>) -> Option<Self> {
         let stored = extra.get(BODY_KEY)?.as_object()?;
-        let text = |key: &str| {
-            stored
-                .get(key)
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string()
-        };
+        let text = |key: &str| Some(stored.get(key)?.as_str()?.to_string());
         Some(ProtobufSource {
-            schema_path: text(SCHEMA_KEY),
-            message: text(MESSAGE_KEY),
+            schema_path: text(SCHEMA_KEY)?,
+            message: text(MESSAGE_KEY)?,
         })
     }
 
@@ -37,7 +31,7 @@ impl ProtobufSource {
     }
 
     pub(super) fn remove_from(extra: &mut Map<String, Value>) {
-        if extra.get(BODY_KEY).is_some_and(Value::is_object) {
+        if ProtobufSource::from_extra(extra).is_some() {
             extra.remove(BODY_KEY);
         }
     }

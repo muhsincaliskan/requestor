@@ -178,6 +178,14 @@ fn a_refusal_names_the_field_and_the_reason() {
             r#"{"detail":{"@type":"t/Gone"}}"#,
             "detail: Gone is not defined in the schema",
         ),
+        (
+            r#"{"rate":1e39}"#,
+            "rate: expected a number that fits a float",
+        ),
+        (
+            r#"{"fullName":"a","full_name":"b"}"#,
+            "full_name: the same field is set twice",
+        ),
         (r#"[]"#, "expected an object"),
     ] {
         assert_eq!(refusal(&schema, CUSTOMER, json), expected);
@@ -228,6 +236,18 @@ fn times_are_read_with_fractions_and_zones() {
     ] {
         let json = format!("{{\"d\":\"{faulty}\"}}");
         assert!(refusal(&schema, "A", &json).starts_with("d: expected a duration"));
+    }
+}
+
+#[test]
+fn an_empty_message_inside_any_is_accepted_with_and_without_a_value() {
+    let schema = customer_schema();
+    for content in ["", ",\"value\":{}"] {
+        let json = format!("{{\"detail\":{{\"@type\":\"t/google.protobuf.Empty\"{content}}}}}");
+        assert_eq!(
+            read_back(&schema, CUSTOMER, &json),
+            r#"{"detail":{"@type":"t/google.protobuf.Empty"}}"#
+        );
     }
 }
 

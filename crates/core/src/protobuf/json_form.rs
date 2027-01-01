@@ -23,6 +23,10 @@ pub fn is_special(message: &str) -> bool {
         .is_some_and(|known| known != EMPTY)
 }
 
+pub fn is_empty(message: &str) -> bool {
+    message.strip_prefix(PACKAGE) == Some(EMPTY)
+}
+
 pub fn canonical(
     message: &str,
     entries: Vec<(String, JsonNode)>,

@@ -19,6 +19,7 @@ impl BodyDraft {
 
     pub fn choose_proto_message(&mut self, schema: &ProtoSchema, message: &str) {
         let is_untouched = self.raw.trim().is_empty()
+            || self.inserted_sample.as_ref() == Some(&self.raw)
             || sample_text(schema, &self.protobuf.message).as_ref() == Some(&self.raw);
         self.protobuf.message = message.to_string();
         if is_untouched {
@@ -30,6 +31,7 @@ impl BodyDraft {
         let Some(sample) = sample_text(schema, &self.protobuf.message) else {
             return false;
         };
+        self.inserted_sample = Some(sample.clone());
         self.raw = sample;
         true
     }
@@ -119,11 +121,15 @@ mod tests {
 
     #[test]
     fn a_foreign_protobuf_entry_is_left_alone() {
-        let text = r#"{"mode":"raw","raw":"x","options":{"raw":{"language":"text"}},"protobuf":7}"#;
-        let body: Body = serde_json::from_str(text).unwrap();
-        let draft = BodyDraft::from_body(Some(&body));
-        assert_eq!(draft.kind, BodyKind::Raw);
-        assert_eq!(draft.to_body(), Some(body));
+        for entry in ["7", r#"{"x":1}"#, r#"{"src":5,"message":""}"#] {
+            let text = format!(
+                r#"{{"mode":"raw","raw":"x","options":{{"raw":{{"language":"text"}}}},"protobuf":{entry}}}"#
+            );
+            let body: Body = serde_json::from_str(&text).unwrap();
+            let draft = BodyDraft::from_body(Some(&body));
+            assert_eq!(draft.kind, BodyKind::Raw);
+            assert_eq!(draft.to_body(), Some(body));
+        }
     }
 
     #[test]
@@ -147,5 +153,7 @@ mod tests {
         draft.protobuf.message = "shop.v1.Gone".to_string();
         draft.adopt_proto_schema(&schema());
         assert_eq!(draft.protobuf.message, "");
+        draft.choose_proto_message(&schema(), "shop.v1.Customer");
+        assert!(draft.raw.contains("fullName"));
     }
 }

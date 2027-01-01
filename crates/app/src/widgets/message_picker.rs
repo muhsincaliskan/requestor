@@ -1,5 +1,8 @@
 use eframe::egui::{ComboBox, Ui};
 
+pub const CHOOSE_FILE_LABEL: &str = "Choose .proto file…";
+pub const CHANGE_FILE_HINT: &str =
+    "Choose another .proto file, or the same one again after editing it";
 const CHOOSE_LABEL: &str = "Choose message type";
 const WIDTH: f32 = 220.0;
 

@@ -2,12 +2,10 @@ use eframe::egui::{Label, RichText, Ui};
 
 use crate::response::{ProtobufStage, ResponseView};
 use crate::state::{Action, TabId};
-use crate::widgets::message_picker;
+use crate::widgets::message_picker::{self, CHANGE_FILE_HINT, CHOOSE_FILE_LABEL};
 
-const CHOOSE_FILE_LABEL: &str = "Choose .proto file…";
 const CHOOSE_FILE_HINT: &str =
     "Read this response with the messages of a .proto file. Files it imports are found from its folder and the folders above it.";
-const CHANGE_FILE_HINT: &str = "Choose another .proto file, or the same one again after editing it";
 const SAVE_RECEIVED_LABEL: &str = "Save raw response…";
 const SAVE_RECEIVED_HINT: &str = "Save the protobuf bytes exactly as they were received";
 const MESSAGE_PICKER_ID: &str = "protobuf-message";

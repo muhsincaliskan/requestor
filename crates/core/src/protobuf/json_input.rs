@@ -11,6 +11,7 @@ use crate::json_tree::JsonNode;
 
 const ANY_VALUE: &str = "google.protobuf.Value";
 const NUMBER: &str = "a number";
+const SHORT_FLOAT: &str = "a number that fits a float";
 const INT32: &str = "a whole number that fits 32 bits";
 const UINT32: &str = "a whole number from 0 that fits 32 bits";
 const INT64: &str = "a whole number that fits 64 bits";
@@ -112,7 +113,7 @@ pub fn enum_number(
 pub fn scalar(scalar: Scalar, json: JsonNode) -> Result<WireContent, EncodeProblem> {
     Ok(match scalar {
         Scalar::Double => WireContent::Fixed64(float(&json)?.to_le_bytes()),
-        Scalar::Float => WireContent::Fixed32((float(&json)? as f32).to_le_bytes()),
+        Scalar::Float => WireContent::Fixed32(short_float(&json)?.to_le_bytes()),
         Scalar::Int32 => signed(whole::<i32>(&json, INT32)?.into()),
         Scalar::Int64 => signed(whole(&json, INT64)?),
         Scalar::Uint32 => WireContent::Varint(whole::<u32>(&json, UINT32)?.into()),
@@ -170,6 +171,15 @@ fn float(json: &JsonNode) -> Result<f64, EncodeProblem> {
         _ => None,
     };
     number.ok_or(EncodeProblem::Expected(NUMBER))
+}
+
+fn short_float(json: &JsonNode) -> Result<f32, EncodeProblem> {
+    let number = float(json)?;
+    let short = number as f32;
+    if number.is_finite() && short.is_infinite() {
+        return Err(EncodeProblem::Expected(SHORT_FLOAT));
+    }
+    Ok(short)
 }
 
 fn signed(number: i64) -> WireContent {

@@ -22,6 +22,7 @@ pub struct BodyDraft {
     pub graphql_query: String,
     pub graphql_variables: String,
     pub protobuf: ProtobufSource,
+    inserted_sample: Option<String>,
     source: Option<Body>,
 }
 
@@ -54,6 +55,7 @@ impl BodyDraft {
             graphql_query: graphql_text(GRAPHQL_QUERY_KEY),
             graphql_variables: graphql_text(GRAPHQL_VARIABLES_KEY),
             protobuf: body.stored_protobuf_source().unwrap_or_default(),
+            inserted_sample: None,
             source: Some(body.clone()),
         }
     }
