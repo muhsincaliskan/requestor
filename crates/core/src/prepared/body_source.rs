@@ -14,6 +14,7 @@ pub enum BodySource {
     #[default]
     Inline,
     File(String),
+    Protobuf(String),
     Form(Vec<FormField>),
 }
 
@@ -40,6 +41,7 @@ impl fmt::Debug for BodySource {
         match self {
             BodySource::Inline => formatter.write_str("Inline"),
             BodySource::File(_) => formatter.write_str("File"),
+            BodySource::Protobuf(_) => formatter.write_str("Protobuf"),
             BodySource::Form(fields) => write!(formatter, "Form({} fields)", fields.len()),
         }
     }

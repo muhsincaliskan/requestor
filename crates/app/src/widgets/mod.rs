@@ -34,5 +34,6 @@ pub mod auth_editor;
 pub mod capsule;
 pub mod code_view;
 pub mod key_value_table;
+pub mod message_picker;
 pub mod switch;
 pub mod variable_text_edit;

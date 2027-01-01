@@ -14,6 +14,7 @@ pub struct ProtobufSelection {
     file_name: String,
     schema: Option<Result<ProtoSchema, String>>,
     message: Option<String>,
+    follows_request: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -143,7 +144,18 @@ impl ResponseView {
 
     pub fn use_proto_file(&mut self, path: &Path) {
         self.protobuf.selection.use_file(path);
+        self.protobuf.selection.follows_request = false;
         self.decode_protobuf();
+    }
+
+    pub fn with_request_proto_file(mut self, path: Option<&Path>) -> Self {
+        let selection = &self.protobuf.selection;
+        let is_open = selection.schema.is_none() || selection.follows_request;
+        if let Some(path) = path.filter(|_| self.is_protobuf && is_open) {
+            self.use_proto_file(path);
+            self.protobuf.selection.follows_request = true;
+        }
+        self
     }
 
     pub fn choose_message(&mut self, name: &str) {

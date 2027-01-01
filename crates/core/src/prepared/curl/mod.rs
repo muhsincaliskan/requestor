@@ -63,7 +63,7 @@ impl PreparedRequest {
 
     fn body_flags(&self, exposure: SecretExposure) -> Vec<String> {
         match &self.body_source {
-            BodySource::File(path) => {
+            BodySource::File(path) | BodySource::Protobuf(path) => {
                 vec![format!(
                     "--data-binary {}",
                     shell_quote(&exposure.text(&format!("{FILE_MARK}{path}")))

@@ -1,15 +1,15 @@
 use std::fmt;
 
-const VARINT: u32 = 0;
-const FIXED64: u32 = 1;
-const LENGTH_DELIMITED: u32 = 2;
-const GROUP_START: u32 = 3;
-const GROUP_END: u32 = 4;
-const FIXED32: u32 = 5;
-const WIRE_TYPE_BITS: u32 = 3;
+pub(super) const VARINT: u32 = 0;
+pub(super) const FIXED64: u32 = 1;
+pub(super) const LENGTH_DELIMITED: u32 = 2;
+pub(super) const GROUP_START: u32 = 3;
+pub(super) const GROUP_END: u32 = 4;
+pub(super) const FIXED32: u32 = 5;
+pub(super) const WIRE_TYPE_BITS: u32 = 3;
 const WIRE_TYPE_MASK: u32 = 0b111;
-const VARINT_PAYLOAD_BITS: usize = 7;
-const VARINT_PAYLOAD_MASK: u8 = 0x7f;
+pub(super) const VARINT_PAYLOAD_BITS: usize = 7;
+pub(super) const VARINT_PAYLOAD_MASK: u8 = 0x7f;
 const VARINT_MAX_BYTES: usize = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,12 +1,12 @@
 use crate::calendar::{civil_date, SECONDS_PER_DAY};
 use crate::json_tree::JsonNode;
 
-const SECONDS: &str = "seconds";
-const NANOS: &str = "nanos";
-const FIRST_SECOND: i64 = -62_135_596_800;
-const LAST_SECOND: i64 = 253_402_300_799;
+pub(in crate::protobuf) const SECONDS: &str = "seconds";
+pub(in crate::protobuf) const NANOS: &str = "nanos";
+pub(in crate::protobuf) const FIRST_SECOND: i64 = -62_135_596_800;
+pub(in crate::protobuf) const LAST_SECOND: i64 = 253_402_300_799;
 const NANOS_PER_SECOND: u64 = 1_000_000_000;
-const NANO_DIGITS: usize = 9;
+pub(in crate::protobuf) const NANO_DIGITS: usize = 9;
 const DIGIT_GROUP: usize = 3;
 
 struct Moment {

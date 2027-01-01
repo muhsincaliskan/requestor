@@ -1,17 +1,14 @@
-use eframe::egui::{ComboBox, Label, RichText, Ui};
+use eframe::egui::{Label, RichText, Ui};
 
 use crate::response::{ProtobufStage, ResponseView};
 use crate::state::{Action, TabId};
+use crate::widgets::message_picker::{self, CHANGE_FILE_HINT, CHOOSE_FILE_LABEL};
 
-const CHOOSE_FILE_LABEL: &str = "Choose .proto file…";
 const CHOOSE_FILE_HINT: &str =
     "Read this response with the messages of a .proto file. Files it imports are found from its folder and the folders above it.";
-const CHANGE_FILE_HINT: &str = "Choose another .proto file, or the same one again after editing it";
 const SAVE_RECEIVED_LABEL: &str = "Save raw response…";
 const SAVE_RECEIVED_HINT: &str = "Save the protobuf bytes exactly as they were received";
 const MESSAGE_PICKER_ID: &str = "protobuf-message";
-const CHOOSE_MESSAGE_LABEL: &str = "Choose message type";
-const MESSAGE_PICKER_WIDTH: f32 = 220.0;
 const NEEDS_SCHEMA_TEXT: &str =
     "This is a protobuf response. Choose the .proto file that describes it to read it as JSON.";
 const NEEDS_MESSAGE_TEXT: &str = "Choose the message type of this response to read it as JSON.";
@@ -30,7 +27,12 @@ pub fn choice(ui: &mut Ui, view: &mut ResponseView, tab: TabId, actions: &mut Ve
         if ui.button(label).on_hover_text(hint).clicked() {
             actions.push(Action::ChooseProtoFile(tab));
         }
-        if let Some(name) = message_picked(ui, view) {
+        if let Some(name) = message_picker::show(
+            ui,
+            MESSAGE_PICKER_ID,
+            selection.message_names(),
+            selection.message(),
+        ) {
             view.choose_message(&name);
         }
         if ui
@@ -55,29 +57,6 @@ pub fn guidance(ui: &mut Ui, view: &ResponseView) -> bool {
     };
     ui.add(Label::new(text).wrap().selectable(true));
     true
-}
-
-fn message_picked(ui: &mut Ui, view: &ResponseView) -> Option<String> {
-    let selection = view.protobuf_selection();
-    if selection.message_names().is_empty() {
-        return None;
-    }
-    let chosen = selection.message();
-    let mut picked = None;
-    ComboBox::from_id_salt(MESSAGE_PICKER_ID)
-        .width(MESSAGE_PICKER_WIDTH)
-        .selected_text(chosen.unwrap_or(CHOOSE_MESSAGE_LABEL))
-        .show_ui(ui, |ui| {
-            for name in selection.message_names() {
-                if ui
-                    .selectable_label(chosen == Some(name.as_str()), name)
-                    .clicked()
-                {
-                    picked = Some(name.clone());
-                }
-            }
-        });
-    picked
 }
 
 fn unknown_fields_note(ui: &mut Ui, count: usize) {

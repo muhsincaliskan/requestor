@@ -3,8 +3,10 @@ use crate::{json_layout, xml_layout};
 
 impl BodyDraft {
     pub fn can_beautify(&self) -> bool {
-        matches!(self.kind, BodyKind::Raw | BodyKind::Soap)
-            && matches!(self.raw_language(), RawLanguage::Json | RawLanguage::Xml)
+        matches!(
+            self.kind,
+            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf
+        ) && matches!(self.raw_language(), RawLanguage::Json | RawLanguage::Xml)
     }
 
     pub fn expects_json(&self) -> bool {

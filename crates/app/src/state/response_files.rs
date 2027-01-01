@@ -5,7 +5,7 @@ use super::tab::TabId;
 use super::{Action, AppState, Effect};
 use crate::response::{ResponseFile, ResponseView};
 
-const SAVED_TO: &str = "Saved the response to";
+const SAVED_TO: &str = "Saved to";
 const SAVED_CUT_OFF: &str =
     "The body exceeded the size limit, so only the received part is saved to";
 

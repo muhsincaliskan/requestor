@@ -32,6 +32,9 @@ pub(super) struct Field {
     pub number: u32,
     pub cardinality: Cardinality,
     pub field_type: FieldType,
+    pub packed: bool,
+    pub grouped: bool,
+    pub one_of: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,7 +90,23 @@ impl ProtoSchema {
     }
 }
 
+impl Message {
+    pub fn field(&self, name: &str) -> Option<&Field> {
+        self.fields
+            .iter()
+            .find(|field| field.json_name == name)
+            .or_else(|| self.fields.iter().find(|field| field.name == name))
+    }
+}
+
 impl Enumeration {
+    pub fn number_of(&self, name: &str) -> Option<i32> {
+        self.values
+            .iter()
+            .find(|(known, _)| known == name)
+            .map(|(_, number)| *number)
+    }
+
     pub fn name_of(&self, number: i32) -> Option<&str> {
         self.values
             .iter()

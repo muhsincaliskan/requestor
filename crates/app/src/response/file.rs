@@ -1,6 +1,7 @@
 use std::fmt;
 
 use requestor_core::header::{find_header, CONTENT_TYPE};
+use requestor_core::prepared::{BodySource, PreparedRequest};
 use requestor_core::response::ResponseFormat;
 
 use super::ResponseView;
@@ -22,6 +23,19 @@ impl fmt::Debug for ResponseFile {
             .field("bytes", &self.contents.len())
             .field("truncated", &self.truncated)
             .finish()
+    }
+}
+
+impl ResponseFile {
+    pub fn encoded_body(request: PreparedRequest) -> Option<Self> {
+        let BodySource::Protobuf(name) = request.body_source else {
+            return None;
+        };
+        Some(ResponseFile {
+            name,
+            contents: request.body.unwrap_or_default(),
+            truncated: false,
+        })
     }
 }
 

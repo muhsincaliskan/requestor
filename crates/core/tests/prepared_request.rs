@@ -359,3 +359,73 @@ fn urls_without_a_host_or_with_an_unresolved_host_are_left_alone() {
     let callback = prepare(json!({"method": "GET", "url": "localhost:8080/cb?next=http://x"}));
     assert_eq!(callback.url, "http://localhost:8080/cb?next=http://x");
 }
+
+const CUSTOMER_PROTO: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/fixtures/protobuf/customer.proto"
+);
+
+fn protobuf_request(raw: &str, schema: &str) -> Request {
+    request_from(json!({
+        "method": "POST",
+        "url": "https://x.test",
+        "body": {
+            "mode": "raw",
+            "raw": raw,
+            "options": {"raw": {"language": "json"}},
+            "protobuf": {"src": schema, "message": "shop.v1.Customer"}
+        }
+    }))
+}
+
+fn protobuf_error(raw: &str, schema: &str) -> String {
+    PreparedRequest::from_request(&protobuf_request(raw, schema), &scope(), &quiet_settings())
+        .unwrap_err()
+        .to_string()
+}
+
+#[test]
+fn protobuf_bodies_are_encoded_after_resolving_variables() {
+    let request = protobuf_request(r#"{"fullName": "{{name}}"}"#, CUSTOMER_PROTO);
+    let prepared = PreparedRequest::from_request(&request, &scope(), &quiet_settings()).unwrap();
+    assert_eq!(
+        prepared.header("Content-Type"),
+        Some("application/x-protobuf")
+    );
+    assert_eq!(prepared.body.as_deref(), Some(&b"\x12\x0cAda Lovelace"[..]));
+
+    let undefined = protobuf_request(r#"{"fullName": "{{gone}}"}"#, CUSTOMER_PROTO);
+    let prepared = PreparedRequest::from_request(&undefined, &scope(), &quiet_settings()).unwrap();
+    assert_eq!(prepared.unresolved_variables(), ["gone"]);
+}
+
+#[test]
+fn protobuf_bodies_that_cannot_be_encoded_say_why() {
+    assert_eq!(
+        protobuf_error(r#"{"id": {{gone}}}"#, CUSTOMER_PROTO),
+        "protobuf body: no value for gone"
+    );
+    assert!(protobuf_error("{\n  \"id\": 1,\n}", CUSTOMER_PROTO)
+        .starts_with("protobuf body, line 3, column 1: "));
+    assert_eq!(
+        protobuf_error(r#"{"ID": 1}"#, CUSTOMER_PROTO),
+        "protobuf body: ID: shop.v1.Customer has no such field"
+    );
+    assert_eq!(
+        protobuf_error("{}", ""),
+        "choose the .proto file of the protobuf body"
+    );
+    assert!(
+        protobuf_error("{}", "/gone/a.proto").starts_with("protobuf schema: cannot read a.proto: ")
+    );
+}
+
+#[test]
+fn code_for_protobuf_bodies_refers_to_an_encoded_file() {
+    let request = protobuf_request("{}", "/gone/a.proto");
+    let prepared =
+        PreparedRequest::referencing_files(&request, &scope(), &quiet_settings()).unwrap();
+    assert!(prepared
+        .to_curl_with_secrets()
+        .contains("--data-binary '@Customer.pb'"));
+}

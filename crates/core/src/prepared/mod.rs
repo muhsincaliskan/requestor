@@ -5,6 +5,7 @@ mod code;
 mod curl;
 mod exposure;
 mod multipart;
+mod protobuf;
 
 use crate::collection::{Request, Url};
 use crate::error::CoreError;
@@ -17,6 +18,7 @@ use crate::variables::{placeholder_names, VariableScope};
 
 pub use body_source::{BodySource, FormField, FormValue};
 pub use code::CodeLanguage;
+pub use protobuf::ProtobufBodyError;
 
 use body::{EncodedBody, FileContents};
 
@@ -115,7 +117,7 @@ impl PreparedRequest {
             names.extend(placeholder_names(&header.value));
         }
         match (&self.body_source, &self.body) {
-            (BodySource::Inline, Some(body)) => {
+            (BodySource::Inline | BodySource::Protobuf(_), Some(body)) => {
                 names.extend(placeholder_names(&String::from_utf8_lossy(body)));
             }
             (BodySource::Form(fields), _) => {

@@ -3,7 +3,7 @@ use requestor_core::draft::{BodyDraft, BodyKind, FileSlot, RawLanguage, RequestD
 use requestor_core::soap::{SoapVersion, SOAP_ACTION_HEADER};
 
 use super::code_editor::{CodeEditor, Room};
-use super::{graphql, json_problem};
+use super::{graphql, json_problem, protobuf};
 use crate::state::{Action, RequestFile, RequestTab, TabId};
 use crate::widgets::key_value_table::KeyValueTable;
 use crate::widgets::variable_text_edit::{VariableHints, VariableTextEdit};
@@ -18,7 +18,7 @@ const FILE_HINT: &str = "Path of the file to send";
 const CHOOSE_FILE_LABEL: &str = "Choose file…";
 const SOAP_ACTION_HINT: &str = "Optional, for example urn:GetUser";
 const SOAP_ACTION_WIDTH: f32 = 320.0;
-const BEAUTIFY_LABEL: &str = "Beautify";
+pub(super) const BEAUTIFY_LABEL: &str = "Beautify";
 const NONE_TEXT: &str = "This request has no body.";
 
 pub fn show(
@@ -50,6 +50,15 @@ pub fn show(
                 actions,
             ),
             BodyKind::Soap => soap_editor(ui, draft, hints, room),
+            BodyKind::Protobuf => protobuf::show(
+                ui,
+                &mut draft.body,
+                &mut open.proto_schema,
+                open.id,
+                hints,
+                room,
+                actions,
+            ),
         }
 }
 
