@@ -1,7 +1,7 @@
 use requestor_core::draft::FileSlot;
 
 use crate::file_picker;
-use crate::state::{Action, Effect};
+use crate::state::{Action, DesignAction, DesignEffect, Effect};
 
 pub fn follow_up(effect: Effect) -> Result<Option<Action>, Box<Effect>> {
     Ok(match effect {
@@ -33,6 +33,12 @@ pub fn follow_up(effect: Effect) -> Result<Option<Action>, Box<Effect>> {
                 FileSlot::WholeBody | FileSlot::FormRow(_) => file_picker::request_file(),
             };
             picked.map(|path| Action::RequestFilePicked { file, path })
+        }
+        Effect::Design(DesignEffect::PickFile) => {
+            file_picker::openapi_file().map(|path| DesignAction::Open(path).into())
+        }
+        Effect::Design(DesignEffect::PickNewFile) => {
+            file_picker::new_openapi_file().map(|path| DesignAction::Create(path).into())
         }
         Effect::PickFolder(purpose) => {
             file_picker::folder(&purpose).map(|path| Action::FolderPicked { purpose, path })

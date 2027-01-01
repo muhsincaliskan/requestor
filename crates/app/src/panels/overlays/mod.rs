@@ -1,3 +1,4 @@
+mod close_design;
 mod code;
 mod collection_editor;
 mod collection_runner;
@@ -46,6 +47,7 @@ pub fn show(ctx: &Context, state: &mut AppState, actions: &mut Vec<Action>) {
             folder_id,
         } => folder_editor::show(ctx, state, (collection_id, folder_id), actions),
         Overlay::ConfirmCloseTab(tab) => dialogs::confirm_close_tab(ctx, state, *tab, actions),
+        Overlay::ConfirmCloseDesign => close_design::show(ctx, state, actions),
         Overlay::ConfirmUnconvertedScript(tab) => {
             unconverted_script::show(ctx, state, *tab, actions)
         }

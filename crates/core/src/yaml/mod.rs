@@ -1,6 +1,7 @@
 mod anchors;
 mod builder;
 mod mapping;
+mod places;
 mod scalar;
 #[cfg(test)]
 mod tests;
@@ -12,20 +13,41 @@ use serde_json::Value;
 
 use builder::TreeBuilder;
 
+pub use places::{pointer_segment, Places};
+
 const MAX_DEPTH: usize = 128;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    pub line: usize,
+    pub column: usize,
+}
+
+impl Default for Place {
+    fn default() -> Self {
+        Place { line: 1, column: 1 }
+    }
+}
+
+impl From<Marker> for Place {
+    fn from(marker: Marker) -> Self {
+        Place {
+            line: marker.line(),
+            column: marker.col() + 1,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct YamlProblem {
-    pub line: usize,
-    pub column: usize,
+    pub place: Place,
     pub reason: String,
 }
 
 impl YamlProblem {
     fn at(marker: Marker, reason: impl Into<String>) -> Self {
         YamlProblem {
-            line: marker.line(),
-            column: marker.col() + 1,
+            place: Place::from(marker),
             reason: reason.into(),
         }
     }
@@ -43,11 +65,8 @@ impl From<ScanError> for YamlProblem {
 
 impl fmt::Display for YamlProblem {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let YamlProblem {
-            line,
-            column,
-            reason,
-        } = self;
+        let YamlProblem { place, reason } = self;
+        let Place { line, column } = place;
         write!(formatter, "{reason} at line {line} column {column}")
     }
 }

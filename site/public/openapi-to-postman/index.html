@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Convert OpenAPI to a Postman collection | Requestor</title>
-  <meta name="description" content="Turn an OpenAPI 3 JSON file or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
+  <meta name="description" content="Turn an OpenAPI 3 file (YAML or JSON) or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
   <link rel="canonical" href="https://requestor.layernaut.com/openapi-to-postman/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Requestor">
   <meta property="og:title" content="Convert OpenAPI to a Postman collection | Requestor">
-  <meta property="og:description" content="Turn an OpenAPI 3 JSON file or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
+  <meta property="og:description" content="Turn an OpenAPI 3 file (YAML or JSON) or a WSDL into a Postman v2.1 collection with one command. Works offline, without Node.js or an account.">
   <meta property="og:url" content="https://requestor.layernaut.com/openapi-to-postman/">
   <meta property="og:image" content="https://requestor.layernaut.com/images/social.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -92,10 +92,10 @@
       </figure>
 
       <h2>YAML files</h2>
-      <p>Requestor reads OpenAPI 3 as JSON. Convert a YAML file first, for example with <a href="https://github.com/mikefarah/yq">yq</a>:</p>
+      <p>OpenAPI 3 files work in YAML too, with anchors and merge keys. A mistake in the file is reported with its line.</p>
       <figure class="code">
         <figcaption>Terminal</figcaption>
-<pre tabindex="0">yq -o=json openapi.yaml &gt; openapi.json</pre>
+<pre tabindex="0">requestor import openapi.yaml --to postman &gt; shop.postman_collection.json</pre>
       </figure>
 
       <h2>WSDL and SOAP</h2>

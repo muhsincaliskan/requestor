@@ -63,7 +63,7 @@ impl AppState {
         }
     }
 
-    fn import(&mut self, source: &str, imported: Result<Imported, ImportError>) {
+    pub(super) fn import(&mut self, source: &str, imported: Result<Imported, ImportError>) {
         if let Err(error) = &imported {
             self.import_failed(source, error.to_string());
             return;

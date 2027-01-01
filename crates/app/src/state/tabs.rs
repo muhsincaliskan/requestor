@@ -127,8 +127,25 @@ impl AppState {
     fn activate_neighbour(&mut self, forward: bool) {
         let count = self.tabs.len();
         let Some(position) = self.active_tab.and_then(|id| self.position_of(id)) else {
+            let nearest = if forward {
+                self.tabs.first()
+            } else {
+                self.tabs.last()
+            };
+            if let Some(id) = nearest.map(|tab| tab.id) {
+                self.activate(id);
+            }
             return;
         };
+        let leaves_the_end = if forward {
+            position + 1 == count
+        } else {
+            position == 0
+        };
+        if leaves_the_end && self.design.is_some() {
+            self.show_design();
+            return;
+        }
         let step = if forward { 1 } else { count - 1 };
         let id = self.tabs[(position + step) % count].id;
         self.activate(id);

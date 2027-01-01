@@ -12,6 +12,7 @@ use requestor_core::secret::Secret;
 use requestor_core::transport::SocketEvent;
 use requestor_core::workspace::VariableAssignment;
 
+use super::api_design::DesignAction;
 use super::certificates::CertificateFile;
 use super::examples::ExampleRef;
 use super::folders::FolderPurpose;
@@ -224,6 +225,7 @@ pub enum Action {
         job: u64,
         error: Option<String>,
     },
+    Design(DesignAction),
     Show(Overlay),
     DismissNotice,
     ConfirmImport,
@@ -241,6 +243,7 @@ impl Action {
                 | Action::DismissNotice
                 | Action::DismissImportToast
                 | Action::LayoutChanged
+                | Action::Design(DesignAction::Edited | DesignAction::Reviewed { .. })
         )
     }
 }

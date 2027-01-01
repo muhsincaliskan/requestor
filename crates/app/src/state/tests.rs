@@ -508,6 +508,7 @@ fn unsaved_work_restored_from_the_session_is_autosaved() {
     );
 }
 
+mod api_design;
 mod certificates;
 mod changes;
 mod code;

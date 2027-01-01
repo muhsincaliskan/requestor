@@ -1,5 +1,6 @@
 mod tokens;
 mod variables;
+mod yaml;
 
 use eframe::egui::text::LayoutJob;
 use eframe::egui::{Color32, FontId, TextFormat};
@@ -113,6 +114,17 @@ pub fn append_row(
     font: &FontId,
 ) {
     for (range, kind) in Tokens::new(row, format) {
+        let section = TextFormat {
+            font_id: font.clone(),
+            color: palette.color(kind),
+            ..TextFormat::default()
+        };
+        job.append(&row[range], 0.0, section);
+    }
+}
+
+pub fn append_yaml_row(job: &mut LayoutJob, row: &str, palette: &SyntaxPalette, font: &FontId) {
+    for (range, kind) in yaml::tokens(row) {
         let section = TextFormat {
             font_id: font.clone(),
             color: palette.color(kind),

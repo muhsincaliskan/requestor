@@ -1,3 +1,4 @@
+mod api_design;
 mod code_panel;
 mod import_toast;
 mod layout;
@@ -37,6 +38,9 @@ const BAR_MARGIN_X: i8 = 12;
 const BAR_MARGIN_Y: i8 = 6;
 
 pub fn show(ui: &mut Ui, state: &mut AppState, now: f64, actions: &mut Vec<Action>) {
+    if state.design.is_none() {
+        api_design::forget(ui.ctx());
+    }
     let toolbar = Panel::top(TOOLBAR_ID)
         .frame(bar_frame(ui))
         .show(ui, |ui| toolbar::show(ui, state, actions));
@@ -137,6 +141,10 @@ fn workbench(
         .frame(bar_frame(ui))
         .show(ui, |ui| tab_strip::show(ui, state, actions));
     let Some(tab) = state.active_tab else {
+        if let Some(design) = &mut state.design {
+            api_design::show(ui, design, interface.autosave, actions);
+            return;
+        }
         welcome::show(ui, actions);
         return;
     };

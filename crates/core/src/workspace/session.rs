@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -32,10 +34,22 @@ pub struct SessionTab {
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
+pub struct SessionApiDesign {
+    pub path: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unsaved_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_digest: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Session {
     pub tabs: Vec<SessionTab>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_tab: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub api_design: Option<SessionApiDesign>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_environment: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

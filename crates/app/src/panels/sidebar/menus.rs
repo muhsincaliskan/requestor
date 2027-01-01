@@ -5,7 +5,8 @@ use requestor_core::collection::{Collection, Item};
 use requestor_core::environment::Environment;
 
 use crate::state::{
-    Action, DeleteConfirmation, ExportForm, FolderPurpose, LibraryTarget, Overlay, RenameForm,
+    Action, DeleteConfirmation, DesignAction, ExportForm, FolderPurpose, LibraryTarget, Overlay,
+    RenameForm,
 };
 use crate::widgets::{icon_button, Icon};
 
@@ -23,6 +24,8 @@ const STOP_FOLDER_LABEL: &str = "Stop saving to folder";
 const CLEAR_HISTORY_LABEL: &str = "Clear history";
 const IMPORT_HINT: &str = "Import";
 const IMPORT_FILES_LABEL: &str = "Import file or text…";
+const EDIT_OPENAPI_LABEL: &str = "Edit OpenAPI file…";
+const NEW_OPENAPI_LABEL: &str = "New OpenAPI file…";
 const MIGRATION_LABEL: &str = "Import from Postman…";
 
 pub(super) fn import(ui: &mut Ui, actions: &mut Vec<Action>) {
@@ -33,6 +36,13 @@ pub(super) fn import(ui: &mut Ui, actions: &mut Vec<Action>) {
         });
         entry(ui, IMPORT_FILES_LABEL, actions, || {
             Action::Show(Overlay::Import(Default::default()))
+        });
+        ui.separator();
+        entry(ui, EDIT_OPENAPI_LABEL, actions, || {
+            DesignAction::ChooseFile.into()
+        });
+        entry(ui, NEW_OPENAPI_LABEL, actions, || {
+            DesignAction::ChooseNewFile.into()
         });
     });
 }

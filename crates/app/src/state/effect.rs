@@ -6,6 +6,7 @@ use requestor_core::settings::RequestSettings;
 use requestor_core::update::Release;
 use requestor_core::workspace::{PendingDelete, PendingWrite, StoreWrite};
 
+use super::api_design::DesignEffect;
 use super::certificates::CertificateFile;
 use super::collection_run::CollectionRunJob;
 use super::folders::FolderPurpose;
@@ -97,6 +98,7 @@ pub enum Effect {
     PickFolder(FolderPurpose),
     PickCertificateFile(CertificateFile),
     PickRequestFile(RequestFile),
+    Design(DesignEffect),
 }
 
 impl Effect {
@@ -140,7 +142,8 @@ impl Effect {
             | Effect::PickProtoFile(_)
             | Effect::PickFolder(_)
             | Effect::PickCertificateFile(_)
-            | Effect::PickRequestFile(_) => Ok(()),
+            | Effect::PickRequestFile(_)
+            | Effect::Design(_) => Ok(()),
         }
     }
 }
