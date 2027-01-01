@@ -2,11 +2,12 @@ use std::path::{Path, PathBuf};
 
 use requestor_core::workspace::{StoreError, StoreWrite};
 
+use super::import_receipt::ImportReceipt;
+use super::overlay::LibraryTarget;
 use super::{Action, AppState, Effect};
 
 const SAVING_IN_TEXT: &str = "Saving";
 const SAVE_TO_FOLDER_FAILED: &str = "Could not save to the folder:";
-const OPEN_FOLDER_FAILED: &str = "Could not open the folder:";
 const SAVE_FAILED: &str = "Could not save";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,14 +68,20 @@ impl AppState {
         let (collection, owned) = match self.store.open_folder(&root) {
             Ok(opened) => opened,
             Err(error) => {
-                self.report_error(format!("{OPEN_FOLDER_FAILED} {error}"));
+                self.import_failed(&root.display().to_string(), error.to_string());
                 return;
             }
         };
-        let id = self.workspace.add_collection(collection);
-        let remembered = self.store.remember_folder(&id, root, owned);
-        self.persist_or_report(remembered, effects);
-        self.unsaved.touch_collection(&id, self.now);
+        let entry = self.receive_collection(collection);
+        if let LibraryTarget::Collection { collection_id } = &entry.target {
+            let remembered = self.store.remember_folder(collection_id, root, owned);
+            self.persist_or_report(remembered, effects);
+        }
+        self.show_receipt(ImportReceipt {
+            added: vec![entry],
+            ..ImportReceipt::default()
+        });
+        self.close_import_dialog();
     }
 
     fn stop_saving_to_folder(&mut self, collection_id: &str, effects: &mut Vec<Effect>) {

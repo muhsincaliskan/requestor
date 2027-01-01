@@ -80,7 +80,7 @@ fn an_imported_file_closes_only_the_import_dialog() {
 }
 
 #[test]
-fn an_unreadable_file_reports_on_the_form_or_in_the_status_bar() {
+fn an_unreadable_file_reports_on_the_form_or_in_a_notification() {
     let missing = std::env::temp_dir().join("requestor-transfer-tests-missing.json");
     let mut state = state_with(Workspace::default());
     state.apply(Action::Show(Overlay::Import(Default::default())), 0.0);
@@ -91,11 +91,12 @@ fn an_unreadable_file_reports_on_the_form_or_in_the_status_bar() {
     assert!(form
         .error
         .as_deref()
-        .is_some_and(|error| error.starts_with("Could not read")));
+        .is_some_and(|error| error.contains("could not be read")));
     state.overlay = None;
     state.apply(Action::ImportFile(missing), 0.0);
     assert!(state.overlay.is_none());
-    assert!(state.notices.current(0.0).is_some());
+    let receipt = &state.import_toast.as_ref().unwrap().receipt;
+    assert!(receipt.title().starts_with("Could not import"));
 }
 
 #[test]

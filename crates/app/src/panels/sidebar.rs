@@ -9,9 +9,12 @@ mod follow;
 mod history;
 mod menus;
 mod nodes;
+mod reveal;
 mod sort_menu;
 mod tree;
 mod unsaved;
+
+pub use reveal::reveal_collection;
 
 use eframe::egui::{
     vec2, Align, FontId, Frame, Layout, Margin, Panel, RichText, ScrollArea, TextStyle, Ui,

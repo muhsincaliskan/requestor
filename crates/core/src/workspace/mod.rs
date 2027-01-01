@@ -74,6 +74,20 @@ impl Workspace {
         id
     }
 
+    pub fn collections_named(&self, name: &str) -> usize {
+        self.collections
+            .iter()
+            .filter(|collection| collection.info.name.trim() == name.trim())
+            .count()
+    }
+
+    pub fn environments_named(&self, name: &str) -> usize {
+        self.environments
+            .iter()
+            .filter(|environment| environment.name.trim() == name.trim())
+            .count()
+    }
+
     pub fn remove_collection(&mut self, id: &str) -> Option<Collection> {
         let position = self
             .collections

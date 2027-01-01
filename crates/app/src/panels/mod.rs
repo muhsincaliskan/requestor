@@ -1,4 +1,5 @@
 mod code_panel;
+mod import_toast;
 mod layout;
 mod overlays;
 mod request_editor;
@@ -66,6 +67,7 @@ pub fn show(ui: &mut Ui, state: &mut AppState, now: f64, actions: &mut Vec<Actio
             }
         });
     overlays::show(ui.ctx(), state, actions);
+    import_toast::show(ui.ctx(), state, now, actions);
     import_dropped_files(ui, actions);
     show_drop_hint(ui);
 }
