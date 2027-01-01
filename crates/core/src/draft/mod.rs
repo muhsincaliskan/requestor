@@ -35,6 +35,13 @@ pub struct RequestDraft {
 }
 
 impl RequestDraft {
+    pub fn sent_method(&self) -> &str {
+        match self.body.kind {
+            BodyKind::Grpc => HttpMethod::Post.as_str(),
+            _ => &self.method,
+        }
+    }
+
     pub fn blank(name: impl Into<String>) -> Self {
         let source = Request::new(HttpMethod::Get.as_str(), Url::Raw(String::new()));
         RequestDraft::from_request(name, &source)
@@ -86,7 +93,7 @@ impl RequestDraft {
             return self.source.clone();
         }
         let mut request = self.source.clone();
-        request.method = Some(self.method.trim().to_ascii_uppercase());
+        request.method = Some(self.sent_method().trim().to_ascii_uppercase());
         request.url = self.url_model();
         let headers = params_from_rows(&self.headers);
         request.header = (!headers.is_empty()).then_some(headers);

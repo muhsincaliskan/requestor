@@ -14,6 +14,7 @@ pub enum BodyKind {
     GraphQl,
     Soap,
     Protobuf,
+    Grpc,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -27,7 +28,7 @@ pub enum RawLanguage {
 }
 
 impl BodyKind {
-    pub const ALL: [BodyKind; 8] = [
+    pub const ALL: [BodyKind; 9] = [
         BodyKind::None,
         BodyKind::Raw,
         BodyKind::Urlencoded,
@@ -36,6 +37,7 @@ impl BodyKind {
         BodyKind::GraphQl,
         BodyKind::Soap,
         BodyKind::Protobuf,
+        BodyKind::Grpc,
     ];
 
     pub fn label(self) -> &'static str {
@@ -48,6 +50,7 @@ impl BodyKind {
             BodyKind::GraphQl => "GraphQL",
             BodyKind::Soap => "SOAP",
             BodyKind::Protobuf => "Protobuf",
+            BodyKind::Grpc => "gRPC",
         }
     }
 
@@ -55,8 +58,13 @@ impl BodyKind {
         if !body.is_enabled() {
             return BodyKind::None;
         }
+        if let Some(source) = body.protobuf_source() {
+            return match source.is_grpc() {
+                true => BodyKind::Grpc,
+                false => BodyKind::Protobuf,
+            };
+        }
         match body.mode {
-            Some(BodyMode::Raw) if body.protobuf_source().is_some() => BodyKind::Protobuf,
             Some(BodyMode::Raw) if body.raw.as_deref().is_some_and(is_soap_envelope) => {
                 BodyKind::Soap
             }
@@ -72,7 +80,9 @@ impl BodyKind {
     pub(super) fn mode(self) -> Option<BodyMode> {
         match self {
             BodyKind::None => None,
-            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf => Some(BodyMode::Raw),
+            BodyKind::Raw | BodyKind::Soap | BodyKind::Protobuf | BodyKind::Grpc => {
+                Some(BodyMode::Raw)
+            }
             BodyKind::Urlencoded => Some(BodyMode::Urlencoded),
             BodyKind::FormData => Some(BodyMode::Formdata),
             BodyKind::File => Some(BodyMode::File),

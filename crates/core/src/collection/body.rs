@@ -154,6 +154,11 @@ impl Body {
             .filter(|_| self.mode == Some(BodyMode::Raw))
     }
 
+    pub fn grpc_method(&self) -> Option<String> {
+        let source = self.protobuf_source()?;
+        source.chosen_method().map(str::to_string)
+    }
+
     pub(crate) fn stored_protobuf_source(&self) -> Option<ProtobufSource> {
         ProtobufSource::from_extra(&self.extra)
     }

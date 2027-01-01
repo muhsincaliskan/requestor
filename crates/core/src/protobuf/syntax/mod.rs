@@ -1,11 +1,14 @@
 mod cursor;
 mod lexer;
 mod message;
+mod service;
 
 use super::error::SyntaxProblem;
 use cursor::Cursor;
 
-const DEFINITION: &str = "a message, enum or import";
+pub use service::{MessageReference, ServiceDeclaration};
+
+const DEFINITION: &str = "a message, enum, service or import";
 const IMPORT_MODIFIERS: [&str; 3] = ["public", "weak", "option"];
 const UNPACKED_SYNTAX: &str = "proto2";
 const BYTE_ORDER_MARK: char = '\u{feff}';
@@ -16,6 +19,7 @@ pub struct FileDeclaration {
     pub imports: Vec<String>,
     pub messages: Vec<MessageDeclaration>,
     pub enums: Vec<EnumDeclaration>,
+    pub services: Vec<ServiceDeclaration>,
     packs_lists: bool,
 }
 
@@ -82,7 +86,8 @@ impl FileDeclaration {
                 cursor.expect(';')?;
             }
             Some("option") => cursor.skip_statement()?,
-            Some("service" | "extend") => cursor.skip_block()?,
+            Some("service") => self.services.push(ServiceDeclaration::parse(cursor)?),
+            Some("extend") => cursor.skip_block()?,
             _ => return Err(cursor.problem(DEFINITION)),
         }
         Ok(())

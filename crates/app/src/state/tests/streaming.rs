@@ -13,6 +13,10 @@ fn event_stream_head() -> HttpResponse {
 }
 
 fn start_stream(state: &mut AppState) -> (TabId, u64) {
+    start_stream_with(state, event_stream_head())
+}
+
+fn start_stream_with(state: &mut AppState, head: HttpResponse) -> (TabId, u64) {
     let (collection_id, item_id) = {
         let collection = &state.workspace.collections[0];
         (
@@ -29,7 +33,7 @@ fn start_stream(state: &mut AppState) -> (TabId, u64) {
             _ => None,
         })
         .unwrap();
-    let update = StreamUpdate::Opened(Box::new(event_stream_head()));
+    let update = StreamUpdate::Opened(Box::new(head));
     state.apply(Action::StreamProgress { tab, job, update }, 0.0);
     (tab, job)
 }
@@ -138,4 +142,25 @@ fn a_finished_stream_lists_its_events() {
         0.0,
     );
     assert_eq!(completed_event_count(&state, tab), Some(3));
+}
+
+#[test]
+fn stopping_a_grpc_stream_keeps_its_messages() {
+    let (mut state, _, _) = state_with_request();
+    let mut head = response(b"");
+    head.headers
+        .push(Header::new("content-type", "application/grpc"));
+    let (tab, job) = start_stream_with(&mut state, head);
+    for message in [r#"{"a":1}"#, r#"{"a":2}"#] {
+        let update = StreamUpdate::Message(message.to_string());
+        state.apply(Action::StreamProgress { tab, job, update }, 0.0);
+    }
+    state.apply(Action::CancelSend(tab), 0.0);
+    let opened = state.tab(tab).unwrap();
+    assert_ne!(opened.response_section, ResponseSection::Events);
+    let Exchange::Completed(view) = &opened.exchange else {
+        panic!("expected a response");
+    };
+    assert_eq!(view.body_bytes(), br#"[{"a":1},{"a":2}]"#);
+    assert_eq!(view.grpc.as_ref().unwrap().name(), "CANCELLED");
 }

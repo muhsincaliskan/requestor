@@ -1,10 +1,12 @@
 mod builder;
 mod scalar;
+mod services;
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use super::error::SchemaError;
+use super::method::ProtoMethod;
 use super::source::SourceSet;
 use builder::SchemaBuilder;
 
@@ -17,6 +19,7 @@ pub struct ProtoSchema {
     enums: Vec<Enumeration>,
     names: HashMap<String, FieldType>,
     offered: Vec<String>,
+    methods: Vec<ProtoMethod>,
 }
 
 #[derive(Debug)]
@@ -61,7 +64,7 @@ impl ProtoSchema {
     pub fn load(path: &Path) -> Result<Self, SchemaError> {
         let sources = SourceSet::starting_at(path)?;
         let schema = SchemaBuilder::build(sources)?;
-        if schema.offered.is_empty() {
+        if schema.offered.is_empty() && schema.methods.is_empty() {
             let file = path.file_name().unwrap_or(path.as_os_str());
             return Err(SchemaError::NoMessages {
                 file: file.to_string_lossy().into_owned(),
@@ -72,6 +75,10 @@ impl ProtoSchema {
 
     pub fn message_names(&self) -> &[String] {
         &self.offered
+    }
+
+    pub fn methods(&self) -> &[ProtoMethod] {
+        &self.methods
     }
 
     pub(super) fn message(&self, index: usize) -> &Message {

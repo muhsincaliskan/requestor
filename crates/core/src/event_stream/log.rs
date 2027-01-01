@@ -24,6 +24,14 @@ impl EventLog {
         }
     }
 
+    pub fn receive_data(&mut self, data: &str) {
+        self.keep(ServerEvent {
+            name: None,
+            data: data.to_string(),
+            id: None,
+        });
+    }
+
     pub fn total(&self) -> usize {
         self.total
     }

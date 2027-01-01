@@ -63,7 +63,7 @@ pub fn all_tabs_menu(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) {
     let with_method = state.interface().show_icons_with_tab_names;
     Popup::menu(&button).show(|ui| {
         for tab in &state.tabs {
-            let method = with_method.then_some(tab.draft.method.as_str());
+            let method = with_method.then_some(tab.draft.sent_method());
             let active = state.active_tab == Some(tab.id);
             let title = request_title(ui, method, &tab.draft.name);
             if ui.selectable_label(active, title).clicked() {

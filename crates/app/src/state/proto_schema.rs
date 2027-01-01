@@ -2,7 +2,6 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::Path;
 
 use requestor_core::draft::BodyDraft;
-use requestor_core::json_tree::JsonNode;
 use requestor_core::protobuf::ProtoSchema;
 
 #[derive(Debug, Default)]
@@ -40,21 +39,12 @@ impl ProtoSchemaView {
 
     pub fn mismatch(&mut self, body: &BodyDraft) -> Option<&str> {
         let mut hasher = DefaultHasher::new();
-        (&body.raw, &body.protobuf.message).hash(&mut hasher);
+        (&body.raw, &body.protobuf.message, &body.protobuf.method).hash(&mut hasher);
         let fingerprint = hasher.finish();
         if !matches!(self.checked, Some((known, _)) if known == fingerprint) {
-            self.checked = Some((fingerprint, self.found_mismatch(body)));
+            let mismatch = self.usable().and_then(|schema| body.proto_mismatch(schema));
+            self.checked = Some((fingerprint, mismatch.map(|error| error.to_string())));
         }
         self.checked.as_ref()?.1.as_deref()
-    }
-
-    fn found_mismatch(&self, body: &BodyDraft) -> Option<String> {
-        let message = &body.protobuf.message;
-        if message.is_empty() || body.has_placeholders() {
-            return None;
-        }
-        let json = JsonNode::parse(&body.raw)?;
-        let error = self.usable()?.encode(message, json).err()?;
-        Some(error.to_string())
     }
 }

@@ -67,7 +67,7 @@ fn tab_button(
     with_method: bool,
     actions: &mut Vec<Action>,
 ) {
-    let method = with_method.then_some(tab.draft.method.as_str());
+    let method = with_method.then_some(tab.draft.sent_method());
     let slot_id = Id::new(CLOSE_SLOT_ID);
     let slot = Atom::custom(slot_id, vec2(ICON_BUTTON_SIZE, ICON_BUTTON_SIZE));
     let laid_out = Button::selectable(active, (request_title(ui, method, &tab.draft.name), slot))

@@ -104,6 +104,11 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
   - `{{variables}}` work as in any JSON body. Field names are accepted in lowerCamelCase and as written in the schema.
   - It is stored as a raw JSON body plus the path of the `.proto` file and the message type. Postman opens it as plain JSON. On another computer, choose the file again if its path differs.
   - **Save encoded body…** writes the protobuf bytes to a `.pb` file. Copied cURL commands and generated code refer to that file.
+- gRPC calls: the gRPC body type calls a method of a service described in a `.proto` file:
+  - The URL is only the server address (`localhost:50051`, `grpc://…` or `https://…`). Choose the file and the method, then write the message as JSON. Headers are sent as metadata.
+  - Replies are shown as JSON, so search, JSONPath filters and scripts work on them. The gRPC status and its message take the place of the HTTP status, and a status other than `OK` counts as a failure in collection runs and the CLI.
+  - All four kinds of call work. For a client stream, write a list of messages; they are sent together. Messages of a server stream appear as they arrive and are kept when you stop it or the request timeout ends it.
+  - Not supported: server reflection (the `.proto` file is always needed), compressed messages, and sending further messages after the call has started.
 - Protobuf responses (`application/x-protobuf` and its common variants) open with a picker for the `.proto` file and the message type, and are then shown as indented JSON with search, JSONPath filter and tree:
   - The JSON follows the standard protobuf mapping: names in lowerCamelCase, 64-bit integers as text, bytes as Base64, and only the fields the server sent.
   - Imports are found from the schema's folder and the folders above it; `google/protobuf` types such as `Timestamp` are built in.

@@ -54,6 +54,9 @@ fn row(ui: &mut Ui, result: &RunStepResult, height: f32) {
             .color(method_color(ui, &result.method))
             .small();
         let (status, color) = match result.status {
+            Some(status) if result.error.is_some() => {
+                (status.to_string(), ui.visuals().error_fg_color)
+            }
             Some(status) => (
                 status.to_string(),
                 status_color(ui, StatusClass::of(status)),

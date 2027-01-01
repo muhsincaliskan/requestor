@@ -17,6 +17,7 @@ use support::{http_response, TestServer};
 
 fn request(method: HttpMethod, url: String) -> PreparedRequest {
     PreparedRequest {
+        grpc: None,
         method,
         url,
         headers: Vec::new(),
@@ -286,6 +287,7 @@ fn event_streams_report_their_head_and_every_chunk() {
             &mut |progress| match progress {
                 StreamProgress::Opened(head) => opened = Some(head.status),
                 StreamProgress::Received(bytes) => received.extend_from_slice(bytes),
+                StreamProgress::Message(message) => panic!("unexpected message {message}"),
             },
         )
         .unwrap();

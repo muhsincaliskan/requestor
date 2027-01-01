@@ -2,7 +2,9 @@ use eframe::egui::{Label, RichText, Ui};
 
 use crate::response::{ProtobufStage, ResponseView};
 use crate::state::{Action, TabId};
-use crate::widgets::message_picker::{self, CHANGE_FILE_HINT, CHOOSE_FILE_LABEL};
+use crate::widgets::message_picker::{
+    self, CHANGE_FILE_HINT, CHOOSE_FILE_LABEL, CHOOSE_MESSAGE_LABEL,
+};
 
 const CHOOSE_FILE_HINT: &str =
     "Read this response with the messages of a .proto file. Files it imports are found from its folder and the folders above it.";
@@ -30,7 +32,8 @@ pub fn choice(ui: &mut Ui, view: &mut ResponseView, tab: TabId, actions: &mut Ve
         if let Some(name) = message_picker::show(
             ui,
             MESSAGE_PICKER_ID,
-            selection.message_names(),
+            CHOOSE_MESSAGE_LABEL,
+            selection.message_names().iter().map(String::as_str),
             selection.message(),
         ) {
             view.choose_message(&name);

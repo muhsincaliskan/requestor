@@ -1,7 +1,8 @@
 use eframe::egui::{
-    Align, ComboBox, Event, Frame, Key, Layout, Popup, Response, RichText, Stroke, StrokeKind,
-    TextEdit, TextStyle, Ui,
+    vec2, Align, ComboBox, Event, Frame, Key, Label, Layout, Popup, Response, RichText, Stroke,
+    StrokeKind, TextEdit, TextStyle, Ui,
 };
+use requestor_core::draft::BodyKind;
 use requestor_core::method::HttpMethod;
 
 use super::EditorContext;
@@ -28,6 +29,7 @@ const QUICK_CURL_HINT: &str =
     "Copy as cURL. Secrets show as <redacted>; Alt-click to include them.";
 const METHOD_SALT: &str = "request-method";
 const URL_SALT: &str = "request-url";
+const GRPC_HINT: &str = "Calls the gRPC method chosen in the Body tab";
 const METHOD_WIDTH: f32 = 96.0;
 const COMPACT_WIDTH: f32 = 640.0;
 const PROTECTED_FRAME_GAP: f32 = 2.0;
@@ -72,6 +74,15 @@ fn request_line(
 }
 
 fn method_picker(ui: &mut Ui, open: &mut RequestTab) -> bool {
+    if open.draft.body.kind == BodyKind::Grpc {
+        let size = vec2(METHOD_WIDTH, ui.spacing().interact_size.y);
+        let label = RichText::new(BodyKind::Grpc.label())
+            .strong()
+            .color(method_color(ui, HttpMethod::Post.as_str()));
+        ui.add_sized(size, Label::new(label))
+            .on_hover_text(GRPC_HINT);
+        return false;
+    }
     let before = open.draft.method.clone();
     ComboBox::from_id_salt(METHOD_SALT)
         .width(METHOD_WIDTH)

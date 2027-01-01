@@ -30,7 +30,8 @@ fn group(ui: &mut Ui, state: &AppState, tabs: &[&RequestTab], actions: &mut Vec<
         |ui| {
             for tab in tabs {
                 let active = state.active_tab == Some(tab.id);
-                let title = aligned_request_title(ui, Some(&tab.draft.method), &tab.draft.name);
+                let title =
+                    aligned_request_title(ui, Some(tab.draft.sent_method()), &tab.draft.name);
                 let response = ui
                     .add(list_row(ui, active, row_label(title)))
                     .on_hover_text(OPEN_HINT);

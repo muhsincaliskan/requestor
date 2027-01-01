@@ -8,6 +8,7 @@ use crate::variables::VariableScope;
 
 fn request(method: HttpMethod, url: &str) -> PreparedRequest {
     PreparedRequest {
+        grpc: None,
         method,
         url: url.to_string(),
         headers: Vec::new(),
