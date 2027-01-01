@@ -27,6 +27,35 @@ fn encode_chunk(chunk: &[u8]) -> String {
         .collect()
 }
 
+pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
+    let symbols = text.trim_end_matches(BASE64_PADDING).as_bytes();
+    let mut decoded = Vec::with_capacity(symbols.len() * 3 / 4);
+    for chunk in symbols.chunks(4) {
+        let group = chunk.iter().try_fold(0, |group, symbol| {
+            Some(group << 6 | u32::from(base64_value(*symbol)?))
+        })?;
+        let whole = group << (6 * (4 - chunk.len()));
+        let bytes = whole.to_be_bytes();
+        match chunk.len() {
+            1 => return None,
+            length => decoded.extend_from_slice(&bytes[1..length]),
+        }
+    }
+    Some(decoded)
+}
+
+fn base64_value(symbol: u8) -> Option<u8> {
+    let standard = match symbol {
+        b'-' => b'+',
+        b'_' => b'/',
+        other => other,
+    };
+    BASE64_ALPHABET
+        .iter()
+        .position(|known| *known == standard)
+        .map(|position| position as u8)
+}
+
 pub fn percent_encode(text: &str) -> String {
     text.bytes()
         .fold(String::with_capacity(text.len()), |mut encoded, byte| {
@@ -68,7 +97,7 @@ fn hex_value(byte: u8) -> Option<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::{base64_encode, percent_decode, percent_encode};
+    use super::{base64_decode, base64_encode, percent_decode, percent_encode};
 
     #[test]
     fn base64_matches_rfc_vectors() {
@@ -77,6 +106,20 @@ mod tests {
         assert_eq!(base64_encode(b"fo"), "Zm8=");
         assert_eq!(base64_encode(b"foo"), "Zm9v");
         assert_eq!(base64_encode(b"user:pass"), "dXNlcjpwYXNz");
+    }
+
+    #[test]
+    fn base64_is_read_in_both_alphabets_with_or_without_padding() {
+        for text in ["", "f", "fo", "foo", "user:pass"] {
+            let encoded = base64_encode(text.as_bytes());
+            let bare = encoded.trim_end_matches('=');
+            assert_eq!(base64_decode(&encoded).unwrap(), text.as_bytes());
+            assert_eq!(base64_decode(bare).unwrap(), text.as_bytes());
+        }
+        assert_eq!(base64_decode("-_8="), base64_decode("+/8="));
+        assert_eq!(base64_decode("-_8="), Some(vec![0xfb, 0xff]));
+        assert_eq!(base64_decode("Zg!="), None);
+        assert_eq!(base64_decode("Z"), None);
     }
 
     #[test]

@@ -90,7 +90,9 @@ impl Snippet {
 impl SnippetBody {
     fn new(request: &PreparedRequest, exposure: SecretExposure) -> Self {
         match (&request.body_source, &request.body) {
-            (BodySource::File(path), _) => SnippetBody::File(exposure.text(path)),
+            (BodySource::File(path) | BodySource::Protobuf(path), _) => {
+                SnippetBody::File(exposure.text(path))
+            }
             (BodySource::Form(fields), _) => SnippetBody::Form {
                 boundary: request
                     .header(CONTENT_TYPE)

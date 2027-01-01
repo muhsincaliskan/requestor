@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::param::Param;
+use super::protobuf_source::ProtobufSource;
 use crate::media_type;
 use crate::soap::SoapVersion;
 
@@ -146,6 +147,22 @@ impl Body {
             .get("src")?
             .as_str()
             .filter(|path| !path.is_empty())
+    }
+
+    pub fn protobuf_source(&self) -> Option<ProtobufSource> {
+        self.stored_protobuf_source()
+            .filter(|_| self.mode == Some(BodyMode::Raw))
+    }
+
+    pub(crate) fn stored_protobuf_source(&self) -> Option<ProtobufSource> {
+        ProtobufSource::from_extra(&self.extra)
+    }
+
+    pub(crate) fn set_protobuf_source(&mut self, source: Option<&ProtobufSource>) {
+        match source {
+            Some(source) => source.store_in(&mut self.extra),
+            None => ProtobufSource::remove_from(&mut self.extra),
+        }
     }
 
     pub fn is_enabled(&self) -> bool {

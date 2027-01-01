@@ -143,6 +143,9 @@ impl SchemaBuilder {
             number: declaration.number,
             cardinality,
             field_type,
+            packed: declaration.packed.unwrap_or_default() && field_type.can_be_packed(),
+            grouped: matches!(declaration.field_type, TypeDeclaration::Group(_)),
+            one_of: declaration.one_of,
         })
     }
 
@@ -183,6 +186,9 @@ impl Field {
             number,
             cardinality: Cardinality::Single,
             field_type,
+            packed: false,
+            grouped: false,
+            one_of: None,
         }
     }
 }

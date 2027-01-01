@@ -6,7 +6,7 @@ use requestor_core::workspace::SidebarOrder;
 
 use super::branch::{self, BranchRow};
 use super::drag::{self, DropSlot};
-use super::{add_menu, examples, follow, menus, nodes};
+use super::{add_menu, examples, follow, menus, nodes, reveal};
 use crate::state::{Action, AppState, ItemBinding};
 use crate::widgets::{aligned_request_title, list_row, row_label, UNSAVED_MARK};
 
@@ -77,6 +77,7 @@ fn collection_node(ui: &mut Ui, view: &mut TreeView, index: usize) {
         },
         |ui| items(ui, view, &collection.item),
     );
+    reveal::scroll_if_revealed(&response, id);
     if let Some(folder) = folder {
         response = response.on_hover_text(format!("{SAVED_IN_TEXT} {}", folder.display()));
     }

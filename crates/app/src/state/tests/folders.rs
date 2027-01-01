@@ -6,7 +6,9 @@ use requestor_core::identity::random_uuid;
 use requestor_core::workspace::{StoreWrite, Workspace};
 
 use super::{state_with, state_with_request, LATER};
-use crate::state::{Action, AppState, Effect, FolderPurpose, LibraryTarget, NoticeLevel};
+use crate::state::{
+    Action, AppState, Effect, FolderPurpose, LibraryTarget, NoticeLevel, ReceiptTone,
+};
 
 const FOLDER_PREFIX: &str = "requestor-app-folder";
 
@@ -103,7 +105,8 @@ fn a_saved_folder_opens_as_a_collection_only_once() {
 
     pick(&mut state, FolderPurpose::OpenCollection, &folder.0, 1.0);
     assert_eq!(state.workspace.collections.len(), 1);
-    assert!(last_error(&state, 1.0).is_some());
+    let receipt = &state.import_toast.as_ref().unwrap().receipt;
+    assert_eq!(receipt.tone(), ReceiptTone::Problem);
 }
 
 #[test]

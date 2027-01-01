@@ -1,12 +1,13 @@
 mod session;
 
 use requestor_core::collection::{Item, Request};
-use requestor_core::draft::{KeyValueRow, RequestDraft, ScriptsDraft};
+use requestor_core::draft::{FileSlot, KeyValueRow, RequestDraft, ScriptsDraft};
 use requestor_core::history::HistoryEntry;
 use requestor_core::script::ScriptReport;
 use requestor_core::settings::RequestOverrides;
 
 use super::exchange::Exchange;
+use super::proto_schema::ProtoSchemaView;
 use super::schema_view::SchemaView;
 use super::script_pane::ScriptPane;
 use super::sections::{EditorSection, ResponseSection};
@@ -36,6 +37,7 @@ pub struct RequestTab {
     pub response_section: ResponseSection,
     pub message_draft: String,
     pub schema: SchemaView,
+    pub proto_schema: ProtoSchemaView,
     pub script_pane: ScriptPane,
     pub header_bulk: Option<String>,
     pub focuses_url: bool,
@@ -84,6 +86,18 @@ impl RequestTab {
             .with_saved_scripts(ScriptsDraft::from_events(item.event.as_ref()))
             .with_saved_overrides(RequestOverrides::from_extra(&item.extra));
         Some(RequestTab::with_draft(id, Some(binding), draft, false))
+    }
+
+    pub(super) fn attach_file(&mut self, slot: FileSlot, path: String) -> bool {
+        let attached = self.draft.body.attach_file(slot, path);
+        if slot == FileSlot::ProtoSchema {
+            self.proto_schema
+                .reload(&self.draft.body.protobuf.schema_path);
+            if let Some(schema) = self.proto_schema.usable() {
+                self.draft.body.adopt_proto_schema(schema);
+            }
+        }
+        attached
     }
 
     pub fn scope(&self) -> Option<&ItemBinding> {
@@ -173,6 +187,7 @@ impl RequestTab {
             response_section: ResponseSection::default(),
             message_draft: String::new(),
             schema: SchemaView::default(),
+            proto_schema: ProtoSchemaView::default(),
             script_pane: ScriptPane::default(),
             header_bulk: None,
             focuses_url: false,

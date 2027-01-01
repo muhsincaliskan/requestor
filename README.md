@@ -79,6 +79,7 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 - Export a collection as Postman JSON or as one `.http` file with every request, for VS Code REST Client and JetBrains. In the `.http` file, `{{variables}}` stay as placeholders and collection variables are written as `@name = value` lines; secret ones are left out.
 - Examples: open a saved request and its examples are listed under it in the sidebar, including the ones in imported Postman collections. Click one to open its request and response in a new tab. The bookmark button above the response body (**Save as example**) keeps the current request and response with the saved request, in Postman's format.
 - Import from Postman, OpenAPI 3 (YAML or JSON), WSDL 1.1, cURL and raw HTTP requests. Paste a cURL command into the URL field to fill in the whole request.
+- After every import, dropped files included, a notification says what arrived. It points out a collection or environment you already had under the same name, and **Undo** removes what was just added.
 - A WSDL becomes a collection with one ready SOAP request per operation: the address, the SOAPAction (or the SOAP 1.2 action), and a sample envelope with `?` where values go. Each SOAP port gets its own folder. Schemas and WSDLs it imports are read from next to the file. Paste a WSDL address such as `https://host/service.asmx?wsdl` into the import window to download it together with the documents it imports; pasted WSDL text cannot load them.
 - Variables:
   - `{{variables}}` resolve from the collection and the active environment.
@@ -96,10 +97,15 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
   - It has Pretty and Raw modes for JSON and XML, and one field to find text or filter with a JSONPath such as `$.items[*].id`.
 - Headers and cookies have one-click copy.
 - The download button next to Copy writes the response body to a file, named after the request with the right extension (`.json`, `.xml`, `.png` and so on). Text is saved as shown: laid out in Pretty, untouched in Raw, only the matches when a filter is on. Saved examples have it too, in their own tab and in the sidebar's right-click menu.
+- Protobuf requests: the Protobuf body type takes JSON and sends it as protobuf (`application/x-protobuf`, unless the request has its own Content-Type):
+  - Choose the `.proto` file and the message type. An empty body starts from a sample with every field of the message, and a field or value the schema does not accept is pointed out while you type.
+  - `{{variables}}` work as in any JSON body. Field names are accepted in lowerCamelCase and as written in the schema.
+  - It is stored as a raw JSON body plus the path of the `.proto` file and the message type. Postman opens it as plain JSON. On another computer, choose the file again if its path differs.
+  - **Save encoded body…** writes the protobuf bytes to a `.pb` file. Copied cURL commands and generated code refer to that file.
 - Protobuf responses (`application/x-protobuf` and its common variants) open with a picker for the `.proto` file and the message type, and are then shown as indented JSON with search, JSONPath filter and tree:
   - The JSON follows the standard protobuf mapping: names in lowerCamelCase, 64-bit integers as text, bytes as Base64, and only the fields the server sent.
   - Imports are found from the schema's folder and the folders above it; `google/protobuf` types such as `Timestamp` are built in.
-  - The choice is kept for the next responses in the same tab while the app is open. **Save raw response…** writes the received bytes to a `.pb` file.
+  - A request with a Protobuf body opens its responses with the same `.proto` file. The choice is kept for the next responses in the same tab while the app is open. **Save raw response…** writes the received bytes to a `.pb` file.
 - **Copy cURL** next to Save copies the request as a cURL command with secrets as `<redacted>`; Option-click (Alt-click) includes them. **Show code panel** in the **…** menu keeps the code beside the request and updates it as you edit.
 - **Generate code** (in the **…** menu next to Save) turns the request into cURL, an `.http` file, JavaScript `fetch`, Python `requests` or Java `HttpClient` code. Secret values show as `<redacted>` unless **Include secrets** is ticked. The last language you picked is remembered. Files the request refers to do not have to exist on this computer. Header values outside ASCII are sent as UTF-8 bytes in the JavaScript and Python code; Java's `HttpClient` accepts only ASCII header values and rejects or replaces the rest.
 - Send a request again and the Changes tab shows what differs from the previous response, line by line, with JSON and XML laid out first.

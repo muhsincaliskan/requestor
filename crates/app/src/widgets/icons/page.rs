@@ -25,6 +25,11 @@ const RIBBON: [(f32, f32); 5] = [
 ];
 const DISK_LABEL: [(f32, f32); 4] = [(-2.8, 5.0), (-2.8, 1.0), (2.8, 1.0), (2.8, 5.0)];
 
+const TICK: [(f32, f32); 3] = [(-5.0, 0.5), (-1.5, 4.0), (5.0, -4.0)];
+const ALERT_STEM: [(f32, f32); 2] = [(0.0, -5.5), (0.0, 1.5)];
+const ALERT_DOT_DROP: f32 = 5.0;
+const ALERT_DOT_RADIUS: f32 = 1.2;
+
 fn placed(center: Pos2, points: &[(f32, f32)]) -> Vec<Pos2> {
     points.iter().map(|(x, y)| center + vec2(*x, *y)).collect()
 }
@@ -42,4 +47,17 @@ pub(super) fn copy(painter: &Painter, center: Pos2, stroke: Stroke) {
 
 pub(super) fn bookmark(painter: &Painter, center: Pos2, stroke: Stroke) {
     painter.add(Shape::closed_line(placed(center, &RIBBON), stroke));
+}
+
+pub(super) fn check(painter: &Painter, center: Pos2, stroke: Stroke) {
+    painter.add(Shape::line(placed(center, &TICK), stroke));
+}
+
+pub(super) fn alert(painter: &Painter, center: Pos2, stroke: Stroke) {
+    painter.add(Shape::line(placed(center, &ALERT_STEM), stroke));
+    painter.circle_filled(
+        center + vec2(0.0, ALERT_DOT_DROP),
+        ALERT_DOT_RADIUS,
+        stroke.color,
+    );
 }

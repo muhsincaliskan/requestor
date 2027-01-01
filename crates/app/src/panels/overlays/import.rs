@@ -8,7 +8,7 @@ const DIALOG_ID: &str = "import";
 const TITLE: &str = "Import";
 const PASTE_ID: &str = "import-paste";
 const SUPPORTED_TEXT: &str =
-    "Supports Postman collections v2.1 and environments, OpenAPI 3 (YAML or JSON), WSDL 1.1, cURL commands and raw HTTP requests.";
+    "Supports Postman collections v2.1 and environments, OpenAPI 3 JSON, WSDL 1.1, cURL commands and raw HTTP requests.";
 const FILE_HEADING: &str = "From a file";
 const PASTE_HEADING: &str = "Or paste";
 const CHOOSE_FILE_LABEL: &str = "Choose file…";

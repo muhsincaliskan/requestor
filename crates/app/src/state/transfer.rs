@@ -6,11 +6,16 @@ use requestor_core::import::wsdl::is_wsdl_address;
 use requestor_core::import::{
     import_file_text, import_text, ImportError, Imported, MAX_IMPORT_FILE_BYTES,
 };
+use requestor_core::migration::MigrationReport;
 
 use super::export_format::ExportFormat;
 use super::overlay::{ImportForm, LibraryTarget, Overlay};
-use super::tab::RequestTab;
 use super::{Action, AppState, Effect};
+
+const PASTED_TEXT: &str = "the pasted text";
+const ADDRESS: &str = "from the address";
+const FILE_TOO_LARGE: &str = "the file is too large";
+const FILE_UNREADABLE: &str = "the file could not be read:";
 
 impl AppState {
     pub(super) fn dispatch_transfer_action(&mut self, action: Action, effects: &mut Vec<Effect>) {
@@ -18,7 +23,7 @@ impl AppState {
             Action::ImportText(text) if is_wsdl_address(&text) => {
                 self.download_import(text, effects)
             }
-            Action::ImportText(text) => self.import(import_text(&text)),
+            Action::ImportText(text) => self.import(PASTED_TEXT, import_text(&text)),
             Action::ImportDownloaded { job, imported } => self.finish_download(job, *imported),
             Action::ImportFile(path) => self.import_file(&path),
             Action::Export {
@@ -41,54 +46,31 @@ impl AppState {
     }
 
     fn import_file(&mut self, path: &Path) {
+        let source = path.file_name().map_or_else(
+            || path.display().to_string(),
+            |name| name.to_string_lossy().into_owned(),
+        );
         let too_large =
             std::fs::metadata(path).is_ok_and(|file| file.len() > MAX_IMPORT_FILE_BYTES);
         if too_large {
-            self.import_failed(format!("{} is too large to import", path.display()));
+            self.import_failed(&source, FILE_TOO_LARGE.to_string());
             return;
         }
         match std::fs::read_to_string(path) {
-            Ok(text) => self.import(import_file_text(&text, path)),
-            Err(error) => self.import_failed(format!("Could not read {}: {error}", path.display())),
+            Ok(text) => self.import(&source, import_file_text(&text, path)),
+            Err(error) => self.import_failed(&source, format!("{FILE_UNREADABLE} {error}")),
         }
     }
 
-    fn import(&mut self, imported: Result<Imported, ImportError>) {
-        let imported = match imported {
-            Ok(imported) => imported,
-            Err(error) => {
-                self.import_failed(format!("Could not import: {error}"));
-                return;
-            }
-        };
-        for warning in imported.warnings().to_vec() {
-            self.warn(warning);
+    fn import(&mut self, source: &str, imported: Result<Imported, ImportError>) {
+        if let Err(error) = &imported {
+            self.import_failed(source, error.to_string());
+            return;
         }
-        match imported {
-            Imported::Collection(imported) => {
-                let name = imported.collection.info.name.clone();
-                let id = self.workspace.add_collection(imported.collection);
-                self.unsaved.touch_collection(&id, self.now);
-                self.inform(format!("Imported collection {name}"));
-            }
-            Imported::Environment(environment) => {
-                let name = environment.name.clone();
-                let id = self.workspace.add_environment(environment);
-                self.unsaved.touch_environment(&id, self.now);
-                self.inform(format!("Imported environment {name}"));
-            }
-            Imported::Request(imported) => {
-                let id = self.allocate_tab_id();
-                self.open_tab(RequestTab::for_request(
-                    id,
-                    &imported.name,
-                    &imported.request,
-                ));
-            }
-        }
-        if matches!(self.overlay, Some(Overlay::Import(_))) {
-            self.overlay = None;
-        }
+        let mut report = MigrationReport::default();
+        report.record(source, imported);
+        self.receive(report);
+        self.close_import_dialog();
     }
 
     fn download_import(&mut self, address: String, effects: &mut Vec<Effect>) {
@@ -113,14 +95,7 @@ impl AppState {
             _ => false,
         };
         if current {
-            self.import(imported);
-        }
-    }
-
-    fn import_failed(&mut self, reason: String) {
-        match &mut self.overlay {
-            Some(Overlay::Import(form)) => form.error = Some(reason),
-            _ => self.report_error(reason),
+            self.import(ADDRESS, imported);
         }
     }
 

@@ -516,6 +516,7 @@ mod examples;
 mod folders;
 mod guards;
 mod history;
+mod import_receipt;
 mod inheritance;
 mod layout;
 mod migration;
