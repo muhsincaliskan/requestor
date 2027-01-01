@@ -52,8 +52,6 @@ fn rejects_unknown_documents_with_clear_errors() {
         import_text("{ not json").unwrap_err(),
         ImportError::InvalidJson(_)
     ));
-    let yaml = import_text("openapi: 3.0.0\ninfo:\n  title: x").unwrap_err();
-    assert!(yaml.to_string().contains("YAML"));
     assert!(matches!(
         import_text("just some words").unwrap_err(),
         ImportError::InvalidRequestLine(_)

@@ -7,12 +7,15 @@ mod reference;
 mod security;
 mod tree;
 mod values;
+mod yaml_text;
 
 use serde_json::Value;
 
 use super::{ImportError, ImportedCollection};
 use document::Document;
 use reference::Resolver;
+
+pub use yaml_text::is_yaml;
 
 pub const MAX_OPERATIONS: usize = 2000;
 pub const BASE_URL_VARIABLE: &str = "baseUrl";

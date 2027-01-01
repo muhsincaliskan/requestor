@@ -35,3 +35,4 @@ pub mod vault;
 pub mod websocket;
 pub mod workspace;
 pub mod xml_layout;
+pub mod yaml;

@@ -28,6 +28,7 @@ pub enum ImportError {
     InvalidRequestLine(String),
     InvalidJson(String),
     InvalidXml(String),
+    InvalidYaml(String),
     Download(String),
     UnsupportedFormat(String),
 }
@@ -45,6 +46,7 @@ impl fmt::Display for ImportError {
             }
             ImportError::InvalidJson(reason) => write!(formatter, "invalid JSON: {reason}"),
             ImportError::InvalidXml(reason) => write!(formatter, "invalid XML: {reason}"),
+            ImportError::InvalidYaml(reason) => write!(formatter, "invalid YAML: {reason}"),
             ImportError::Download(reason) => write!(formatter, "could not download it: {reason}"),
             ImportError::UnsupportedFormat(reason) => {
                 write!(formatter, "unsupported format: {reason}")

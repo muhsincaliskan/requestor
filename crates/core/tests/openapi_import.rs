@@ -2,11 +2,29 @@ use requestor_core::collection::{Collection, Item, Request, RequestSpec, Url};
 use requestor_core::import::{import_text, ImportError, Imported, ImportedCollection};
 
 const PETSTORE: &str = include_str!("fixtures/petstore_openapi.json");
+const PETSTORE_YAML: &str = include_str!("fixtures/petstore_openapi.yaml");
 
 fn import(text: &str) -> ImportedCollection {
     match import_text(text).unwrap() {
         Imported::Collection(imported) => imported,
         other => panic!("expected a collection, got {other:?}"),
+    }
+}
+
+fn without_identity(collection: &Collection) -> serde_json::Value {
+    let mut document = serde_json::to_value(collection).unwrap();
+    forget_ids(&mut document);
+    document
+}
+
+fn forget_ids(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::Object(entries) => {
+            entries.retain(|key, _| key != "id" && key != "_postman_id");
+            entries.values_mut().for_each(forget_ids);
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(forget_ids),
+        _ => {}
     }
 }
 
@@ -147,12 +165,43 @@ fn the_imported_collection_round_trips_as_postman_json() {
 }
 
 #[test]
-fn swagger_two_and_yaml_are_rejected_with_a_conversion_hint() {
-    let swagger = import_text(r#"{"swagger": "2.0", "info": {"title": "x"}}"#).unwrap_err();
-    assert!(matches!(swagger, ImportError::UnsupportedFormat(_)));
-    assert!(swagger.to_string().contains("convert to OpenAPI 3 JSON"));
-    let yaml = import_text("openapi: 3.0.0\ninfo:\n  title: x").unwrap_err();
-    assert!(yaml.to_string().contains("convert to OpenAPI 3 JSON"));
+fn swagger_two_is_rejected_with_a_conversion_hint() {
+    for text in [
+        r#"{"swagger": "2.0", "info": {"title": "x"}}"#,
+        "swagger: '2.0'\ninfo:\n  title: x",
+    ] {
+        let error = import_text(text).unwrap_err();
+        assert!(matches!(error, ImportError::UnsupportedFormat(_)));
+        assert!(error.to_string().contains("convert to OpenAPI 3"));
+    }
+}
+
+#[test]
+fn yaml_and_json_spellings_import_the_same_collection() {
+    let from_yaml = import(PETSTORE_YAML);
+    let from_json = import(PETSTORE);
+    assert_eq!(from_yaml.warnings, from_json.warnings);
+    assert_eq!(
+        without_identity(&from_yaml.collection),
+        without_identity(&from_json.collection)
+    );
+}
+
+#[test]
+fn unquoted_yaml_numbers_are_read_as_text() {
+    let imported = import(
+        "openapi: 3.1\ninfo: {title: 2024}\nservers:\n  - url: https://h:{port}/v{v}\n    variables: {port: {default: 8443}, v: {default: 1}}",
+    );
+    assert_eq!(imported.collection.info.name, "2024");
+    let base_url = &imported.collection.variable.unwrap()[0];
+    assert_eq!(base_url.text_value().unwrap(), "https://h:8443/v1");
+}
+
+#[test]
+fn a_yaml_mistake_names_its_line() {
+    let error = import_text("\n\nopenapi: 3.0.0\ninfo:\n  title: a\n  title: b").unwrap_err();
+    assert!(matches!(error, ImportError::InvalidYaml(_)));
+    assert!(error.to_string().contains("line 6"), "{error}");
 }
 
 #[test]
