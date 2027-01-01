@@ -226,6 +226,7 @@ pub enum Action {
     },
     Show(Overlay),
     DismissNotice,
+    ConfirmImport,
     UndoImport,
     DismissImportToast,
 }

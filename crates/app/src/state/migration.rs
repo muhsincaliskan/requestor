@@ -34,19 +34,17 @@ impl AppState {
     }
 
     pub(super) fn import_files(&mut self, paths: Vec<PathBuf>, effects: &mut Vec<Effect>) {
-        if self.migration.is_working() {
+        let job = self.next_job + 1;
+        if let Some(Overlay::Import(form)) = &mut self.overlay {
+            form.start_reading(job);
+        } else if self.migration.is_working() {
             self.import_failed(MORE_FILES, ALREADY_RUNNING.to_string());
             return;
+        } else {
+            self.migration.start(job);
+            self.overlay.get_or_insert(Overlay::PostmanMigration);
         }
-        self.next_job += 1;
-        let job = self.next_job;
-        self.migration.start(job);
-        if matches!(
-            self.overlay,
-            None | Some(Overlay::Import(_)) | Some(Overlay::PostmanMigration)
-        ) {
-            self.overlay = Some(Overlay::PostmanMigration);
-        }
+        self.next_job = job;
         effects.push(Effect::ImportFiles { job, paths });
     }
 
@@ -61,6 +59,10 @@ impl AppState {
     }
 
     fn finish_migration(&mut self, job: u64, report: MigrationReport) {
+        if !self.migration.runs(job) {
+            self.offer_to_waiting_form(job, report);
+            return;
+        }
         self.migration.finish(job, &report);
         self.postman.progress = None;
         self.receive(report);
