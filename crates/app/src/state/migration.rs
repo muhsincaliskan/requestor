@@ -40,12 +40,12 @@ impl AppState {
         }
         self.next_job += 1;
         let job = self.next_job;
-        self.migration.start(job);
-        if matches!(
-            self.overlay,
-            None | Some(Overlay::Import(_)) | Some(Overlay::PostmanMigration)
-        ) {
-            self.overlay = Some(Overlay::PostmanMigration);
+        if let Some(Overlay::Import(form)) = &mut self.overlay {
+            form.start_reading(job);
+            self.migration.start_preview(job);
+        } else {
+            self.migration.start(job);
+            self.overlay.get_or_insert(Overlay::PostmanMigration);
         }
         effects.push(Effect::ImportFiles { job, paths });
     }
@@ -61,6 +61,10 @@ impl AppState {
     }
 
     fn finish_migration(&mut self, job: u64, report: MigrationReport) {
+        if self.migration.finish_preview(job) {
+            self.offer_to_waiting_form(job, report);
+            return;
+        }
         self.migration.finish(job, &report);
         self.postman.progress = None;
         self.receive(report);

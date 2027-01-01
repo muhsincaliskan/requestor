@@ -1,4 +1,4 @@
-use requestor_core::migration::MigrationFailure;
+use requestor_core::migration::{MigrationFailure, MigrationReport};
 
 use super::imported_entry::{ImportedEntry, COLLECTION_NOUN, ENVIRONMENT_NOUN};
 use super::migration_form::counted;
@@ -32,6 +32,21 @@ impl ImportReceipt {
                 reason,
             }],
             ..ImportReceipt::default()
+        }
+    }
+
+    pub fn from_failures(report: MigrationReport) -> Self {
+        ImportReceipt {
+            failures: report.failures,
+            warnings: report.warnings,
+            ..ImportReceipt::default()
+        }
+    }
+
+    pub fn summary(&self) -> String {
+        match self.failure_line() {
+            Some(reason) => format!("{}: {reason}", self.title()),
+            None => self.title(),
         }
     }
 
