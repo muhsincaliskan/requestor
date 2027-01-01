@@ -13,10 +13,10 @@ const HTTP_METHODS: [&str; 8] = [
 const NAME_KEYS: [&str; 2] = ["summary", "operationId"];
 
 pub struct Operation<'a> {
-    path: &'a str,
-    method: &'static str,
-    spec: &'a Value,
-    path_item: &'a Value,
+    pub path: &'a str,
+    pub method: &'static str,
+    pub spec: &'a Value,
+    pub path_item: &'a Value,
 }
 
 impl<'a> Operation<'a> {
@@ -39,11 +39,11 @@ impl<'a> Operation<'a> {
         Some(tag.trim()).filter(|tag| !tag.is_empty())
     }
 
-    fn method_name(&self) -> String {
+    pub fn method_name(&self) -> String {
         self.method.to_ascii_uppercase()
     }
 
-    fn name(&self) -> String {
+    pub fn name(&self) -> String {
         NAME_KEYS
             .iter()
             .find_map(|key| non_empty_text(self.spec, key))

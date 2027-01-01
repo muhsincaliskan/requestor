@@ -1,5 +1,6 @@
 use requestor_core::workspace::{Session, StoreError, StoreWrite, UnsecuredSecrets};
 
+use super::api_design::ApiDesign;
 use super::autosave::QUIET_SECONDS;
 use super::tab::{RequestTab, TabId};
 use super::{AppState, Effect};
@@ -15,15 +16,17 @@ impl AppState {
     pub fn tick(&mut self, now: f64) -> Vec<Effect> {
         self.now = now;
         self.autosave_tabs(|tab| tab.is_due_for_autosave(now, QUIET_SECONDS));
+        self.autosave_design(now);
+        let mut effects: Vec<Effect> = self.due_design_review(now).into_iter().collect();
         if self.unsaved.is_due(now) {
-            self.pending_writes()
-        } else {
-            Vec::new()
+            effects.extend(self.pending_writes());
         }
+        effects
     }
 
     pub fn flush(&mut self) -> Vec<Effect> {
         self.autosave_tabs(|tab| tab.unsaved && tab.binding.is_some());
+        self.autosave_design(f64::INFINITY);
         self.unsaved.touch_session(self.now);
         self.pending_writes()
     }
@@ -36,19 +39,37 @@ impl AppState {
             .filter_map(|tab| tab.edited_at)
             .map(|edited| (QUIET_SECONDS - (now - edited)).max(0.0));
         tabs.chain(self.unsaved.seconds_until_due(now))
+            .chain(self.seconds_until_design_work(now))
             .reduce(f64::min)
     }
 
     pub fn save_status(&self) -> SaveStatus {
         let autosave = self.interface().autosave;
         let waiting = |tab: &RequestTab| tab.unsaved && tab.binding.is_some();
-        if !autosave && self.tabs.iter().any(waiting) {
+        let design_waits = self.design.as_ref().is_some_and(ApiDesign::is_unsaved);
+        let waits = design_waits || self.tabs.iter().any(waiting);
+        let conflicted = self.design.as_ref().is_some_and(ApiDesign::is_conflicted);
+        if conflicted || (!autosave && waits) {
             SaveStatus::Unsaved
-        } else if self.tabs.iter().any(waiting) || !self.unsaved.is_empty() {
+        } else if waits || !self.unsaved.is_empty() {
             SaveStatus::Saving
         } else {
             SaveStatus::Saved
         }
+    }
+
+    pub fn tabs_awaiting_save(&self) -> impl Iterator<Item = &RequestTab> {
+        let autosave = self.interface().autosave;
+        self.tabs
+            .iter()
+            .filter(move |tab| tab.awaits_manual_save(autosave))
+    }
+
+    pub fn unsaved_list(&self) -> Vec<&RequestTab> {
+        if self.interface().autosave {
+            return Vec::new();
+        }
+        self.tabs_awaiting_save().collect()
     }
 
     pub(super) fn restore_tabs(&mut self) {
@@ -58,13 +79,14 @@ impl AppState {
             self.tabs
                 .push(RequestTab::from_session(id, entry, &self.workspace));
         }
-        self.active_tab = self
-            .workspace
-            .session
-            .active_tab
-            .and_then(|index| self.tabs.get(index))
-            .or(self.tabs.first())
-            .map(|tab| tab.id);
+        let session = &self.workspace.session;
+        self.design = session
+            .api_design
+            .as_ref()
+            .and_then(|stored| ApiDesign::from_session(stored, self.now));
+        let last_active = session.active_tab.and_then(|index| self.tabs.get(index));
+        let fallback = self.tabs.first().filter(|_| self.design.is_none());
+        self.active_tab = last_active.or(fallback).map(|tab| tab.id);
     }
 
     pub(super) fn secure_loaded_secrets(&mut self, unsecured: &UnsecuredSecrets) {
@@ -137,6 +159,7 @@ impl AppState {
         Session {
             tabs: self.tabs.iter().map(RequestTab::to_session).collect(),
             active_tab: self.active_tab.and_then(|id| self.position_of(id)),
+            api_design: self.design.as_ref().map(ApiDesign::to_session),
             active_environment: self.workspace.session.active_environment.clone(),
             collection_order: self.workspace.collection_order(),
             layout: self.workspace.session.layout.clone(),

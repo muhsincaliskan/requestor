@@ -1,4 +1,5 @@
 mod action;
+mod api_design;
 mod autosave;
 mod certificates;
 mod code;
@@ -48,6 +49,7 @@ mod updates;
 mod variables;
 
 pub use action::Action;
+pub use api_design::{ApiDesign, DesignAction, DesignEffect};
 pub use certificates::{CertificateFile, CertificatePart};
 pub use code_panel::CodePanel;
 pub use collection_run::{CollectionRunJob, RunnerForm};
@@ -97,6 +99,7 @@ pub struct AppState {
     last_update_check: Option<Result<(), String>>,
     pub can_install_updates: bool,
     pub code_panel: Option<CodePanel>,
+    pub design: Option<ApiDesign>,
     pub data_folder: Option<DataFolder>,
     pub migration: MigrationForm,
     pub postman: PostmanAccountForm,
@@ -123,6 +126,7 @@ impl AppState {
             last_update_check: None,
             can_install_updates: false,
             code_panel: None,
+            design: None,
             data_folder: None,
             migration: MigrationForm::default(),
             postman: PostmanAccountForm::default(),
@@ -182,20 +186,6 @@ impl AppState {
         self.tab_mut(self.active_tab?)
     }
 
-    pub fn tabs_awaiting_save(&self) -> impl Iterator<Item = &RequestTab> {
-        let autosave = self.interface().autosave;
-        self.tabs
-            .iter()
-            .filter(move |tab| tab.awaits_manual_save(autosave))
-    }
-
-    pub fn unsaved_list(&self) -> Vec<&RequestTab> {
-        if self.interface().autosave {
-            return Vec::new();
-        }
-        self.tabs_awaiting_save().collect()
-    }
-
     pub fn notice(&self, now: f64) -> Option<&Notice> {
         self.notices.current(now)
     }
@@ -227,6 +217,7 @@ impl AppState {
             Action::ConfirmImport => self.confirm_import(),
             Action::DismissImportToast => self.import_toast = None,
             Action::CopyText(text) => effects.push(Effect::CopyText(text)),
+            Action::Design(action) => self.dispatch_design_action(action, effects),
             Action::SettingsEdited => self.unsaved.touch_settings(self.now),
             Action::LayoutChanged => self.unsaved.touch_session(self.now),
             other => self.dispatch_update_action(other, effects),

@@ -14,7 +14,7 @@ mod text_width;
 pub use attention_dot::attention_dot;
 pub use check_box::check_box;
 pub use environment_color::{environment_color, environment_swatch};
-pub use highlight::{append_row, layout_row, SyntaxPalette};
+pub use highlight::{append_row, append_yaml_row, layout_row, SyntaxPalette};
 pub use icon_button::{
     eye_button, ghost_button, icon_button, row_button, shows_row_button, ICON_BUTTON_SIZE,
 };

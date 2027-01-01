@@ -1,7 +1,7 @@
 mod completion;
 mod hints;
 mod hover_preview;
-mod indentation;
+pub mod indentation;
 mod inline_editor;
 mod popup;
 mod suggesting;

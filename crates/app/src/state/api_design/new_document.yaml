@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info:
+  title: New API
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+paths:
+  /items:
+    get:
+      summary: List items
+      responses:
+        "200":
+          description: The items

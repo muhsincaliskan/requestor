@@ -2,7 +2,7 @@ use eframe::egui::{Context, Key, KeyboardShortcut, Modifiers};
 
 use requestor_core::workspace::InterfaceSettings;
 
-use crate::state::{Action, AppState, Overlay};
+use crate::state::{Action, AppState, DesignAction, Overlay};
 
 #[derive(Clone, Copy)]
 enum Command {
@@ -40,7 +40,7 @@ pub const ALL: [Shortcut; 15] = [
         Key::Enter,
         Command::Send,
     ),
-    Shortcut::new("Save request", Modifiers::COMMAND, Key::S, Command::Save),
+    Shortcut::new("Save", Modifiers::COMMAND, Key::S, Command::Save),
     Shortcut::new("New tab", Modifiers::COMMAND, Key::T, Command::NewTab),
     Shortcut::new("Close tab", Modifiers::COMMAND, Key::W, Command::CloseTab),
     Shortcut::new(
@@ -138,13 +138,24 @@ impl Command {
     }
 
     fn for_active_tab(self, state: &AppState) -> Option<Action> {
-        let tab = state.active_tab?;
+        let Some(tab) = state.active_tab else {
+            return self.for_shown_design(state);
+        };
         match self {
             Command::CloseTab => Some(Action::CloseTab(tab)),
             Command::Send => Some(Action::Send(tab)),
             Command::Save => Some(Action::SaveTab(tab)),
             Command::DuplicateTab => Some(Action::DuplicateTab(tab)),
             Command::GenerateCode => Some(Action::OpenCode(tab)),
+            _ => None,
+        }
+    }
+
+    fn for_shown_design(self, state: &AppState) -> Option<Action> {
+        state.shown_design()?;
+        match self {
+            Command::CloseTab => Some(DesignAction::Close.into()),
+            Command::Save => Some(DesignAction::Save.into()),
             _ => None,
         }
     }

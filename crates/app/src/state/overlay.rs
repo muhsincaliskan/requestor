@@ -83,6 +83,7 @@ pub enum Overlay {
         folder_id: String,
     },
     ConfirmCloseTab(TabId),
+    ConfirmCloseDesign,
     ConfirmProtectedSend(TabId),
     ConfirmUnconvertedScript(TabId),
     ConfirmDelete(DeleteConfirmation),

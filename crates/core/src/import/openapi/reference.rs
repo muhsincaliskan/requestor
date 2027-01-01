@@ -3,7 +3,7 @@ use serde_json::Value;
 use crate::encoding::percent_decode;
 
 pub const MAX_REFERENCE_DEPTH: usize = 32;
-const REFERENCE_KEY: &str = "$ref";
+pub const REFERENCE_KEY: &str = "$ref";
 const LOCAL_REFERENCE_PREFIX: char = '#';
 const ENCODED_MARK: char = '%';
 
@@ -49,21 +49,30 @@ impl<'a> Resolver<'a> {
         Some(current)
     }
 
+    pub fn is_broken_local(root: &Value, reference: &str) -> bool {
+        reference
+            .strip_prefix(LOCAL_REFERENCE_PREFIX)
+            .is_some_and(|pointer| root.pointer(&decoded(pointer)).is_none())
+    }
+
     fn lookup(&mut self, reference: &str) -> Option<&'a Value> {
         let Some(pointer) = reference.strip_prefix(LOCAL_REFERENCE_PREFIX) else {
             self.warn(format!("external reference {reference} was not loaded"));
             return None;
         };
-        let pointer = if pointer.contains(ENCODED_MARK) {
-            percent_decode(pointer)
-        } else {
-            pointer.to_string()
-        };
-        let found = self.root.pointer(&pointer);
+        let found = self.root.pointer(&decoded(pointer));
         if found.is_none() {
             self.warn(format!("reference {reference} could not be resolved"));
         }
         found
+    }
+}
+
+fn decoded(pointer: &str) -> String {
+    if pointer.contains(ENCODED_MARK) {
+        percent_decode(pointer)
+    } else {
+        pointer.to_string()
     }
 }
 

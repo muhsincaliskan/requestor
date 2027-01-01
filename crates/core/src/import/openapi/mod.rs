@@ -4,6 +4,7 @@ mod example;
 mod operation;
 mod parameter;
 mod reference;
+pub mod review;
 mod security;
 mod tree;
 mod values;

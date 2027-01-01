@@ -10,7 +10,7 @@ use crate::panels;
 use crate::runner::Runner;
 use crate::saver::Saver;
 use crate::shortcuts;
-use crate::state::{Action, AppState, Effect, UpdateCheckOrigin};
+use crate::state::{Action, AppState, DesignEffect, Effect, UpdateCheckOrigin};
 use crate::theme::Look;
 use crate::updater;
 use crate::widgets::variable_text_edit;
@@ -99,6 +99,9 @@ impl RequestorApp {
                         self.state
                             .report_error(format!("Could not open the browser: {error}"));
                     }
+                }
+                Effect::Design(DesignEffect::Review { revision, text }) => {
+                    self.runner.review_design(revision, text, ctx)
                 }
                 Effect::AbortSend(job) => self.runner.abort(job),
                 Effect::CheckForUpdate(settings) => self.runner.check_for_update(&settings, ctx),

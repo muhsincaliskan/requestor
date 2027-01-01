@@ -1,3 +1,4 @@
+mod api_design;
 mod collection_run;
 mod import;
 mod postman;

@@ -28,7 +28,7 @@ pub use folder::{read_folder, FolderLayout, FolderWrite};
 pub use pending_write::{PendingDelete, PendingWrite, StoreError};
 pub use secrets::{SecretRestore, UnsecuredSecrets};
 pub use secured_write::SecuredWrite;
-pub use session::{Session, SessionTab};
+pub use session::{Session, SessionApiDesign, SessionTab};
 pub use settings::{AppSettings, InterfaceSettings, ThemeName};
 pub use sidebar_order::{SidebarOrder, SidebarSort};
 pub use store::{LoadedWorkspace, WorkspaceStore};

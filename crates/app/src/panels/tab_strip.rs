@@ -3,6 +3,7 @@ use eframe::egui::{
     vec2, Atom, Button, Direction, Id, Layout, Rect, Response, ScrollArea, Ui, UiBuilder,
 };
 
+mod design_tab;
 mod overflow;
 
 use crate::state::{Action, AppState, RequestTab};
@@ -45,6 +46,9 @@ fn tabs(ui: &mut Ui, state: &AppState, actions: &mut Vec<Action>) -> ScrollAreaO
         .scroll_bar_visibility(ScrollBarVisibility::AlwaysHidden)
         .show(ui, |ui| {
             ui.horizontal(|ui| {
+                if let Some(design) = &state.design {
+                    design_tab::show(ui, design, state.active_tab.is_none(), actions);
+                }
                 for tab in &state.tabs {
                     let active = state.active_tab == Some(tab.id);
                     ui.push_id(tab.id, |ui| {

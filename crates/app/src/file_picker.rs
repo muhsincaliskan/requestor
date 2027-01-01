@@ -23,6 +23,12 @@ const CERTIFICATE_TITLE: &str = "Choose a PEM certificate or key";
 const PROTO_TITLE: &str = "Choose a .proto file";
 const PROTO_FILTER_NAME: &str = "Protocol Buffers schema";
 const PROTO_EXTENSIONS: [&str; 1] = ["proto"];
+const OPENAPI_TITLE: &str = "Choose an OpenAPI file to edit";
+const NEW_OPENAPI_TITLE: &str = "Create an OpenAPI file";
+const OPENAPI_FILTER_NAME: &str = "OpenAPI";
+const OPENAPI_EXTENSIONS: [&str; 3] = ["yaml", "yml", "json"];
+const NEW_OPENAPI_EXTENSIONS: [&str; 2] = ["yaml", "yml"];
+const NEW_OPENAPI_NAME: &str = "openapi.yaml";
 const PEM_FILTER_NAME: &str = "PEM";
 const PEM_EXTENSIONS: [&str; 4] = ["pem", "crt", "cer", "key"];
 
@@ -54,6 +60,21 @@ pub fn response_location(suggested_name: &str) -> Option<PathBuf> {
 
 pub fn request_file() -> Option<PathBuf> {
     FileDialog::new().set_title(REQUEST_FILE_TITLE).pick_file()
+}
+
+pub fn openapi_file() -> Option<PathBuf> {
+    FileDialog::new()
+        .set_title(OPENAPI_TITLE)
+        .add_filter(OPENAPI_FILTER_NAME, &OPENAPI_EXTENSIONS)
+        .pick_file()
+}
+
+pub fn new_openapi_file() -> Option<PathBuf> {
+    FileDialog::new()
+        .set_title(NEW_OPENAPI_TITLE)
+        .add_filter(OPENAPI_FILTER_NAME, &NEW_OPENAPI_EXTENSIONS)
+        .set_file_name(NEW_OPENAPI_NAME)
+        .save_file()
 }
 
 pub fn proto_file() -> Option<PathBuf> {

@@ -4,7 +4,7 @@ use super::parse;
 
 fn problem(text: &str) -> (usize, usize, String) {
     let problem = parse(text).unwrap_err();
-    (problem.line, problem.column, problem.reason)
+    (problem.place.line, problem.place.column, problem.reason)
 }
 
 #[test]

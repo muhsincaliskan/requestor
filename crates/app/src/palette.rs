@@ -1,11 +1,13 @@
 use requestor_core::workspace::ThemeName;
 
 use crate::shortcuts::{self, Shortcut};
-use crate::state::{Action, AppState};
+use crate::state::{Action, AppState, DesignAction};
 
 const ENVIRONMENT_PREFIX: &str = "Use environment: ";
 const NO_ENVIRONMENT_TITLE: &str = "Use no environment";
 const THEME_PREFIX: &str = "Theme: ";
+const EDIT_OPENAPI_TITLE: &str = "Edit OpenAPI file";
+const NEW_OPENAPI_TITLE: &str = "New OpenAPI file";
 const MIGRATION_TITLE: &str = "Import from Postman";
 
 pub enum Target {
@@ -17,6 +19,8 @@ pub enum Target {
     Environment(Option<String>),
     Theme(ThemeName),
     Migration,
+    EditOpenApi,
+    NewOpenApi,
 }
 
 pub struct Entry {
@@ -34,6 +38,14 @@ impl Entry {
     pub fn all(state: &AppState) -> Vec<Entry> {
         let mut entries: Vec<Entry> = shortcuts::ALL.iter().map(Entry::command).collect();
         entries.push(Entry::plain(MIGRATION_TITLE.to_string(), Target::Migration));
+        entries.push(Entry::plain(
+            EDIT_OPENAPI_TITLE.to_string(),
+            Target::EditOpenApi,
+        ));
+        entries.push(Entry::plain(
+            NEW_OPENAPI_TITLE.to_string(),
+            Target::NewOpenApi,
+        ));
         entries.extend(Entry::requests(state));
         entries.extend(Entry::environments(state));
         entries.extend(ThemeName::ALL.into_iter().map(Entry::theme));
@@ -63,6 +75,8 @@ impl Entry {
                 actions.push(Action::SettingsEdited);
             }
             Target::Migration => actions.push(Action::OpenPostmanMigration),
+            Target::EditOpenApi => actions.push(DesignAction::ChooseFile.into()),
+            Target::NewOpenApi => actions.push(DesignAction::ChooseNewFile.into()),
         }
     }
 
