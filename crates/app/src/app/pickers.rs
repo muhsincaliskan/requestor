@@ -9,7 +9,7 @@ pub fn follow_up(effect: Effect) -> Result<Option<Action>, Box<Effect>> {
             file_picker::workspace_archive_location().map(Action::ExportWorkspaceArchive)
         }
         Effect::PickImportFiles => file_picker::postman_export_files().map(Action::ImportFiles),
-        Effect::PickImportFile => file_picker::import_file().map(Action::ImportFile),
+        Effect::PickImportFile => file_picker::import_files().map(Action::FilesDropped),
         Effect::PickExportLocation {
             target,
             suggested,

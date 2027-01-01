@@ -9,7 +9,8 @@ use requestor_core::import::{
 use requestor_core::migration::MigrationReport;
 
 use super::export_format::ExportFormat;
-use super::overlay::{ImportForm, LibraryTarget, Overlay};
+use super::import_form::ImportForm;
+use super::overlay::{LibraryTarget, Overlay};
 use super::{Action, AppState, Effect};
 
 const PASTED_TEXT: &str = "the pasted text";
@@ -69,18 +70,17 @@ impl AppState {
         }
         let mut report = MigrationReport::default();
         report.record(source, imported);
-        self.receive(report);
-        self.close_import_dialog();
+        self.offer(report);
     }
 
     fn download_import(&mut self, address: String, effects: &mut Vec<Effect>) {
         self.next_job += 1;
         let job = self.next_job;
         if !matches!(self.overlay, Some(Overlay::Import(_))) {
-            self.overlay = Some(Overlay::Import(ImportForm::with_text(address.clone())));
+            self.overlay = Some(Overlay::Import(ImportForm::default()));
         }
         if let Some(Overlay::Import(form)) = &mut self.overlay {
-            form.start_download(job);
+            form.start_reading(job);
         }
         effects.push(Effect::DownloadImport {
             job,
@@ -91,7 +91,7 @@ impl AppState {
 
     fn finish_download(&mut self, job: u64, imported: Result<Imported, ImportError>) {
         let current = match &mut self.overlay {
-            Some(Overlay::Import(form)) => form.finish_download(job),
+            Some(Overlay::Import(form)) => form.finish_reading(job),
             _ => false,
         };
         if current {

@@ -26,8 +26,8 @@ const PROTO_EXTENSIONS: [&str; 1] = ["proto"];
 const PEM_FILTER_NAME: &str = "PEM";
 const PEM_EXTENSIONS: [&str; 4] = ["pem", "crt", "cer", "key"];
 
-pub fn import_file() -> Option<PathBuf> {
-    FileDialog::new().set_title(IMPORT_TITLE).pick_file()
+pub fn import_files() -> Option<Vec<PathBuf>> {
+    FileDialog::new().set_title(IMPORT_TITLE).pick_files()
 }
 
 pub fn postman_export_files() -> Option<Vec<PathBuf>> {

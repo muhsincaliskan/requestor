@@ -59,7 +59,7 @@ It puts Requestor in Applications.
 
 Or download the latest build from the Releases page: a `.dmg` or zipped `.app` for macOS (universal), a `.tar.gz` for Linux or `Requestor-windows.exe` for Windows (the `.zip` also holds the command-line binary, `requestor.exe`). On macOS open the `.dmg` and drag Requestor to Applications.
 
-On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose file does nothing, but you can still drop files onto the window or paste text and addresses into Import.
+On Linux the file dialogs come from the desktop's file chooser portal (`xdg-desktop-portal`), or from `zenity` when no portal runs. Without either, Choose files does nothing, but you can still drop files onto the window or paste text and addresses into Import.
 
 The macOS app and command-line binary are signed with a Developer ID and notarized by Apple, so they open without a warning, also when downloaded in a browser.
 
@@ -79,6 +79,7 @@ This writes `target/bundle/Requestor.app` and, when `hdiutil` is available, `tar
 - Export a collection as Postman JSON or as one `.http` file with every request, for VS Code REST Client and JetBrains. In the `.http` file, `{{variables}}` stay as placeholders and collection variables are written as `@name = value` lines; secret ones are left out.
 - Examples: open a saved request and its examples are listed under it in the sidebar, including the ones in imported Postman collections. Click one to open its request and response in a new tab. The bookmark button above the response body (**Save as example**) keeps the current request and response with the saved request, in Postman's format.
 - Import from Postman, OpenAPI 3 (YAML or JSON), WSDL 1.1, cURL and raw HTTP requests. Paste a cURL command into the URL field to fill in the whole request.
+- The import window takes dropped files, pasted text and chosen files in one place and shows what it found before anything is added. Files dropped outside that window are imported right away.
 - After every import, dropped files included, a notification says what arrived. It points out a collection or environment you already had under the same name, and **Undo** removes what was just added.
 - A WSDL becomes a collection with one ready SOAP request per operation: the address, the SOAPAction (or the SOAP 1.2 action), and a sample envelope with `?` where values go. Each SOAP port gets its own folder. Schemas and WSDLs it imports are read from next to the file. Paste a WSDL address such as `https://host/service.asmx?wsdl` into the import window to download it together with the documents it imports; pasted WSDL text cannot load them.
 - Variables:

@@ -75,6 +75,8 @@ fn an_imported_file_closes_only_the_import_dialog() {
     assert_eq!(state.workspace.collections.len(), 1);
     state.apply(Action::Show(Overlay::Import(Default::default())), 0.0);
     state.apply(Action::ImportFile(path), 0.0);
+    assert_eq!(state.workspace.collections.len(), 1);
+    state.apply(Action::ConfirmImport, 0.0);
     assert!(state.overlay.is_none());
     assert_eq!(state.workspace.collections.len(), 2);
 }
@@ -159,7 +161,7 @@ fn downloaded(job: u64, imported: Result<Imported, ImportError>) -> Action {
 }
 
 fn is_downloading(state: &AppState) -> bool {
-    matches!(&state.overlay, Some(Overlay::Import(form)) if form.is_downloading())
+    matches!(&state.overlay, Some(Overlay::Import(form)) if form.is_reading())
 }
 
 fn collection_named(name: &str) -> Result<Imported, ImportError> {
@@ -176,14 +178,14 @@ fn a_wsdl_address_is_downloaded_before_it_is_imported() {
     let Some(Overlay::Import(form)) = &state.overlay else {
         panic!("the import dialog stays open while downloading");
     };
-    assert!(form.is_downloading());
+    assert!(form.is_reading());
 
     let failed = Err(ImportError::Download("the server answered 404".to_string()));
     state.apply(downloaded(job, failed), 0.0);
     let Some(Overlay::Import(form)) = &state.overlay else {
         panic!("a failed download keeps the dialog open");
     };
-    assert!(!form.is_downloading());
+    assert!(!form.is_reading());
     assert!(form
         .error
         .as_deref()
@@ -191,6 +193,7 @@ fn a_wsdl_address_is_downloaded_before_it_is_imported() {
 
     let job = start_download(&mut state, "https://calc.example.test/service.asmx?wsdl");
     state.apply(downloaded(job, collection_named("Calculator")), 0.0);
+    state.apply(Action::ConfirmImport, 0.0);
     assert!(state.overlay.is_none());
     assert_eq!(state.workspace.collections[0].info.name, "Calculator");
 }
@@ -210,6 +213,7 @@ fn downloads_finishing_after_the_dialog_moved_on_are_ignored() {
     assert!(state.workspace.collections.is_empty());
     assert!(is_downloading(&state));
     state.apply(downloaded(second, collection_named("Current")), 0.0);
+    state.apply(Action::ConfirmImport, 0.0);
     assert_eq!(state.workspace.collections.len(), 1);
     assert_eq!(state.workspace.collections[0].info.name, "Current");
 }

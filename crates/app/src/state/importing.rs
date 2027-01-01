@@ -4,6 +4,7 @@ use requestor_core::import::ImportedRequest;
 use requestor_core::migration::MigrationReport;
 
 use super::import_receipt::{ImportReceipt, ImportToast};
+use super::import_review::ImportReview;
 use super::imported_entry::ImportedEntry;
 use super::overlay::Overlay;
 use super::tab::RequestTab;
@@ -13,6 +14,40 @@ const IMPORT_UNDONE: &str = "Import undone";
 const KEPT_BECAUSE_CHANGED: &str = "was kept because it changed after the import";
 
 impl AppState {
+    pub(super) fn offer(&mut self, report: MigrationReport) {
+        let workspace = &self.workspace;
+        match &mut self.overlay {
+            Some(Overlay::Import(form))
+                if report.imported_count() == 0 && report.failures.len() < 2 =>
+            {
+                form.reject(ImportReceipt::from_failures(report).summary())
+            }
+            Some(Overlay::Import(form)) => form.offer(ImportReview::new(report, workspace)),
+            _ => self.receive(report),
+        }
+    }
+
+    pub(super) fn offer_to_waiting_form(&mut self, job: u64, report: MigrationReport) {
+        let waiting = match &mut self.overlay {
+            Some(Overlay::Import(form)) => form.finish_reading(job),
+            _ => false,
+        };
+        if waiting {
+            self.offer(report);
+        }
+    }
+
+    pub(super) fn confirm_import(&mut self) {
+        let review = match &mut self.overlay {
+            Some(Overlay::Import(form)) => form.review.take(),
+            _ => None,
+        };
+        if let Some(review) = review {
+            self.overlay = None;
+            self.receive(review.report);
+        }
+    }
+
     pub(super) fn receive(&mut self, report: MigrationReport) {
         let mut receipt = ImportReceipt {
             failures: report.failures,
@@ -74,7 +109,7 @@ impl AppState {
     pub(super) fn import_failed(&mut self, source: &str, reason: String) {
         match &mut self.overlay {
             Some(Overlay::Import(form)) => {
-                form.error = Some(format!("Could not import {source}: {reason}"))
+                form.reject(ImportReceipt::failed(source, reason).summary())
             }
             _ => self.show_receipt(ImportReceipt::failed(source, reason)),
         }

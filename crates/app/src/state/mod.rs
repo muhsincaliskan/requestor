@@ -12,7 +12,9 @@ mod exchange;
 mod export_format;
 mod folders;
 mod history;
+mod import_form;
 mod import_receipt;
+mod import_review;
 mod imported_entry;
 mod importing;
 mod inheritance;
@@ -54,13 +56,15 @@ pub use examples::ExampleRef;
 pub use exchange::Exchange;
 pub use export_format::ExportFormat;
 pub use folders::FolderPurpose;
+pub use import_form::ImportForm;
 pub use import_receipt::{ImportReceipt, ImportToast, ReceiptTone};
+pub use import_review::{ImportReview, ReviewEntry, ReviewKind};
 pub use inheritance::{Inheritance, InheritedAuth};
 pub use migration_form::{MigrationForm, MigrationOutcome};
 pub use notice::{Notice, NoticeLevel};
 pub use overlay::{
-    CodeForm, DeleteConfirmation, ExportForm, ImportForm, LibraryTarget, Overlay, PaletteForm,
-    RenameForm, SaveTabForm,
+    CodeForm, DeleteConfirmation, ExportForm, LibraryTarget, Overlay, PaletteForm, RenameForm,
+    SaveTabForm,
 };
 pub use persistence::SaveStatus;
 pub use postman_account::PostmanAccountForm;
@@ -220,6 +224,7 @@ impl AppState {
             }
             Action::DismissNotice => self.notices.dismiss(),
             Action::UndoImport => self.undo_import(effects),
+            Action::ConfirmImport => self.confirm_import(),
             Action::DismissImportToast => self.import_toast = None,
             Action::CopyText(text) => effects.push(Effect::CopyText(text)),
             Action::SettingsEdited => self.unsaved.touch_settings(self.now),
