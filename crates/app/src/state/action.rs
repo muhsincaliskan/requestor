@@ -178,6 +178,7 @@ pub enum Action {
     },
     ChooseCertificateFile(CertificateFile),
     ChooseRequestFile(RequestFile),
+    ChooseEncodedBodyLocation(TabId),
     RequestFilePicked {
         file: RequestFile,
         path: PathBuf,

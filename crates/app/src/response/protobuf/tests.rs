@@ -163,3 +163,16 @@ fn both_responses_are_compared_with_the_message_chosen_last() {
     assert!(second.has_previous());
     assert!(second.changes().unwrap().is_unchanged());
 }
+
+#[test]
+fn the_schema_of_the_request_is_used_until_another_one_is_chosen() {
+    let single = schema_file("single.proto");
+    let view = protobuf(b"\x0a\x01x").with_request_proto_file(Some(&single));
+    assert_eq!(view.protobuf_selection().file_name(), Some("single.proto"));
+    assert_eq!(
+        view.protobuf_stage(),
+        ProtobufStage::Decoded { unknown_fields: 0 }
+    );
+    let view = decoded().with_request_proto_file(Some(&single));
+    assert_eq!(view.protobuf_selection().file_name(), Some("city.proto"));
+}

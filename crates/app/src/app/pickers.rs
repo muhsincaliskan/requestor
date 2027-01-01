@@ -1,3 +1,5 @@
+use requestor_core::draft::FileSlot;
+
 use crate::file_picker;
 use crate::state::{Action, Effect};
 
@@ -26,7 +28,11 @@ pub fn follow_up(effect: Effect) -> Result<Option<Action>, Box<Effect>> {
             file_picker::certificate_file().map(|path| Action::CertificateFilePicked { file, path })
         }
         Effect::PickRequestFile(file) => {
-            file_picker::request_file().map(|path| Action::RequestFilePicked { file, path })
+            let picked = match file.slot {
+                FileSlot::ProtoSchema => file_picker::proto_file(),
+                FileSlot::WholeBody | FileSlot::FormRow(_) => file_picker::request_file(),
+            };
+            picked.map(|path| Action::RequestFilePicked { file, path })
         }
         Effect::PickFolder(purpose) => {
             file_picker::folder(&purpose).map(|path| Action::FolderPicked { purpose, path })

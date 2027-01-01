@@ -1,4 +1,4 @@
-mod time;
+pub(super) mod time;
 
 use serde_json::Number;
 
@@ -8,14 +8,14 @@ use super::wire::{WireProblem, WireReader, WireValue};
 use crate::encoding::base64_encode;
 use crate::json_tree::JsonNode;
 
-const PACKAGE: &str = "google.protobuf.";
+pub(super) const PACKAGE: &str = "google.protobuf.";
 const EMPTY: &str = "Empty";
-const NULL_ENUM: &str = "google.protobuf.NullValue";
-const WRAPPER_SUFFIX: &str = "Value";
-const NOT_A_NUMBER: &str = "NaN";
-const INFINITY: &str = "Infinity";
-const NEGATIVE_INFINITY: &str = "-Infinity";
-const PATH_SEPARATOR: &str = ",";
+pub(super) const NULL_ENUM: &str = "google.protobuf.NullValue";
+pub(super) const WRAPPER_SUFFIX: &str = "Value";
+pub(super) const NOT_A_NUMBER: &str = "NaN";
+pub(super) const INFINITY: &str = "Infinity";
+pub(super) const NEGATIVE_INFINITY: &str = "-Infinity";
+pub(super) const PATH_SEPARATOR: &str = ",";
 
 pub fn is_special(message: &str) -> bool {
     message

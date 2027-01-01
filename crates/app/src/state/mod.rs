@@ -21,6 +21,7 @@ mod overlay;
 mod persistence;
 mod postman_account;
 mod postman_migration;
+mod proto_schema;
 mod request_files;
 mod response_files;
 mod schema_view;
@@ -59,6 +60,7 @@ pub use overlay::{
 };
 pub use persistence::SaveStatus;
 pub use postman_account::PostmanAccountForm;
+pub use proto_schema::ProtoSchemaView;
 pub use request_files::RequestFile;
 pub use schema_view::{SchemaLookup, SchemaView};
 pub use script_pane::{ConversionFailure, ScriptPane, ScriptView};

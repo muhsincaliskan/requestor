@@ -193,10 +193,12 @@ impl AppState {
                 let presentation = self
                     .tab_mut(id)
                     .and_then(|tab| tab.body_presentation.take());
+                let proto_file = self.tab(id).and_then(|tab| tab.draft.body.proto_file());
                 let view = ResponseView::from_response(response, detect_format)
                     .with_report(report)
                     .with_previous(previous)
-                    .with_presentation(presentation);
+                    .with_presentation(presentation)
+                    .with_request_proto_file(proto_file);
                 Exchange::Completed(Box::new(view))
             }
             Err(failure) => Exchange::Failed(failure),

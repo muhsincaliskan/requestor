@@ -4,6 +4,7 @@ mod explorer_row;
 mod graphql;
 mod inherited;
 mod json_problem;
+mod protobuf;
 mod scripts;
 mod settings;
 mod tables;

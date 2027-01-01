@@ -2,7 +2,7 @@ use serde_json::{json, Map, Value};
 
 use super::body_source::BodySource;
 use super::multipart;
-use crate::collection::{Body, BodyMode, Param};
+use crate::collection::{Body, BodyMode, Param, ProtobufSource};
 use crate::encoding::FORM_PAIR_SEPARATOR;
 use crate::error::CoreError;
 use crate::media_type;
@@ -35,7 +35,10 @@ impl EncodedBody {
         files: FileContents,
     ) -> Result<Option<Self>, CoreError> {
         match body.mode {
-            Some(BodyMode::Raw) => Ok(Some(Self::raw(body, scope))),
+            Some(BodyMode::Raw) => match body.protobuf_source() {
+                Some(source) => Self::protobuf(&source, body, scope, files).map(Some),
+                None => Ok(Some(Self::raw(body, scope))),
+            },
             Some(BodyMode::Urlencoded) => Ok(Some(Self::urlencoded(body, scope))),
             Some(BodyMode::Formdata) => {
                 multipart::encode(&body.enabled_form_params(), scope, files).map(Some)
@@ -55,6 +58,25 @@ impl EncodedBody {
     fn raw(body: &Body, scope: &VariableScope) -> Self {
         let text = scope.resolve(body.raw.as_deref().unwrap_or_default()).text;
         EncodedBody::inline(body.raw_content_type(), text.into_bytes())
+    }
+
+    fn protobuf(
+        source: &ProtobufSource,
+        body: &Body,
+        scope: &VariableScope,
+        files: FileContents,
+    ) -> Result<Self, CoreError> {
+        let data = match files {
+            FileContents::Read => {
+                let text = scope.resolve(body.raw.as_deref().unwrap_or_default()).text;
+                source.encode(&text)?
+            }
+            FileContents::Referenced => Vec::new(),
+        };
+        Ok(EncodedBody {
+            source: BodySource::Protobuf(source.file_name()),
+            ..EncodedBody::inline(media_type::PROTOBUF, data)
+        })
     }
 
     fn urlencoded(body: &Body, scope: &VariableScope) -> Self {

@@ -7,6 +7,7 @@ use cursor::Cursor;
 
 const DEFINITION: &str = "a message, enum or import";
 const IMPORT_MODIFIERS: [&str; 3] = ["public", "weak", "option"];
+const UNPACKED_SYNTAX: &str = "proto2";
 const BYTE_ORDER_MARK: char = '\u{feff}';
 
 #[derive(Debug, Default)]
@@ -15,6 +16,7 @@ pub struct FileDeclaration {
     pub imports: Vec<String>,
     pub messages: Vec<MessageDeclaration>,
     pub enums: Vec<EnumDeclaration>,
+    packs_lists: bool,
 }
 
 #[derive(Debug, Default)]
@@ -31,6 +33,8 @@ pub struct FieldDeclaration {
     pub json_name: Option<String>,
     pub number: u32,
     pub repeated: bool,
+    pub packed: Option<bool>,
+    pub one_of: Option<String>,
     pub field_type: TypeDeclaration,
 }
 
@@ -54,6 +58,9 @@ impl FileDeclaration {
         while !cursor.reaches_end() {
             file.definition(&mut cursor)?;
         }
+        for message in &mut file.messages {
+            message.pack_lists_unless_declared(file.packs_lists);
+        }
         Ok(file)
     }
 
@@ -68,7 +75,13 @@ impl FileDeclaration {
                 self.package = cursor.full_name()?;
                 cursor.expect(';')?;
             }
-            Some("syntax" | "edition" | "option") => cursor.skip_statement()?,
+            Some("syntax" | "edition") => {
+                cursor.word()?;
+                cursor.expect('=')?;
+                self.packs_lists = cursor.text()? != UNPACKED_SYNTAX;
+                cursor.expect(';')?;
+            }
+            Some("option") => cursor.skip_statement()?,
             Some("service" | "extend") => cursor.skip_block()?,
             _ => return Err(cursor.problem(DEFINITION)),
         }

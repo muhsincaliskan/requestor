@@ -8,11 +8,11 @@ use super::wire::{WireReader, WireValue};
 use crate::json_tree::JsonNode;
 
 const MAX_DEPTH: usize = 100;
-const ANY: &str = "google.protobuf.Any";
-const ANY_TYPE_KEY: &str = "@type";
-const ANY_VALUE_KEY: &str = "value";
-const ANY_TYPE_NUMBER: u32 = 1;
-const ANY_VALUE_NUMBER: u32 = 2;
+pub(super) const ANY: &str = "google.protobuf.Any";
+pub(super) const ANY_TYPE_KEY: &str = "@type";
+pub(super) const ANY_VALUE_KEY: &str = "value";
+pub(super) const ANY_TYPE_NUMBER: u32 = 1;
+pub(super) const ANY_VALUE_NUMBER: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decoded {
@@ -28,6 +28,17 @@ struct Decoder<'s> {
 }
 
 impl ProtoSchema {
+    pub(super) fn default_value(&self, field_type: FieldType) -> JsonNode {
+        match field_type {
+            FieldType::Scalar(scalar) => json_form::default_scalar(scalar),
+            FieldType::Enum(index) => {
+                let enumeration = self.enumeration(index);
+                json_form::enum_value(enumeration, enumeration.default_number())
+            }
+            FieldType::Message(_) => JsonNode::Null,
+        }
+    }
+
     pub fn decode(&self, message: &str, body: &[u8]) -> Result<Decoded, DecodeError> {
         let index = self
             .message_index(message)
@@ -79,7 +90,7 @@ impl Decoder<'_> {
         }
         self.unknown_fields += records.len();
         let absent = || match message.fields.first() {
-            Some(field) => self.default_value(field.field_type),
+            Some(field) => schema.default_value(field.field_type),
             None => JsonNode::Null,
         };
         Ok(json_form::canonical(&message.name, entries, absent))
@@ -125,7 +136,7 @@ impl Decoder<'_> {
         let FieldType::Message(index) = field_type else {
             return match values.last() {
                 Some(value) => self.value(field_type, *value),
-                None => Ok(self.default_value(field_type)),
+                None => Ok(self.schema.default_value(field_type)),
             };
         };
         match values {
@@ -206,17 +217,6 @@ impl Decoder<'_> {
             )),
             (FieldType::Scalar(scalar), value) => json_form::scalar(scalar, value),
             _ => Err(DecodeError::mismatch()),
-        }
-    }
-
-    fn default_value(&self, field_type: FieldType) -> JsonNode {
-        match field_type {
-            FieldType::Scalar(scalar) => json_form::default_scalar(scalar),
-            FieldType::Enum(index) => {
-                let enumeration = self.schema.enumeration(index);
-                json_form::enum_value(enumeration, enumeration.default_number())
-            }
-            FieldType::Message(_) => JsonNode::Null,
         }
     }
 }

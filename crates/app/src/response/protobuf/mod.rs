@@ -146,6 +146,14 @@ impl ResponseView {
         self.decode_protobuf();
     }
 
+    pub fn with_request_proto_file(mut self, path: Option<&Path>) -> Self {
+        let has_own_choice = self.protobuf.selection.schema.is_some();
+        if let Some(path) = path.filter(|_| self.is_protobuf && !has_own_choice) {
+            self.use_proto_file(path);
+        }
+        self
+    }
+
     pub fn choose_message(&mut self, name: &str) {
         self.protobuf.selection.message = Some(name.to_string());
         self.decode_protobuf();
