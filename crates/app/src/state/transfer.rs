@@ -13,6 +13,7 @@ use super::overlay::{ImportForm, LibraryTarget, Overlay};
 use super::{Action, AppState, Effect};
 
 const PASTED_TEXT: &str = "the pasted text";
+const ADDRESS: &str = "from the address";
 const FILE_TOO_LARGE: &str = "the file is too large";
 const FILE_UNREADABLE: &str = "the file could not be read:";
 
@@ -94,7 +95,7 @@ impl AppState {
             _ => false,
         };
         if current {
-            self.import(PASTED_TEXT, imported);
+            self.import(ADDRESS, imported);
         }
     }
 

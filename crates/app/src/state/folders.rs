@@ -72,7 +72,8 @@ impl AppState {
                 return;
             }
         };
-        let entry = self.receive_collection(collection);
+        let known = self.workspace.collections.len();
+        let entry = self.receive_collection(collection, known);
         if let LibraryTarget::Collection { collection_id } = &entry.target {
             let remembered = self.store.remember_folder(collection_id, root, owned);
             self.persist_or_report(remembered, effects);

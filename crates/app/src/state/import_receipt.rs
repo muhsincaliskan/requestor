@@ -1,5 +1,6 @@
 use requestor_core::migration::MigrationFailure;
 
+use super::imported_entry::{ImportedEntry, COLLECTION_NOUN, ENVIRONMENT_NOUN};
 use super::migration_form::counted;
 use super::overlay::LibraryTarget;
 
@@ -7,55 +8,12 @@ const LIFETIME_SECONDS: f64 = 12.0;
 const MAX_LISTED_NAMES: usize = 3;
 const NOTHING_IMPORTED: &str = "Nothing was imported";
 const OPENED_IN_TAB: &str = "In a new tab, not saved to a collection yet.";
-const UNDO_REMOVES_COPY: &str = "Undo removes the one just added.";
-const COLLECTION_NOUN: &str = "collection";
-const ENVIRONMENT_NOUN: &str = "environment";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReceiptTone {
     Success,
     Repeated,
     Problem,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct ImportedEntry {
-    pub target: LibraryTarget,
-    pub name: String,
-    pub size: usize,
-    pub same_name_count: usize,
-}
-
-impl ImportedEntry {
-    fn is_collection(&self) -> bool {
-        matches!(self.target, LibraryTarget::Collection { .. })
-    }
-
-    fn is_repeated(&self) -> bool {
-        self.same_name_count > 1
-    }
-
-    fn title(&self) -> String {
-        if self.is_repeated() {
-            format!("{} was already here", self.name)
-        } else {
-            format!("Imported {}", self.name)
-        }
-    }
-
-    fn detail(&self) -> String {
-        let (noun, contents) = if self.is_collection() {
-            (COLLECTION_NOUN, counted(self.size, "request"))
-        } else {
-            (ENVIRONMENT_NOUN, counted(self.size, "variable"))
-        };
-        if self.is_repeated() {
-            let copies = counted(self.same_name_count, noun);
-            format!("You now have {copies} with this name. {UNDO_REMOVES_COPY}")
-        } else {
-            format!("Added to your {noun}s with {contents}.")
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

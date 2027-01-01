@@ -13,6 +13,7 @@ mod export_format;
 mod folders;
 mod history;
 mod import_receipt;
+mod imported_entry;
 mod importing;
 mod inheritance;
 mod library;

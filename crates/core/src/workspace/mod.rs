@@ -2,6 +2,7 @@ mod accent;
 mod collection_order;
 mod data_folder;
 mod extracted;
+mod fingerprint;
 mod folder;
 mod pending_write;
 mod secrets;
@@ -22,6 +23,7 @@ mod window_layout;
 pub use accent::AccentName;
 pub use data_folder::DataFolder;
 pub use extracted::ChangedStores;
+pub use fingerprint::Fingerprint;
 pub use folder::{read_folder, FolderLayout, FolderWrite};
 pub use pending_write::{PendingDelete, PendingWrite, StoreError};
 pub use secrets::{SecretRestore, UnsecuredSecrets};
@@ -72,20 +74,6 @@ impl Workspace {
         let id = collection.id().to_string();
         self.collections.push(collection);
         id
-    }
-
-    pub fn collections_named(&self, name: &str) -> usize {
-        self.collections
-            .iter()
-            .filter(|collection| collection.info.name.trim() == name.trim())
-            .count()
-    }
-
-    pub fn environments_named(&self, name: &str) -> usize {
-        self.environments
-            .iter()
-            .filter(|environment| environment.name.trim() == name.trim())
-            .count()
     }
 
     pub fn remove_collection(&mut self, id: &str) -> Option<Collection> {

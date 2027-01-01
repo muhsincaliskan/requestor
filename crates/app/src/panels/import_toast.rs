@@ -6,7 +6,7 @@ use eframe::egui::{
 };
 
 use super::sidebar;
-use crate::state::{Action, AppState, ImportReceipt, ReceiptTone};
+use crate::state::{Action, AppState, ImportReceipt, Overlay, ReceiptTone};
 use crate::theme::Weight;
 use crate::widgets::{ghost_button, success_color, Icon, ICON_BUTTON_SIZE, ICON_STROKE_WIDTH};
 
@@ -15,6 +15,7 @@ const WIDTH: f32 = 360.0;
 const BOTTOM_OFFSET: Vec2 = vec2(-16.0, -52.0);
 const BESIDE_DIALOG_OFFSET: Vec2 = vec2(-16.0, 60.0);
 const BUTTON_GAP: f32 = 4.0;
+const HOVER_REFRESH_SECONDS: f64 = 1.0;
 const MARGIN: i8 = 12;
 const SHOW_LABEL: &str = "Show";
 const UNDO_LABEL: &str = "Undo";
@@ -29,7 +30,8 @@ pub fn show(ctx: &Context, state: &mut AppState, now: f64, actions: &mut Vec<Act
         return;
     };
     let mut shows_collection = false;
-    let can_show = state.workspace.settings.interface.show_sidebar;
+    let can_show = state.workspace.settings.interface.show_sidebar
+        && matches!(state.overlay, None | Some(Overlay::PostmanMigration));
     let (corner, offset) = match state.overlay {
         Some(_) => (Align2::RIGHT_TOP, BESIDE_DIALOG_OFFSET),
         None => (Align2::RIGHT_BOTTOM, BOTTOM_OFFSET),
@@ -45,7 +47,8 @@ pub fn show(ctx: &Context, state: &mut AppState, now: f64, actions: &mut Vec<Act
                     shows_collection = contents(ui, &toast.receipt, can_show, actions);
                 });
         });
-    if area.response.contains_pointer() {
+    let hovered = area.response.contains_pointer();
+    if hovered {
         toast.keep_open(now);
     }
     if shows_collection {
@@ -56,8 +59,10 @@ pub fn show(ctx: &Context, state: &mut AppState, now: f64, actions: &mut Vec<Act
         if let Some(collection) = collection {
             sidebar::reveal_collection(ctx, collection);
         }
+        state.overlay = None;
         actions.push(Action::DismissImportToast);
     }
+    let wait = if hovered { HOVER_REFRESH_SECONDS } else { wait };
     ctx.request_repaint_after(Duration::from_secs_f64(wait));
 }
 

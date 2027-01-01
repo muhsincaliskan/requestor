@@ -6,6 +6,7 @@ use super::overlay::Overlay;
 use super::{Action, AppState, Effect};
 
 pub(super) const ALREADY_RUNNING: &str = "An import is already running";
+const MORE_FILES: &str = "more files yet";
 const EXPORTED_TO: &str = "Saving the workspace zip to";
 const EXPORT_FAILED: &str = "Could not export the workspace:";
 
@@ -34,7 +35,7 @@ impl AppState {
 
     pub(super) fn import_files(&mut self, paths: Vec<PathBuf>, effects: &mut Vec<Effect>) {
         if self.migration.is_working() {
-            self.warn(ALREADY_RUNNING);
+            self.import_failed(MORE_FILES, ALREADY_RUNNING.to_string());
             return;
         }
         self.next_job += 1;

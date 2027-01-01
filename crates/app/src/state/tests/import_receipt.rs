@@ -116,3 +116,30 @@ fn opening_a_dialog_clears_the_notification_from_its_buttons() {
     state.apply(Action::Show(Overlay::Import(Default::default())), 1.0);
     assert!(state.import_toast.is_none());
 }
+
+#[test]
+fn undo_keeps_a_collection_that_was_changed_after_the_import() {
+    let mut state = state_with(Workspace::default());
+    import(&mut state, "Orders");
+    let collection_id = state.workspace.collections[0].id().to_string();
+    state.apply(
+        Action::AddFolder {
+            collection_id,
+            parent_id: None,
+        },
+        1.0,
+    );
+    state.apply(Action::UndoImport, 2.0);
+    assert_eq!(state.workspace.collections.len(), 1);
+    assert!(state.notice(2.0).unwrap().text.contains("was kept"));
+}
+
+#[test]
+fn twins_in_one_import_are_not_called_already_here() {
+    let mut state = state_with(Workspace::default());
+    let mut report = MigrationReport::default();
+    report.add_collection(Collection::new("Orders"));
+    report.add_collection(Collection::new("Orders"));
+    finish(&mut state, report);
+    assert_eq!(receipt(&state).tone(), ReceiptTone::Success);
+}

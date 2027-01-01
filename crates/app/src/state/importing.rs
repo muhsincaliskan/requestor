@@ -3,12 +3,14 @@ use requestor_core::environment::Environment;
 use requestor_core::import::ImportedRequest;
 use requestor_core::migration::MigrationReport;
 
-use super::import_receipt::{ImportReceipt, ImportToast, ImportedEntry};
-use super::overlay::{LibraryTarget, Overlay};
+use super::import_receipt::{ImportReceipt, ImportToast};
+use super::imported_entry::ImportedEntry;
+use super::overlay::Overlay;
 use super::tab::RequestTab;
 use super::{AppState, Effect};
 
 const IMPORT_UNDONE: &str = "Import undone";
+const KEPT_BECAUSE_CHANGED: &str = "was kept because it changed after the import";
 
 impl AppState {
     pub(super) fn receive(&mut self, report: MigrationReport) {
@@ -17,11 +19,15 @@ impl AppState {
             warnings: report.warnings,
             ..ImportReceipt::default()
         };
+        let known_collections = self.workspace.collections.len();
         for collection in report.collections {
-            receipt.added.push(self.receive_collection(collection));
+            let entry = self.receive_collection(collection, known_collections);
+            receipt.added.push(entry);
         }
+        let known_environments = self.workspace.environments.len();
         for environment in report.environments {
-            receipt.added.push(self.receive_environment(environment));
+            let entry = self.receive_environment(environment, known_environments);
+            receipt.added.push(entry);
         }
         for request in report.requests {
             receipt.opened.push(self.receive_request(request));
@@ -29,30 +35,20 @@ impl AppState {
         self.show_receipt(receipt);
     }
 
-    pub(super) fn receive_collection(&mut self, collection: Collection) -> ImportedEntry {
-        let name = collection.info.name.clone();
-        let size = collection.request_count();
-        let collection_id = self.workspace.add_collection(collection);
-        self.unsaved.touch_collection(&collection_id, self.now);
-        ImportedEntry {
-            same_name_count: self.workspace.collections_named(&name),
-            target: LibraryTarget::Collection { collection_id },
-            name,
-            size,
-        }
+    pub(super) fn receive_collection(
+        &mut self,
+        collection: Collection,
+        known: usize,
+    ) -> ImportedEntry {
+        let id = self.workspace.add_collection(collection);
+        self.unsaved.touch_collection(&id, self.now);
+        ImportedEntry::collection(&self.workspace, id, known)
     }
 
-    fn receive_environment(&mut self, environment: Environment) -> ImportedEntry {
-        let name = environment.name.clone();
-        let size = environment.values.len();
-        let environment_id = self.workspace.add_environment(environment);
-        self.unsaved.touch_environment(&environment_id, self.now);
-        ImportedEntry {
-            same_name_count: self.workspace.environments_named(&name),
-            target: LibraryTarget::Environment { environment_id },
-            name,
-            size,
-        }
+    fn receive_environment(&mut self, environment: Environment, known: usize) -> ImportedEntry {
+        let id = self.workspace.add_environment(environment);
+        self.unsaved.touch_environment(&id, self.now);
+        ImportedEntry::environment(&self.workspace, id, known)
     }
 
     fn receive_request(&mut self, imported: ImportedRequest) -> String {
@@ -88,9 +84,18 @@ impl AppState {
         let Some(toast) = self.import_toast.take() else {
             return;
         };
-        for entry in &toast.receipt.added {
+        let (changed, untouched): (Vec<_>, Vec<_>) = toast
+            .receipt
+            .added
+            .iter()
+            .partition(|entry| entry.is_changed_in(&self.workspace));
+        for entry in untouched {
             self.remove(&entry.target, effects);
         }
-        self.inform(IMPORT_UNDONE);
+        self.migration.outcome = None;
+        match changed.first() {
+            Some(entry) => self.warn(format!("{} {KEPT_BECAUSE_CHANGED}", entry.name)),
+            None => self.inform(IMPORT_UNDONE),
+        }
     }
 }
