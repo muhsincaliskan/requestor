@@ -1,7 +1,7 @@
 use eframe::egui::epaint::tessellator::path::rounded_rectangle;
 use eframe::egui::{
-    pos2, vec2, Align, Color32, FontId, Label, Layout, Painter, Pos2, Rect, RichText, Sense, Shape,
-    Stroke, Ui, UiBuilder, Vec2,
+    pos2, vec2, Align, Color32, FontId, Label, Layout, Painter, Pos2, Rect, RichText, ScrollArea,
+    Sense, Shape, Stroke, Ui, UiBuilder, Vec2,
 };
 
 use crate::state::ImportForm;
@@ -19,6 +19,7 @@ const TITLE_TEXT: &str = "Drop files or paste here";
 const TITLE_SIZE: f32 = 16.0;
 const FORMATS_TEXT: &str = "A Postman export, an OpenAPI or WSDL file, a cURL command";
 const READING_TEXT: &str = "Reading…";
+const ERROR_HEIGHT: f32 = 52.0;
 const LINE_GAP: f32 = 8.0;
 
 pub fn show(ui: &mut Ui, form: &ImportForm, buttons: impl FnOnce(&mut Ui)) {
@@ -41,11 +42,15 @@ pub fn show(ui: &mut Ui, form: &ImportForm, buttons: impl FnOnce(&mut Ui)) {
 }
 
 fn message(ui: &mut Ui, form: &ImportForm) {
-    if form.is_reading() {
-        ui.weak(READING_TEXT);
-    } else if let Some(error) = &form.error {
+    if let Some(error) = &form.error {
         let text = RichText::new(error).color(ui.visuals().error_fg_color);
-        ui.add(Label::new(text).wrap());
+        ScrollArea::vertical()
+            .max_height(ERROR_HEIGHT)
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| ui.add(Label::new(text).wrap()));
+            });
+    } else if form.is_reading() {
+        ui.weak(READING_TEXT);
     } else {
         ui.weak(FORMATS_TEXT);
     }

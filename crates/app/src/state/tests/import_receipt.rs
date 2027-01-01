@@ -4,7 +4,7 @@ use requestor_core::migration::MigrationReport;
 use requestor_core::workspace::Workspace;
 
 use super::state_with;
-use crate::state::{Action, AppState, ImportReceipt, Overlay, ReceiptTone};
+use crate::state::{Action, AppState, Effect, ImportReceipt, Overlay, ReceiptTone};
 
 const SHOWN_UNTIL: f64 = 12.0;
 
@@ -18,8 +18,12 @@ fn receipt(state: &AppState) -> &ImportReceipt {
 }
 
 fn finish(state: &mut AppState, report: MigrationReport) {
-    let report = Box::new(report);
-    state.apply(Action::MigrationFinished { job: 1, report }, 0.0);
+    let effects = state.apply(Action::ImportFiles(Vec::new()), 0.0);
+    let [Effect::ImportFiles { job, .. }] = effects.as_slice() else {
+        panic!("expected an import job, got {effects:?}");
+    };
+    let (job, report) = (*job, Box::new(report));
+    state.apply(Action::MigrationFinished { job, report }, 0.0);
 }
 
 #[test]

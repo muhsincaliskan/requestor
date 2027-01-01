@@ -36,7 +36,6 @@ impl ImportForm {
     }
 
     pub fn reject(&mut self, reason: String) {
-        self.start_over();
         self.error = Some(reason);
     }
 

@@ -76,6 +76,11 @@ impl ReviewEntry {
         }
     }
 
+    pub fn hidden_text(&self) -> Option<String> {
+        (self.hidden_requests > 0)
+            .then(|| format!("and {}", counted(self.hidden_requests, "more request")))
+    }
+
     fn request(imported: &ImportedRequest) -> Self {
         ReviewEntry {
             kind: ReviewKind::Request,
@@ -117,6 +122,10 @@ impl ImportReview {
             .filter(|entry| entry.repeated)
             .map(|entry| entry.name.as_str())
             .collect()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
     }
 
     pub fn opens_only_requests(&self) -> bool {

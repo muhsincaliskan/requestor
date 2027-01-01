@@ -3,7 +3,6 @@ use requestor_core::migration::{MigrationFailure, MigrationReport};
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MigrationForm {
     job: Option<u64>,
-    previews: bool,
     pub outcome: Option<MigrationOutcome>,
     pub include_credentials: bool,
 }
@@ -53,21 +52,7 @@ impl MigrationForm {
 
     pub fn start(&mut self, job: u64) {
         self.job = Some(job);
-        self.previews = false;
         self.outcome = None;
-    }
-
-    pub fn start_preview(&mut self, job: u64) {
-        self.start(job);
-        self.previews = true;
-    }
-
-    pub fn finish_preview(&mut self, job: u64) -> bool {
-        let finished = self.previews && self.runs(job);
-        if finished {
-            self.job = None;
-        }
-        finished
     }
 
     pub fn finish(&mut self, job: u64, report: &MigrationReport) {

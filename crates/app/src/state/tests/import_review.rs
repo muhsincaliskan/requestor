@@ -116,3 +116,38 @@ fn files_without_anything_to_import_give_the_reason() {
         Some("Could not import a.json: invalid JSON")
     );
 }
+
+#[test]
+fn a_newer_batch_replaces_one_still_being_read() {
+    let mut state = state_with_dialog(Workspace::default());
+    let first = drop_several(&mut state);
+    let second = drop_several(&mut state);
+    let mut report = MigrationReport::default();
+    report.add_collection(orders());
+    finish(&mut state, first, report.clone());
+    assert!(form(&state).review.is_none());
+    finish(&mut state, second, report);
+    assert!(form(&state).review.is_some());
+}
+
+#[test]
+fn a_bad_paste_keeps_the_review_that_was_ready() {
+    let mut state = state_with_dialog(Workspace::default());
+    let text = orders().to_json_pretty().unwrap();
+    state.apply(Action::ImportText(text), 0.0);
+    state.apply(Action::ImportText("{\"neither\":true}".to_string()), 0.0);
+    assert!(form(&state).error.is_some());
+    assert!(form(&state).review.is_some());
+}
+
+#[test]
+fn a_batch_that_fails_completely_lists_every_file() {
+    let mut state = state_with_dialog(Workspace::default());
+    let job = drop_several(&mut state);
+    let mut report = MigrationReport::failed("a.json", "invalid JSON");
+    report.fail("b.json", "nothing to import");
+    finish(&mut state, job, report);
+    let review = form(&state).review.as_ref().unwrap();
+    assert!(review.is_empty());
+    assert_eq!(review.report.failures.len(), 2);
+}

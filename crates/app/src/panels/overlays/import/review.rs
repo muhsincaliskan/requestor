@@ -19,6 +19,7 @@ const NAME_SIZE: f32 = 15.0;
 const OUTLINE_INDENT: f32 = 18.0;
 const OUTLINE_GAP: f32 = 2.0;
 const ENTRY_GAP: f32 = 8.0;
+const NOTHING_FOUND: &str = "None of these could be imported.";
 const START_OVER_LABEL: &str = "Choose something else";
 const CANCEL_LABEL: &str = "Cancel";
 const IMPORT_LABEL: &str = "Import";
@@ -29,13 +30,21 @@ pub fn show(ui: &mut Ui, form: &mut ImportForm, actions: &mut Vec<Action>) -> bo
     let Some(review) = &form.review else {
         return false;
     };
-    card(ui, review);
+    if review.is_empty() {
+        ui.label(NOTHING_FOUND);
+    } else {
+        card(ui, review);
+    }
     repeated_note(ui, review);
     problems(ui, review);
+    if let Some(error) = &form.error {
+        ui.colored_label(ui.visuals().error_fg_color, error);
+    }
     let label = confirm_label(review);
+    let can_confirm = !review.is_empty();
     let mut starts_over = false;
     let cancelled = button_row(ui, |ui| {
-        if action_button::primary(ui, label).clicked() || enter_pressed(ui) {
+        if can_confirm && (action_button::primary(ui, label).clicked() || enter_pressed(ui)) {
             actions.push(Action::ConfirmImport);
         }
         let cancelled = ui.button(CANCEL_LABEL).clicked();
@@ -130,13 +139,8 @@ fn outline(ui: &mut Ui, entry: &ReviewEntry) {
             }
         });
     }
-    if entry.hidden_requests > 0 {
-        let noun = if entry.hidden_requests == 1 {
-            "request"
-        } else {
-            "requests"
-        };
-        ui.weak(format!("and {} more {noun}", entry.hidden_requests));
+    if let Some(text) = entry.hidden_text() {
+        ui.weak(text);
     }
 }
 

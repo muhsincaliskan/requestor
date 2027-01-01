@@ -17,7 +17,9 @@ impl AppState {
     pub(super) fn offer(&mut self, report: MigrationReport) {
         let workspace = &self.workspace;
         match &mut self.overlay {
-            Some(Overlay::Import(form)) if report.imported_count() == 0 => {
+            Some(Overlay::Import(form))
+                if report.imported_count() == 0 && report.failures.len() < 2 =>
+            {
                 form.reject(ImportReceipt::from_failures(report).summary())
             }
             Some(Overlay::Import(form)) => form.offer(ImportReview::new(report, workspace)),
