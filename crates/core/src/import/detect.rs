@@ -8,12 +8,12 @@ use crate::collection::Info;
 use crate::settings::RequestSettings;
 use crate::settings::BYTES_PER_MEGABYTE;
 use crate::transport::{DocumentTransport, HttpTransport};
+use crate::yaml;
 
 const COLLECTION_SCHEMA_POINTER: &str = "/info/schema";
 pub const MAX_IMPORT_FILE_BYTES: u64 = 64 * BYTES_PER_MEGABYTE as u64;
 const MAX_OPENAPI_INPUT_BYTES: usize = 10 * 1024 * 1024;
 const OPENAPI_KEY_MARKERS: [&str; 2] = ["\"openapi\"", "\"swagger\""];
-const YAML_OPENAPI_MARKERS: [&str; 2] = ["openapi:", "swagger:"];
 
 const PASTED_LOCATION: &str = "";
 const BYTE_ORDER_MARK: char = '\u{feff}';
@@ -50,7 +50,8 @@ fn import_from(
     location: &str,
     source: &dyn DocumentSource,
 ) -> Result<Imported, ImportError> {
-    let trimmed = text.trim_start_matches(BYTE_ORDER_MARK).trim();
+    let text = text.trim_start_matches(BYTE_ORDER_MARK);
+    let trimmed = text.trim();
     if trimmed.is_empty() {
         return Err(ImportError::Empty);
     }
@@ -72,13 +73,8 @@ fn import_from(
     if is_web_address(trimmed) {
         return Ok(Imported::Request(ImportedRequest::from_url(trimmed)));
     }
-    if YAML_OPENAPI_MARKERS
-        .iter()
-        .any(|marker| trimmed.starts_with(marker))
-    {
-        return Err(ImportError::UnsupportedFormat(
-            "YAML OpenAPI documents are not supported; convert to OpenAPI 3 JSON".to_string(),
-        ));
+    if openapi::is_yaml(text) {
+        return import_openapi_yaml(text);
     }
     ImportedRequest::from_raw_http(trimmed).map(Imported::Request)
 }
@@ -89,12 +85,26 @@ fn looks_like_openapi(text: &str) -> bool {
         .any(|marker| text.contains(marker))
 }
 
+fn refuse_oversized_openapi(text: &str) -> Result<(), ImportError> {
+    if text.len() <= MAX_OPENAPI_INPUT_BYTES {
+        return Ok(());
+    }
+    Err(ImportError::UnsupportedFormat(format!(
+        "OpenAPI documents larger than {} MB are not supported",
+        MAX_OPENAPI_INPUT_BYTES / BYTES_PER_MEGABYTE
+    )))
+}
+
+fn import_openapi_yaml(text: &str) -> Result<Imported, ImportError> {
+    refuse_oversized_openapi(text)?;
+    let document =
+        yaml::parse(text).map_err(|problem| ImportError::InvalidYaml(problem.to_string()))?;
+    openapi::from_json(&document).map(Imported::Collection)
+}
+
 fn import_json(text: &str) -> Result<Imported, ImportError> {
-    if text.len() > MAX_OPENAPI_INPUT_BYTES && looks_like_openapi(text) {
-        return Err(ImportError::UnsupportedFormat(format!(
-            "OpenAPI documents larger than {} MB are not supported",
-            MAX_OPENAPI_INPUT_BYTES / BYTES_PER_MEGABYTE
-        )));
+    if looks_like_openapi(text) {
+        refuse_oversized_openapi(text)?;
     }
     let document: Value =
         serde_json::from_str(text).map_err(|error| ImportError::InvalidJson(error.to_string()))?;

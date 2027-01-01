@@ -4,16 +4,18 @@ use super::operation::Operation;
 use super::reference::Resolver;
 use super::security;
 use super::tree::ItemTree;
-use super::values::{description_of, non_empty_text};
+use super::values::description_of;
 use super::{BASE_URL_VARIABLE, MAX_OPERATIONS};
 use crate::collection::{Auth, Collection, Item, Variable, SCHEME_SEPARATOR};
 use crate::import::ImportError;
+use crate::text::scalar_text;
 
 const DEFAULT_SERVER_URL: &str = "/";
 
 const SUPPORTED_VERSION_PREFIX: &str = "3.";
+const UNKNOWN_VERSION: &str = "unknown";
 const DEFAULT_TITLE: &str = "Imported API";
-const CONVERT_HINT: &str = "convert to OpenAPI 3 JSON";
+const CONVERT_HINT: &str = "convert to OpenAPI 3";
 
 pub struct Document<'a> {
     root: &'a Value,
@@ -21,15 +23,15 @@ pub struct Document<'a> {
 
 impl<'a> Document<'a> {
     pub fn parse(root: &'a Value) -> Result<Self, ImportError> {
-        let version = root.get("openapi").and_then(Value::as_str);
-        match version {
+        let version = root.get("openapi").and_then(scalar_text);
+        match &version {
             Some(version) if version.starts_with(SUPPORTED_VERSION_PREFIX) => Ok(Document { root }),
             _ if root.get("swagger").is_some() => Err(ImportError::UnsupportedFormat(format!(
                 "Swagger 2.0 documents are not supported; {CONVERT_HINT}"
             ))),
             _ => Err(ImportError::UnsupportedFormat(format!(
                 "OpenAPI version {} is not supported; {CONVERT_HINT}",
-                version.unwrap_or("unknown")
+                version.as_deref().unwrap_or(UNKNOWN_VERSION)
             ))),
         }
     }
@@ -45,8 +47,10 @@ impl<'a> Document<'a> {
 
     pub fn to_collection(&self, resolver: &mut Resolver<'a>) -> Collection {
         let info = self.root.get("info");
-        let title = info.and_then(|info| non_empty_text(info, "title"));
-        let mut collection = Collection::new(title.unwrap_or(DEFAULT_TITLE));
+        let title = info
+            .and_then(|info| scalar_text(info.get("title")?))
+            .filter(|title| !title.trim().is_empty());
+        let mut collection = Collection::new(title.as_deref().map_or(DEFAULT_TITLE, str::trim));
         collection.info.description = info.and_then(description_of);
         collection.variable = Some(vec![Variable::text(
             BASE_URL_VARIABLE,
@@ -75,8 +79,8 @@ impl<'a> Document<'a> {
         let mut url = declared.unwrap_or(DEFAULT_SERVER_URL).to_string();
         let variables = server.and_then(|server| server.get("variables")?.as_object());
         for (name, variable) in variables.into_iter().flatten() {
-            if let Some(default) = variable.get("default").and_then(Value::as_str) {
-                url = url.replace(&format!("{{{name}}}"), default);
+            if let Some(default) = variable.get("default").and_then(scalar_text) {
+                url = url.replace(&format!("{{{name}}}"), &default);
             }
         }
         if !url.contains(SCHEME_SEPARATOR) {
@@ -120,7 +124,7 @@ mod tests {
     fn only_openapi_three_is_accepted() {
         let swagger = json!({"swagger": "2.0"});
         let error = Document::parse(&swagger).err().unwrap().to_string();
-        assert!(error.contains("Swagger 2.0") && error.contains("convert to OpenAPI 3 JSON"));
+        assert!(error.contains("Swagger 2.0") && error.contains("convert to OpenAPI 3"));
         let future = json!({"openapi": "4.0.0"});
         assert!(Document::parse(&future).is_err());
         assert!(Document::parse(&json!({"openapi": "3.1.0"})).is_ok());
