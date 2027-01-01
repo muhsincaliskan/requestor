@@ -226,6 +226,8 @@ pub enum Action {
     },
     Show(Overlay),
     DismissNotice,
+    UndoImport,
+    DismissImportToast,
 }
 
 impl Action {
@@ -236,6 +238,7 @@ impl Action {
                 | Action::SocketEvent { .. }
                 | Action::MigrationProgressed { .. }
                 | Action::DismissNotice
+                | Action::DismissImportToast
                 | Action::LayoutChanged
         )
     }

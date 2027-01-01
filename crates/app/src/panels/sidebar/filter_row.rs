@@ -1,4 +1,4 @@
-use eframe::egui::{pos2, Align, Frame, Id, Layout, Margin, Stroke, TextEdit, Ui};
+use eframe::egui::{pos2, Align, Context, Frame, Id, Layout, Margin, Stroke, TextEdit, Ui};
 
 use super::{follow, sort_menu};
 use crate::state::{Action, AppState};
@@ -38,6 +38,10 @@ pub(super) fn show(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>)
         ui.data_mut(|data| data.insert_temp(id, text.clone()));
     }
     text.trim().to_string()
+}
+
+pub(super) fn clear(ctx: &Context) {
+    ctx.data_mut(|data| data.remove::<String>(Id::new(FILTER_ID)));
 }
 
 fn tools(ui: &mut Ui, state: &mut AppState, actions: &mut Vec<Action>) -> bool {

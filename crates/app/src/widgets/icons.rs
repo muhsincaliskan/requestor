@@ -44,10 +44,12 @@ pub enum Icon {
     Search,
     Copy,
     Bookmark,
+    Check,
+    Alert,
 }
 
 impl Icon {
-    pub const ALL: [Icon; 20] = [
+    pub const ALL: [Icon; 22] = [
         Icon::Add,
         Icon::Close,
         Icon::Previous,
@@ -68,6 +70,8 @@ impl Icon {
         Icon::Search,
         Icon::Copy,
         Icon::Bookmark,
+        Icon::Check,
+        Icon::Alert,
     ];
 
     pub fn paint(self, painter: &Painter, center: Pos2, stroke: Stroke) {
@@ -102,6 +106,8 @@ impl Icon {
             Icon::Search => tree::search(painter, center, stroke),
             Icon::Copy => page::copy(painter, center, stroke),
             Icon::Bookmark => page::bookmark(painter, center, stroke),
+            Icon::Check => page::check(painter, center, stroke),
+            Icon::Alert => page::alert(painter, center, stroke),
         }
     }
 

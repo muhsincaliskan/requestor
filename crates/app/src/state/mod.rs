@@ -12,6 +12,9 @@ mod exchange;
 mod export_format;
 mod folders;
 mod history;
+mod import_receipt;
+mod imported_entry;
+mod importing;
 mod inheritance;
 mod library;
 mod migration;
@@ -51,6 +54,7 @@ pub use examples::ExampleRef;
 pub use exchange::Exchange;
 pub use export_format::ExportFormat;
 pub use folders::FolderPurpose;
+pub use import_receipt::{ImportReceipt, ImportToast, ReceiptTone};
 pub use inheritance::{Inheritance, InheritedAuth};
 pub use migration_form::{MigrationForm, MigrationOutcome};
 pub use notice::{Notice, NoticeLevel};
@@ -92,6 +96,7 @@ pub struct AppState {
     pub data_folder: Option<DataFolder>,
     pub migration: MigrationForm,
     pub postman: PostmanAccountForm,
+    pub import_toast: Option<ImportToast>,
     notices: Notices,
     store: WorkspaceStore,
     unsaved: UnsavedChanges,
@@ -117,6 +122,7 @@ impl AppState {
             data_folder: None,
             migration: MigrationForm::default(),
             postman: PostmanAccountForm::default(),
+            import_toast: None,
             notices: Notices::default(),
             store,
             unsaved: UnsavedChanges::default(),
@@ -208,8 +214,13 @@ impl AppState {
 
     fn dispatch(&mut self, action: Action, effects: &mut Vec<Effect>) {
         match action {
-            Action::Show(overlay) => self.overlay = Some(overlay),
+            Action::Show(overlay) => {
+                self.import_toast = None;
+                self.overlay = Some(overlay);
+            }
             Action::DismissNotice => self.notices.dismiss(),
+            Action::UndoImport => self.undo_import(effects),
+            Action::DismissImportToast => self.import_toast = None,
             Action::CopyText(text) => effects.push(Effect::CopyText(text)),
             Action::SettingsEdited => self.unsaved.touch_settings(self.now),
             Action::LayoutChanged => self.unsaved.touch_session(self.now),

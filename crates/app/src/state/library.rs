@@ -182,6 +182,11 @@ impl AppState {
     }
 
     fn delete(&mut self, target: &LibraryTarget, effects: &mut Vec<Effect>) {
+        self.remove(target, effects);
+        self.overlay = None;
+    }
+
+    pub(super) fn remove(&mut self, target: &LibraryTarget, effects: &mut Vec<Effect>) {
         match target {
             LibraryTarget::Collection { collection_id } => {
                 if self.workspace.remove_collection(collection_id).is_some() {
@@ -220,7 +225,6 @@ impl AppState {
             }
         }
         self.unbind_orphaned_tabs();
-        self.overlay = None;
     }
 
     fn unbind_orphaned_tabs(&mut self) {

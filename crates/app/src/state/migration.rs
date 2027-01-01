@@ -3,10 +3,10 @@ use std::path::PathBuf;
 use requestor_core::migration::{MigrationReport, PostmanExportFiles, WorkspaceArchive};
 
 use super::overlay::Overlay;
-use super::tab::RequestTab;
 use super::{Action, AppState, Effect};
 
 pub(super) const ALREADY_RUNNING: &str = "An import is already running";
+const MORE_FILES: &str = "more files yet";
 const EXPORTED_TO: &str = "Saving the workspace zip to";
 const EXPORT_FAILED: &str = "Could not export the workspace:";
 
@@ -35,7 +35,7 @@ impl AppState {
 
     pub(super) fn import_files(&mut self, paths: Vec<PathBuf>, effects: &mut Vec<Effect>) {
         if self.migration.is_working() {
-            self.warn(ALREADY_RUNNING);
+            self.import_failed(MORE_FILES, ALREADY_RUNNING.to_string());
             return;
         }
         self.next_job += 1;
@@ -63,29 +63,6 @@ impl AppState {
     fn finish_migration(&mut self, job: u64, report: MigrationReport) {
         self.migration.finish(job, &report);
         self.postman.progress = None;
-        let summary = self
-            .migration
-            .outcome
-            .as_ref()
-            .map(|outcome| outcome.summary.clone());
-        for collection in report.collections {
-            let id = self.workspace.add_collection(collection);
-            self.unsaved.touch_collection(&id, self.now);
-        }
-        for environment in report.environments {
-            let id = self.workspace.add_environment(environment);
-            self.unsaved.touch_environment(&id, self.now);
-        }
-        for imported in report.requests {
-            let id = self.allocate_tab_id();
-            self.open_tab(RequestTab::for_request(
-                id,
-                &imported.name,
-                &imported.request,
-            ));
-        }
-        if let Some(summary) = summary {
-            self.inform(summary);
-        }
+        self.receive(report);
     }
 }
